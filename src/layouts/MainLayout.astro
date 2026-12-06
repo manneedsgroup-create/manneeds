@@ -53,6 +53,7 @@ const {
     </script>
   </head>
   <body>
+    <div class="fable-scroll-progress" id="fable-scroll-progress" aria-hidden="true"></div>
     <StorefrontLoader />
     <a href="#main-content" class="skip-link">Skip to content</a>
     <!-- Navbar Component -->
@@ -406,19 +407,132 @@ const {
 <script>
   import { addSubscriber } from '../lib/db';
 
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches
-    && !CSS.supports('(animation-timeline: view()) and (animation-range: entry 0% cover 30%)')
-    && 'IntersectionObserver' in window) {
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add('scroll-scale-entered');
-        observer.unobserve(entry.target);
-      }
-    }, { rootMargin: '0px 0px -12% 0px' });
+  // Bouncy Scroll Grow-on-Enter + Exit-Shrink Engine + Top Scroll Progress (Compositor-Only)
+  (() => {
+    const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
 
-    document.querySelectorAll('[data-scroll-scale]').forEach((heading) => observer.observe(heading));
-  }
+    if (!CSS.supports('animation-timeline: scroll()')) {
+      let ticking = false;
+      const updateProgress = () => {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - window.innerHeight;
+        const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        doc.style.setProperty('--scroll-progress', ratio.toFixed(4));
+        ticking = false;
+      };
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(updateProgress);
+        }
+      }, { passive: true });
+      updateProgress();
+    }
+
+    const isMobile = window.innerWidth < 768;
+    const SCROLL_SELECTOR = [
+      '[data-scroll-scale]',
+      '[data-scroll-hero]',
+      '.hero-intro',
+      '.hero-links',
+      '.purchase-details > li',
+      '.pantry-story > div',
+      '.pantry-story > img',
+      '.quality-grid > li',
+      '.product-card',
+      '.bundle-card',
+      '.testimonial-card',
+      '.reel-card',
+      '.faq-item',
+      '.membership-card',
+      '.dashboard-card',
+      '.pdp-acc-item',
+      '.pdp-hl-item'
+    ].join(',');
+
+    let elements: HTMLElement[] = [];
+    const collectElements = () => {
+      elements = Array.from(document.querySelectorAll<HTMLElement>(SCROLL_SELECTOR));
+      for (const el of elements) {
+        if (!el.hasAttribute('data-fable-scroll')) {
+          el.setAttribute('data-fable-scroll', '1');
+        }
+      }
+    };
+
+    let rafId = 0;
+    const applyScrollScale = () => {
+      rafId = 0;
+      const vh = window.innerHeight || 800;
+      const sy = window.scrollY;
+      const rects = elements.map((el) => el.getBoundingClientRect());
+
+      for (let i = 0; i < elements.length; i++) {
+        const el = elements[i];
+        const r = rects[i];
+        if (r.height === 0 && r.width === 0) continue;
+
+        let targetScale = 1;
+        let targetOpacity = 1;
+
+        const isCard = el.classList.contains('product-card')
+          || el.classList.contains('bundle-card')
+          || el.classList.contains('reel-card')
+          || el.tagName === 'IMG';
+        const exitThreshold = isCard ? vh * 0.22 : vh * 0.34;
+
+        // Top exit zone: shrink & fade gently once bottom edge crosses near the navbar
+        if (sy > 16 && r.bottom < exitThreshold && r.height < vh * 0.85) {
+          const exitProgress = Math.min(1, Math.max(0, (exitThreshold - r.bottom) / Math.max(120, exitThreshold)));
+          targetScale = 1 - exitProgress * (isCard ? 0.1 : 0.16);
+          targetOpacity = 1 - exitProgress * (isCard ? 0.55 : 0.72);
+        }
+        // Bottom entry zone: grow larger with subtle bouncy overshoot as items scroll in
+        else {
+          const enterStart = isMobile ? vh * 0.74 : vh * 0.66;
+          const enterSpan = isMobile ? vh * 0.31 : vh * 0.39;
+          if (r.top > enterStart) {
+            const enterRatio = Math.min(1, Math.max(0, (vh * 1.05 - r.top) / enterSpan));
+            const bounceBoost = enterRatio > 0.55 ? Math.sin(((enterRatio - 0.55) / 0.45) * Math.PI) * 0.028 : 0;
+            targetScale = (isMobile ? 0.86 : 0.85) + enterRatio * (isMobile ? 0.14 : 0.15) + bounceBoost;
+            targetOpacity = 0.42 + enterRatio * 0.58;
+          }
+        }
+
+        el.style.scale = targetScale.toFixed(3);
+        el.style.opacity = targetOpacity.toFixed(2);
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (!rafId) rafId = requestAnimationFrame(applyScrollScale);
+    };
+
+    const initScrollEngine = () => {
+      collectElements();
+      applyScrollScale();
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initScrollEngine);
+    } else {
+      initScrollEngine();
+    }
+
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+
+    ['products-grid', 'reviews-container', 'reels-container'].forEach((id) => {
+      const host = document.getElementById(id);
+      if (host && 'MutationObserver' in window) {
+        new MutationObserver(() => {
+          collectElements();
+          scheduleUpdate();
+        }).observe(host, { childList: true });
+      }
+    });
+  })();
 
   const form = document.getElementById('newsletter-form') as HTMLFormElement;
   const input = document.getElementById('newsletter-email') as HTMLInputElement;
