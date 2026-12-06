@@ -739,25 +739,23 @@ const {
         let targetScale = 1;
         let targetOpacity = 1;
 
-        // Top exit zone: text/items scrolling up out of the viewport shrink & fade gradually
-        const exitStart = isMobile ? vh * 0.14 : vh * 0.18;
-        const exitDenom = isMobile
-          ? Math.max(150, r.height + vh * 0.16)
-          : Math.max(240, r.height + vh * 0.24);
-        if (sy > 12 && r.top < exitStart && r.height < vh * 0.78) {
-          const exitProgress = Math.min(1, Math.max(0, (exitStart - r.top) / exitDenom));
-          targetScale = 1 - exitProgress * (isMobile ? 0.18 : 0.2);
-          targetOpacity = 1 - exitProgress * 0.78;
+        // Top exit zone: only shrink/fade once the element's bottom edge is actually leaving near the navbar
+        const isCard = el.classList.contains('product-card') || el.classList.contains('bundle-card') || el.classList.contains('reel-card');
+        const exitThreshold = isCard ? vh * 0.22 : vh * 0.34;
+        if (sy > 16 && r.bottom < exitThreshold && r.height < vh * 0.85) {
+          const exitProgress = Math.min(1, Math.max(0, (exitThreshold - r.bottom) / Math.max(120, exitThreshold)));
+          targetScale = 1 - exitProgress * (isCard ? 0.1 : 0.16);
+          targetOpacity = 1 - exitProgress * (isCard ? 0.55 : 0.72);
         }
         // Bottom entry zone: items entering from below grow larger with a smooth bouncy overshoot
         else {
-          const enterStart = isMobile ? vh * 0.74 : vh * 0.62;
-          const enterSpan = isMobile ? vh * 0.31 : vh * 0.43;
+          const enterStart = isMobile ? vh * 0.74 : vh * 0.66;
+          const enterSpan = isMobile ? vh * 0.31 : vh * 0.39;
           if (r.top > enterStart) {
             const enterRatio = Math.min(1, Math.max(0, (vh * 1.05 - r.top) / enterSpan));
             const bounceBoost = enterRatio > 0.55 ? Math.sin(((enterRatio - 0.55) / 0.45) * Math.PI) * 0.028 : 0;
-            targetScale = (isMobile ? 0.86 : 0.84) + enterRatio * (isMobile ? 0.14 : 0.16) + bounceBoost;
-            targetOpacity = 0.38 + enterRatio * 0.62;
+            targetScale = (isMobile ? 0.86 : 0.85) + enterRatio * (isMobile ? 0.14 : 0.15) + bounceBoost;
+            targetOpacity = 0.42 + enterRatio * 0.58;
           }
         }
 
