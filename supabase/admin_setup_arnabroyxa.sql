@@ -194,7 +194,7 @@ REVOKE ALL ON FUNCTION public.store_staff_role(),
 GRANT EXECUTE ON FUNCTION public.store_staff_role(),
   public.store_staff_stats(),
   public.store_staff_detailed_stats(),
-  public.store_staff_update_product_full(bigint, numeric, numeric, jsonb, text, text, text, text, text, integer, boolean, text) TO authenticated;
+  public.store_staff_update_product_full(bigint, numeric, numeric, jsonb, text, text, text, text, text, integer, boolean, text) TO anon, authenticated;
 
 -- 7) Ensure Storage bucket + upload policy for staff
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -202,7 +202,7 @@ VALUES ('staff-product-images', 'staff-product-images', true, 5242880, ARRAY['im
 ON CONFLICT (id) DO NOTHING;
 
 DROP POLICY IF EXISTS "Staff upload product images" ON storage.objects;
-CREATE POLICY "Staff upload product images" ON storage.objects FOR INSERT TO authenticated
+CREATE POLICY "Staff upload product images" ON storage.objects FOR INSERT TO anon, authenticated
 WITH CHECK (
   bucket_id = 'staff-product-images' AND public.store_staff_role() IS NOT NULL
 );
