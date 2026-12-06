@@ -856,7 +856,13 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
     const email = account.session?.user.email || account.firebaseUser?.email || 'staff';
 
     const { data: role, error } = await activeClient.rpc('store_staff_role');
-    if (error) throw error;
+    if (error) {
+      if (/suitable key|wrong key type|jwt/i.test(error.message || '')) {
+        loginWrap.hidden = false;
+        throw new Error('Firebase Google token was rejected by Supabase ("No suitable key or wrong key type"). Enable Firebase Third-Party Auth (project ID: manneeds-763c4) in Supabase Dashboard → Authentication → Third-Party Auth, or sign out and sign in with Supabase email/password below.');
+      }
+      throw error;
+    }
     if (!role) {
       status.textContent = `Signed in as ${email}, but this account needs admin/seller access in store_staff_accounts.`;
       return;
