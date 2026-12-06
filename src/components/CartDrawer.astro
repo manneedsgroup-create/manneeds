@@ -546,11 +546,12 @@
   }
 
   .cart-item-variant {
-    font-size: 0.76rem;
-    color: var(--text-muted);
-    background: #E5E7EB;
-    padding: 0.1rem 0.4rem;
-    border-radius: 4px;
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    padding: 0.1rem 0.45rem;
+    border-radius: 5px;
     font-weight: 600;
   }
 
@@ -1421,32 +1422,48 @@
   }
 
   /* ==============================================================================
-     CART DRAWER & CHECKOUT DARK MODE REFINEMENTS
+     CART DRAWER & CHECKOUT DARK MODE REFINEMENTS (Warm Espresso Theme)
      ============================================================================== */
   html.dark .cart-drawer-panel,
   [data-theme="dark"] .cart-drawer-panel {
-    background: #14181E;
-    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border-subtle);
     color: var(--text-primary);
   }
 
   html.dark .cart-header,
   [data-theme="dark"] .cart-header {
-    background: #14181E;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   html.dark .cart-header-title,
   [data-theme="dark"] .cart-header-title {
-    color: #EEF2F6;
+    color: var(--text-primary);
+  }
+
+  html.dark .free-shipping-card,
+  [data-theme="dark"] .free-shipping-card {
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  html.dark .shipping-text,
+  [data-theme="dark"] .shipping-text {
+    color: var(--text-primary);
+  }
+
+  html.dark .shipping-progress-track,
+  [data-theme="dark"] .shipping-progress-track {
+    background: rgba(255, 232, 214, 0.12);
   }
 
   html.dark .cart-close-btn,
   html.dark .checkout-back-btn,
   [data-theme="dark"] .cart-close-btn,
   [data-theme="dark"] .checkout-back-btn {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.1);
+    background: var(--bg-subtle);
+    border-color: var(--border-medium);
     color: var(--text-secondary);
   }
 
@@ -1454,30 +1471,30 @@
   html.dark .checkout-back-btn:hover,
   [data-theme="dark"] .cart-close-btn:hover,
   [data-theme="dark"] .checkout-back-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--text-primary);
+    background: var(--bg-tint-orange);
+    color: var(--text-accent);
   }
 
   html.dark .cart-item-row,
   [data-theme="dark"] .cart-item-row {
-    background: #1B2028;
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: var(--bg-base);
+    border: 1px solid var(--border-subtle);
   }
 
   html.dark .cart-item-thumb,
   [data-theme="dark"] .cart-item-thumb {
-    background: #222933;
+    background: var(--store-image);
   }
 
   html.dark .cart-item-title,
   [data-theme="dark"] .cart-item-title {
-    color: #EEF2F6;
+    color: var(--text-primary);
   }
 
   html.dark .qty-stepper,
   [data-theme="dark"] .qty-stepper {
-    background: #14181E;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-medium);
   }
 
   html.dark .qty-btn,
@@ -1487,57 +1504,57 @@
 
   html.dark .qty-btn:hover,
   [data-theme="dark"] .qty-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--bg-subtle);
   }
 
   html.dark .qty-num,
   [data-theme="dark"] .qty-num {
-    color: #EEF2F6;
+    color: var(--text-primary);
   }
 
   html.dark .cart-footer,
   [data-theme="dark"] .cart-footer {
-    background: #14181E;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-subtle);
   }
 
   html.dark .cart-club-benefit,
   [data-theme="dark"] .cart-club-benefit {
-    color: #4ADE80;
+    color: #68C98E;
   }
 
   html.dark .cart-coupon-strip,
   [data-theme="dark"] .cart-coupon-strip {
-    background: rgba(229, 172, 68, 0.12);
-    border-color: rgba(229, 172, 68, 0.3);
+    background: var(--bg-tint-gold);
+    border-color: var(--border-medium);
   }
 
   html.dark .coupon-badge,
   [data-theme="dark"] .coupon-badge {
-    color: #FFD175;
+    color: var(--text-accent);
   }
 
   html.dark .coupon-text,
   [data-theme="dark"] .coupon-text {
-    color: #FEE89D;
+    color: var(--text-secondary);
   }
 
   html.dark .final-row,
   [data-theme="dark"] .final-row {
-    color: #EEF2F6;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+    border-top: 1px solid var(--border-subtle);
   }
 
   /* Checkout Form in Dark Mode */
   html.dark .checkout-order-strip,
   [data-theme="dark"] .checkout-order-strip {
-    background: #1B2028;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--bg-base);
+    border: 1px solid var(--border-subtle);
   }
 
   html.dark .form-section,
   [data-theme="dark"] .form-section {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   html.dark .form-group label,
@@ -1549,66 +1566,66 @@
   html.dark .form-group textarea,
   [data-theme="dark"] .form-group input,
   [data-theme="dark"] .form-group textarea {
-    background: #1B2028;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-base);
+    border: 1px solid var(--border-medium);
     color: var(--text-primary);
   }
 
   html.dark .country-prefix,
   [data-theme="dark"] .country-prefix {
-    background: #232A34;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-medium);
     color: var(--text-secondary);
   }
 
   html.dark .phone-input-wrap,
   [data-theme="dark"] .phone-input-wrap {
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: #1B2028;
+    border: 1px solid var(--border-medium);
+    background: var(--bg-base);
   }
 
   html.dark .payment-card,
   [data-theme="dark"] .payment-card {
-    background: #1B2028;
-    border: 1.5px solid rgba(255, 255, 255, 0.08);
+    background: var(--bg-base);
+    border: 1.5px solid var(--border-subtle);
   }
 
   html.dark .payment-card:hover,
   [data-theme="dark"] .payment-card:hover {
-    background: #222933;
+    background: var(--bg-subtle);
   }
 
   html.dark .payment-card.active,
   [data-theme="dark"] .payment-card.active {
-    background: rgba(222, 110, 53, 0.14);
+    background: var(--bg-tint-orange);
     border-color: var(--mn-cta);
   }
 
   html.dark .payment-title,
   [data-theme="dark"] .payment-title {
-    color: #EEF2F6;
+    color: var(--text-primary);
   }
 
   html.dark .checkout-assurances,
   [data-theme="dark"] .checkout-assurances {
-    background: #1B2028;
+    background: var(--bg-base);
     color: var(--text-muted);
   }
 
   html.dark .success-card,
   [data-theme="dark"] .success-card {
-    background: #1B2028;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--bg-base);
+    border: 1px solid var(--border-subtle);
   }
 
   html.dark .success-title,
   [data-theme="dark"] .success-title {
-    color: #EEF2F6;
+    color: var(--text-primary);
   }
 
   html.dark .sc-val,
   [data-theme="dark"] .sc-val {
-    color: #EEF2F6;
+    color: var(--text-primary);
   }
   .cart-drawer-panel, .cart-header, .cart-footer { background: var(--bg-surface); }
   .cart-header-title { font: 400 2rem/1 var(--font-editorial); }

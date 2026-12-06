@@ -207,21 +207,34 @@ html.dark .storefront .cat-filter-btn.active {
 .product-image-fallback strong { font: 400 clamp(1.7rem, 2.6vw, 2.55rem)/1 var(--font-editorial); }
 .storefront .product-preview {
   position: absolute;
-  inset: .45rem .45rem auto auto;
-  z-index: 1;
-  padding: .34rem .52rem;
-  min-height: 34px;
-  opacity: 0;
-  border: 1px solid #d3c6b8;
+  inset: .55rem .55rem auto auto;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .38rem .72rem;
+  min-height: 36px;
+  min-width: 44px;
+  opacity: .88;
+  border: 1px solid var(--border-medium);
   border-radius: 999px;
-  background: #fffaf0;
-  color: #6a341f;
-  font: 700 .68rem var(--font-body);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+  font: 700 .7rem var(--font-body);
   cursor: pointer;
-  transition: opacity var(--transition-fast);
+  transition: opacity var(--transition-fast), transform .25s cubic-bezier(.34, 1.56, .64, 1), background-color .2s ease;
 }
 .storefront .product-card:hover .product-preview,
-.storefront .product-preview:focus-visible { opacity: 1; }
+.storefront .product-preview:hover,
+.storefront .product-preview:focus-visible {
+  opacity: 1;
+  background: var(--bg-subtle);
+  transform: scale(1.04);
+}
+@media (hover: none) {
+  .storefront .product-preview { opacity: .96; }
+}
 .storefront .carousel-dots {
   position: absolute;
   inset: auto 0 .28rem;
