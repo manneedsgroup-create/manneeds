@@ -1383,7 +1383,7 @@ export async function updateCustomerProfile(updates: Partial<CustomerProfile>): 
 
       try {
         localStorage.setItem(`manneeds_fb_profile_${fbUser.uid}`, JSON.stringify(extendedPayload));
-        if (extendedPayload.membership_tier === 'annual_99' && extendedPayload.membership_expires_at) {
+        if (extendedPayload.membership_tier && extendedPayload.membership_expires_at) {
           localStorage.setItem('manneeds_membership_v1', JSON.stringify({
             tier: extendedPayload.membership_tier,
             expires_at: extendedPayload.membership_expires_at
@@ -1464,7 +1464,7 @@ export async function getCustomerOrders(): Promise<Order[]> {
 }
 
 export function isMembershipActive(profile?: Partial<CustomerProfile> | null): boolean {
-  if (profile?.membership_tier === 'annual_99' && profile?.membership_expires_at) {
+  if (profile?.membership_tier && profile?.membership_expires_at) {
     return new Date(profile.membership_expires_at).getTime() > Date.now();
   }
   try {
@@ -1472,7 +1472,7 @@ export function isMembershipActive(profile?: Partial<CustomerProfile> | null): b
       const raw = localStorage.getItem('manneeds_membership_v1');
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.tier === 'annual_99' && parsed?.expires_at) {
+        if (parsed?.tier && parsed?.expires_at) {
           return new Date(parsed.expires_at).getTime() > Date.now();
         }
       }
