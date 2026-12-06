@@ -95,7 +95,7 @@ const relatedProducts = allProducts
         <!-- Left Column: Visual Gallery -->
         <div class="pdp-gallery-col">
           <div class="pdp-gallery-card">
-            <div class="pdp-main-img-wrap">
+            <div class="pdp-main-img-wrap" style={`view-transition-name: product-img-${product.id};`}>
               {images.length > 0 ? (
                 <img
                   id="pdp-main-image"
@@ -136,7 +136,7 @@ const relatedProducts = allProducts
             <span class:list={['pdp-stock-pill', { 'sold-out': !defaultAvailable }]} id="pdp-stock-pill" aria-live="polite">{defaultAvailable ? 'In stock' : 'Sold out'}</span>
           </div>
 
-          <h1 class="pdp-title" data-scroll-scale>{cleanName}</h1>
+          <h1 class="pdp-title" data-scroll-scale style={`view-transition-name: product-title-${product.id};`}>{cleanName}</h1>
           <p class="pdp-intro">{product.desc}</p>
 
           <div class="pdp-rating-row" data-pdp-id={product.id}>
@@ -927,6 +927,13 @@ const relatedProducts = allProducts
         image: mainImg?.getAttribute('src') || undefined
       });
 
+      ['pdp-add-to-cart-btn', 'pdp-sticky-add-btn'].forEach((btnId) => {
+        const btnEl = document.getElementById(btnId);
+        if (!btnEl) return;
+        const prev = btnEl.textContent;
+        btnEl.textContent = 'Added ✓';
+        setTimeout(() => { if (prev) btnEl.textContent = prev; }, 900);
+      });
     }
   }
 

@@ -532,6 +532,17 @@ const {
         }).observe(host, { childList: true });
       }
     });
+
+    // Desktop-only subtle cursor spotlight on featured cards
+    if (matchMedia('(hover: hover)').matches) {
+      document.addEventListener('pointermove', (e) => {
+        const card = (e.target as Element | null)?.closest<HTMLElement>('.bundle-card, .quality-grid > li, .membership-card');
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--spot-x', `${(e.clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty('--spot-y', `${(e.clientY - rect.top).toFixed(1)}px`);
+      }, { passive: true });
+    }
   })();
 
   const form = document.getElementById('newsletter-form') as HTMLFormElement;

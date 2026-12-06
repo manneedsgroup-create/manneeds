@@ -1727,8 +1727,14 @@
   function updateNavbarBadges() {
     const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
     document.querySelectorAll('.cart-badge').forEach((badge) => {
+      const prev = badge.textContent;
       badge.textContent = String(totalCount);
       (badge as HTMLElement).style.display = totalCount > 0 ? '' : 'none';
+      if (prev !== String(totalCount) && totalCount > 0) {
+        badge.classList.remove('bag-pop');
+        void (badge as HTMLElement).offsetWidth;
+        badge.classList.add('bag-pop');
+      }
     });
     if (countBadge) countBadge.textContent = `(${totalCount})`;
   }
@@ -1844,6 +1850,26 @@
     return { subtotal, discount, shipping, membershipFee, finalTotal };
   }
 
+  const prevNums = new WeakMap<Element, number>();
+  function animateRupee(el: HTMLElement | null, prefix: string, target: number) {
+    if (!el) return;
+    const from = prevNums.get(el);
+    prevNums.set(el, target);
+    if (from === undefined || from === target || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.textContent = `${prefix}${target}`;
+      return;
+    }
+    const start = performance.now();
+    const dur = 240;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = `${prefix}${Math.round(from + (target - from) * eased)}`;
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   function renderCart() {
     syncDiscountUI();
     if (!itemsWrap || !emptyState || !cartFooter) return;
@@ -1905,10 +1931,10 @@
       }
     }
 
-    if (subtotalEl) subtotalEl.textContent = `₹${subtotal}`;
-    if (discountEl) discountEl.textContent = `-₹${discount}`;
+    animateRupee(subtotalEl, '₹', subtotal);
+    animateRupee(discountEl, '-₹', discount);
     if (shippingValEl) shippingValEl.textContent = shipping === 0 ? 'FREE' : `₹${shipping}`;
-    if (finalTotalEl) finalTotalEl.textContent = `₹${finalTotal}`;
+    animateRupee(finalTotalEl, '₹', finalTotal);
 
     // Bind item steppers
     itemsWrap.querySelectorAll('.inc-btn').forEach((btn) => {

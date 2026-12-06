@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=Outfit:wght@500;600;700;800;900&display=swap');
 
 :root {
+  interpolate-size: allow-keywords;
   /* ManNeeds Brand Palette - Premium Indian Food, Kitchen Essentials & Botanicals */
   --mn-primary: #1E4620;        /* Deep Harvest Forest Green */
   --mn-primary-hover: #153417;  /* Dark Green */
@@ -1604,6 +1605,92 @@ a,
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root) {
+    animation: 0.22s cubic-bezier(0.16, 1, 0.3, 1) both fable-vt-out;
+  }
+  ::view-transition-new(root) {
+    animation: 0.28s cubic-bezier(0.16, 1, 0.3, 1) both fable-vt-in;
+  }
+  @keyframes fable-vt-out {
+    to { opacity: 0; transform: scale(0.99); }
+  }
+  @keyframes fable-vt-in {
+    from { opacity: 0; transform: scale(1.01); }
+  }
+
+  /* Smooth Accordion Intrinsic Height & Icon Rotation */
+  details.faq-item::details-content,
+  details.pdp-acc-item::details-content,
+  details.cart-club-card::details-content {
+    overflow: hidden;
+    block-size: 0;
+    opacity: 0;
+    transition:
+      block-size 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.28s ease-out,
+      content-visibility 0.34s allow-discrete;
+  }
+  details.faq-item[open]::details-content,
+  details.pdp-acc-item[open]::details-content,
+  details.cart-club-card[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+
+  .faq-question::after,
+  .pdp-acc-item summary::after {
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  details.faq-item[open] .faq-question::after,
+  details.pdp-acc-item[open] summary::after {
+    transform: rotate(180deg);
+  }
+
+  /* Add-to-Bag Pop & Button Confirmation */
+  @keyframes bag-badge-pop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.32); }
+    100% { transform: scale(1); }
+  }
+  .cart-badge.bag-pop {
+    animation: bag-badge-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .add-to-cart-btn.is-added {
+    background: var(--mn-primary) !important;
+    color: #fff !important;
+    border-color: var(--mn-primary) !important;
+  }
+
+  /* Desktop Card Pointer Spotlight (Hover-capable only) */
+  @media (hover: hover) {
+    .bundle-card,
+    .quality-grid > li,
+    .membership-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .bundle-card::before,
+    .quality-grid > li::before,
+    .membership-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(240px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(244, 161, 109, 0.14), transparent 72%);
+      transition: opacity 0.28s ease;
+    }
+    .bundle-card:hover::before,
+    .quality-grid > li:hover::before,
+    .membership-card:hover::before {
+      opacity: 1;
+    }
+  }
+
   @supports (animation-timeline: scroll()) {
     @keyframes fable-progress-grow {
       from { transform: scaleX(0); }

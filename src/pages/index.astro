@@ -130,7 +130,7 @@ const initialReels = (await getReels(8))
           return (
             <article
               class="mn-card product-card"
-              hidden={cardIndex >= 10}
+              hidden={cardIndex >= 8}
               data-product-id={item.id}
               data-stock-quantity={stock}
               data-category={item.category}
@@ -141,7 +141,7 @@ const initialReels = (await getReels(8))
               data-variants={JSON.stringify(variants)}
               data-img={item.images?.[0] || ''}
             >
-              <div class="product-visual" data-carousel>
+              <div class="product-visual" data-carousel style={`view-transition-name: product-img-${item.id};`}>
                 <div class="product-carousel-track" data-carousel-track>
                   {item.images?.length ? item.images.map((url, imageIndex) => (
                     <div class:list={['carousel-slide', { active: imageIndex === 0 }]} data-slide-index={imageIndex}>
@@ -166,7 +166,7 @@ const initialReels = (await getReels(8))
                   <span class="product-cat-name">{categoryLabel(item.category)}</span>
                   <span class="stock-indicator" data-stock-target hidden={available}>Sold out</span>
                 </div>
-                <h3 class="product-name"><a href={`/product/${item.id}`}>{name}</a></h3>
+                <h3 class="product-name"><a href={`/product/${item.id}`} style={`view-transition-name: product-title-${item.id};`}>{name}</a></h3>
                 <p class="product-desc">{item.desc}</p>
                 {item.flavour && <p class="product-flavour">{item.flavour}</p>}
                 <div class="product-rating" hidden={!(Number(item.reviews) > 0 && item.rating > 0)} aria-label={`Rated ${item.rating} out of 5`}>
@@ -938,6 +938,17 @@ const initialReels = (await getReels(8))
       category,
       image: img
     });
+
+    const addBtn = card.querySelector<HTMLButtonElement>('[data-cart-action]');
+    const label = addBtn?.querySelector('[data-add-label]');
+    if (addBtn && label) {
+      addBtn.classList.add('is-added');
+      label.textContent = 'Added ✓';
+      setTimeout(() => {
+        addBtn.classList.remove('is-added');
+        label.textContent = packAvailable(card, pack) ? 'Add to bag' : 'Sold out';
+      }, 900);
+    }
   }
 
   function setPhoto(card: HTMLElement, index: number) {
@@ -1185,16 +1196,16 @@ const initialReels = (await getReels(8))
   const viewAllArrow = viewAllBtn?.querySelector('.catalog-view-all-arrow');
   let isCatalogExpanded = false;
 
-  function getDefaultRowLimit() {
-    if (window.innerWidth <= 680) return 10;  // 2 cols x 5 rows on mobile
-    if (window.innerWidth <= 1024) return 6;  // 3 cols x 2 rows on tablet
-    return 8;                                 // 4 cols x 2 rows on desktop
+  function getTwoRowLimit() {
+    if (window.innerWidth <= 680) return 4;   // 2 cols x 2 rows
+    if (window.innerWidth <= 1024) return 6;  // 3 cols x 2 rows
+    return 8;                                 // 4 cols x 2 rows
   }
 
   function applyFilters() {
     const query = currentSearchQuery.trim().toLowerCase();
     const shouldCap = currentActiveCategory === 'all' && !query && !isCatalogExpanded;
-    const rowLimit = getDefaultRowLimit();
+    const rowLimit = getTwoRowLimit();
     let matchCount = 0;
 
     productsGrid?.querySelectorAll<HTMLElement>('.product-card').forEach((card) => {
@@ -1227,8 +1238,20 @@ const initialReels = (await getReels(8))
   }
 
   viewAllBtn?.addEventListener('click', () => {
+    const wasExpanded = isCatalogExpanded;
+    const rowLimit = getDefaultRowLimit();
     isCatalogExpanded = !isCatalogExpanded;
     applyFilters();
+    if (!wasExpanded) {
+      let popIdx = 0;
+      productsGrid?.querySelectorAll<HTMLElement>('.product-card').forEach((card, idx) => {
+        if (idx >= rowLimit && !card.hidden) {
+          card.style.setProperty('--pop-delay', `${Math.min(popIdx * 35, 280)}ms`);
+          card.classList.add('view-all-pop');
+          popIdx++;
+        }
+      });
+    }
     window.dispatchEvent(new Event('resize'));
   });
 
@@ -1294,7 +1317,7 @@ const initialReels = (await getReels(8))
           data-category="${escapeHtml(item.category)}" data-product-name="${escapeHtml(name)}" data-flavour="${escapeHtml(item.flavour)}"
           data-selected-weight="${escapeHtml(weight)}" data-selected-price="${escapeHtml(price)}"
           data-variants="${escapeHtml(JSON.stringify(variants))}" data-img="${escapeHtml(images[0])}">
-          <div class="product-visual" data-carousel>
+          <div class="product-visual" data-carousel style="view-transition-name: product-img-${Number(item.id)};">
             <div class="product-carousel-track" data-carousel-track">
               ${images.length ? images.map((src, index) => `<div class="carousel-slide ${index === 0 ? 'active' : ''}" data-slide-index="${index}">
                 <img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" class="product-real-img" loading="lazy" decoding="async">
@@ -1309,7 +1332,7 @@ const initialReels = (await getReels(8))
           <div class="product-content">
             <div class="product-header-meta"><span class="product-cat-name">${escapeHtml(categoryLabel(item.category))}</span>
               <span class="stock-indicator" data-stock-target ${available ? 'hidden' : ''}>Sold out</span></div>
-            <h3 class="product-name"><a href="/product/${Number(item.id)}">${escapeHtml(name)}</a></h3>
+            <h3 class="product-name"><a href="/product/${Number(item.id)}" style="view-transition-name: product-title-${Number(item.id)};">${escapeHtml(name)}</a></h3>
             <p class="product-desc">${escapeHtml(item.desc)}</p>
             ${item.flavour ? `<p class="product-flavour">${escapeHtml(item.flavour)}</p>` : ''}
             <div class="product-rating" ${reviews > 0 && rating > 0 ? '' : 'hidden'} aria-label="Rated ${rating} out of 5">
