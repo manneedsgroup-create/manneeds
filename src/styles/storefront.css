@@ -168,6 +168,9 @@ html.dark .storefront .cat-filter-btn.active {
   position: absolute;
   inset: 0;
 }
+.storefront .product-carousel-track {
+  cursor: pointer;
+}
 .storefront .carousel-slide {
   opacity: 0;
   scale: 1.04;

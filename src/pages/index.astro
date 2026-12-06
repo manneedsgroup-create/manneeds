@@ -1240,12 +1240,20 @@ const initialReels = (await getReels(8))
   productsGrid?.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
     const action = event.target.closest<HTMLButtonElement>('button');
-    const card = action?.closest<HTMLElement>('.product-card');
-    if (!action || !card) return;
-    if (action.hasAttribute('data-quick-view')) openProductQuickView(card, action);
-    else if (action.hasAttribute('data-open-weight-picker')) openWeightPicker(card, action);
-    else if (action.hasAttribute('data-cart-action')) addSelectedPack(card);
-    else if (action.hasAttribute('data-dot-index')) setPhoto(card, Number(action.dataset.dotIndex));
+    const card = (action || event.target).closest<HTMLElement>('.product-card');
+    if (!card) return;
+    if (action) {
+      if (action.hasAttribute('data-quick-view')) openProductQuickView(card, action);
+      else if (action.hasAttribute('data-open-weight-picker')) openWeightPicker(card, action);
+      else if (action.hasAttribute('data-cart-action')) addSelectedPack(card);
+      else if (action.hasAttribute('data-dot-index')) setPhoto(card, Number(action.dataset.dotIndex));
+      return;
+    }
+    const visual = event.target.closest<HTMLElement>('.product-visual');
+    if (visual) {
+      const quickViewBtn = card.querySelector<HTMLElement>('[data-quick-view]');
+      openProductQuickView(card, quickViewBtn || visual);
+    }
   });
 
   const catalogParams = new URLSearchParams(window.location.search);
