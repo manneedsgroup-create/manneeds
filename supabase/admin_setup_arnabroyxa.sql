@@ -16,9 +16,11 @@ CREATE TABLE IF NOT EXISTS public.store_staff_accounts (
 ALTER TABLE public.store_staff_accounts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.store_staff_accounts FROM PUBLIC, anon, authenticated;
 
--- Seed arnabroyxa@gmail.com as admin (matches Firebase UID from customer_profiles)
+-- Seed arnabroyxa@gmail.com & manneedsgroup@gmail.com as admin
 INSERT INTO public.store_staff_accounts (email, firebase_uid, role)
-VALUES ('arnabroyxa@gmail.com', 'lGNjz2bJCBTipk2cN9owe410fBA3', 'admin')
+VALUES
+  ('arnabroyxa@gmail.com', 'lGNjz2bJCBTipk2cN9owe410fBA3', 'admin'),
+  ('manneedsgroup@gmail.com', NULL, 'admin')
 ON CONFLICT (email) DO UPDATE SET
   firebase_uid = coalesce(EXCLUDED.firebase_uid, public.store_staff_accounts.firebase_uid),
   role = 'admin';
