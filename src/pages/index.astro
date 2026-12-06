@@ -1525,14 +1525,24 @@ const initialReels = (await getReels(8))
       const latest = orderCatalog(await getProducts());
       const existingCards = productsGrid?.querySelectorAll('.product-card');
       const existingIds = new Set(Array.from(existingCards || []).map((card) => card.getAttribute('data-product-id')));
-      const changedMedia = latest.some(product => product.staffImage &&
-        productsGrid?.querySelector<HTMLElement>(`[data-product-id="${Number(product.id)}"]`)?.dataset.img !== product.staffImage);
+      const changedMedia = latest.some((product) => {
+        const card = productsGrid?.querySelector<HTMLElement>(`[data-product-id="${Number(product.id)}"]`);
+        if (!card) return false;
+        if (product.staffEdited) {
+          const curImgs = Array.from(card.querySelectorAll<HTMLImageElement>('img.product-real-img')).map((img) => img.getAttribute('src') || '');
+          return JSON.stringify(curImgs) !== JSON.stringify(product.images || []);
+        }
+        return Boolean(product.staffImage && card.dataset.img !== product.staffImage);
+      });
       if (changedMedia || existingIds.size !== latest.length || latest.some((product) => !existingIds.has(String(product.id)))) {
         const renderedImages = new Map(Array.from(existingCards || []).map((card) => [
           card.getAttribute('data-product-id'),
           Array.from(card.querySelectorAll<HTMLImageElement>('img.product-real-img')).map((image) => image.getAttribute('src') || '')
         ]));
         renderProducts(latest.map((product) => {
+          if (product.staffEdited) {
+            return { ...product, images: product.images || [] };
+          }
           const existing = renderedImages.get(String(product.id)) || [];
           const merged = [...new Set([...(product.images || []), ...existing])].filter(Boolean);
           return { ...product, images: merged };

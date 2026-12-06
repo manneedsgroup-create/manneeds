@@ -1,8 +1,39 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import MainLayout from '../../layouts/MainLayout.astro';
 import { catalogCategories } from '../../lib/catalog';
+import { DEFAULT_PRODUCTS } from '../../lib/db';
 
 const categories = catalogCategories.filter((c) => c.value !== 'all');
+
+const imageExts = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.svg']);
+function scanProductImages(folder?: string): string[] {
+  if (!folder) return [];
+  const baseDir = path.resolve('./public/images/products', folder);
+  const found: string[] = [];
+  function scan(dir: string, urlPrefix: string) {
+    if (!fs.existsSync(dir)) return;
+    try {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (entry.isFile() && !entry.name.startsWith('.')) {
+          if (imageExts.has(path.extname(entry.name).toLowerCase())) {
+            found.push(`${urlPrefix}/${entry.name}`);
+          }
+        }
+      }
+    } catch {}
+  }
+  scan(baseDir, `/images/products/${folder}`);
+  scan(path.join(baseDir, 'images'), `/images/products/${folder}/images`);
+  return found;
+}
+
+const localImagesById: Record<number, string[]> = {};
+for (const p of DEFAULT_PRODUCTS) {
+  const imgs = scanProductImages(p.folder);
+  if (imgs.length) localImagesById[p.id] = imgs;
+}
 ---
 
 <MainLayout title="Store Admin & Customer Preview | MANNEEDS" noindex>
@@ -171,22 +202,17 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
                 </button>
               </fieldset>
 
-              <div class="image-upload-row">
-                <div class="image-upload-input">
-                  <label>
-                    <span>Upload product image</span>
-                    <input name="image" id="staff-image-input" type="file" accept="image/jpeg,image/png,image/webp" />
+              <fieldset class="packs-fieldset">
+                <legend>Product images (keep, remove, or add multiple)</legend>
+                <div class="gallery-toolbar">
+                  <label class="btn btn-secondary btn-sm gallery-add-label">
+                    <span>+ Add images</span>
+                    <input name="image" id="staff-image-input" type="file" multiple accept="image/jpeg,image/png,image/webp" hidden />
                   </label>
-                  <small>JPEG, PNG or WebP, up to 5 MB. Uploaded to Supabase Storage and shown on the storefront.</small>
-                  <button type="button" id="clear-image-btn" class="btn btn-secondary btn-sm" style="margin-top:.6rem;" hidden>
-                    Remove uploaded image
-                  </button>
+                  <small class="gallery-hint">JPEG, PNG or WebP, up to 5 MB each. First image is the primary photo.</small>
                 </div>
-                <div class="image-preview-box">
-                  <img id="staff-preview" alt="Current primary product image" hidden />
-                  <span id="staff-preview-empty" class="preview-empty">No image uploaded yet</span>
-                </div>
-              </div>
+                <div id="staff-gallery-grid" class="gallery-grid"></div>
+              </fieldset>
 
               <div class="form-actions">
                 <button type="submit" class="btn btn-primary" id="save-product-btn">Save changes</button>
@@ -530,43 +556,68 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
     }
   }
 
-  .image-upload-row {
-    display: grid;
-    grid-template-columns: 1fr 180px;
-    gap: 1rem;
+  .gallery-toolbar {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    padding: 1rem;
-    border: 1px dashed var(--border-medium);
-    border-radius: 0.75rem;
+    gap: 0.75rem;
+  }
+  .gallery-add-label {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+  }
+  .gallery-hint {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.75rem;
+  }
+  .gallery-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.65rem;
     background: var(--bg-subtle);
   }
-  .image-upload-input small {
-    display: block;
-    margin-top: 0.4rem;
-    color: var(--text-muted);
-    font-size: 0.78rem;
+  .gallery-item.is-primary {
+    border-color: var(--text-accent);
   }
-  .image-preview-box {
-    width: 180px;
-    height: 140px;
-    border-radius: 0.65rem;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-card);
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-  }
-  .image-preview-box img {
+  .gallery-item img {
     width: 100%;
-    height: 100%;
+    aspect-ratio: 1;
     object-fit: contain;
-    padding: 0.35rem;
+    border-radius: 0.4rem;
+    background: var(--bg-card);
   }
-  .preview-empty {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    text-align: center;
-    padding: 0.5rem;
+  .gallery-item-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+  }
+  .gallery-primary-tag {
+    font-weight: 700;
+    color: var(--text-accent);
+  }
+  .gallery-mini-btn {
+    border: 1px solid var(--border-medium);
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 0.4rem;
+    padding: 0.22rem 0.45rem;
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+  .gallery-mini-btn.remove:hover {
+    border-color: #e06c6c;
+    color: #e06c6c;
   }
   .form-actions {
     display: flex;
@@ -700,6 +751,8 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   }
 </style>
 
+<script type="application/json" id="local-images-map" set:html={JSON.stringify(localImagesById)}></script>
+
 <script>
   import { supabase } from '../../lib/supabase';
   import { getAccountSession } from '../../lib/accountSession';
@@ -725,14 +778,17 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   const customCatInput = document.querySelector<HTMLInputElement>('#staff-custom-category')!;
   const newProductBtn = document.querySelector<HTMLButtonElement>('#new-product-btn')!;
   const deleteProductBtn = document.querySelector<HTMLButtonElement>('#delete-product-btn')!;
-  const clearImageBtn = document.querySelector<HTMLButtonElement>('#clear-image-btn')!;
+  const galleryGrid = document.querySelector<HTMLElement>('#staff-gallery-grid')!;
   const saveProductBtn = document.querySelector<HTMLButtonElement>('#save-product-btn')!;
-  const preview = document.querySelector<HTMLImageElement>('#staff-preview')!;
-  const previewEmpty = document.querySelector<HTMLElement>('#staff-preview-empty')!;
   const openPdpLink = document.querySelector<HTMLAnchorElement>('#edit-open-pdp')!;
   const imageInput = document.querySelector<HTMLInputElement>('#staff-image-input')!;
   const iframeWrap = document.querySelector<HTMLElement>('#customer-iframe-wrap')!;
   const previewFrame = document.querySelector<HTMLIFrameElement>('#customer-preview-frame')!;
+
+  let localImagesById: Record<string, string[]> = {};
+  try {
+    localImagesById = JSON.parse(document.getElementById('local-images-map')?.textContent || '{}');
+  } catch {}
 
   const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
   const extensions = new Map([['image/jpeg', 'jpeg'], ['image/png', 'png'], ['image/webp', 'webp']]);
@@ -740,10 +796,71 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   let activeClient = supabase;
   let activeUid = '';
   let isCreatingNew = false;
-  let clearImageRequested = false;
+
+  type GalleryItem = { url?: string; file?: File; previewUrl: string };
+  let galleryItems: GalleryItem[] = [];
 
   function getBucket(client = activeClient) {
     return client.storage.from('staff-product-images');
+  }
+
+  function renderGallery() {
+    galleryGrid.replaceChildren();
+    if (galleryItems.length === 0) {
+      const empty = document.createElement('p');
+      empty.style.cssText = 'margin:0;font-size:.82rem;color:var(--text-muted);';
+      empty.textContent = 'No images yet. Click "+ Add images" above to upload.';
+      galleryGrid.append(empty);
+      return;
+    }
+    galleryItems.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = `gallery-item${idx === 0 ? ' is-primary' : ''}`;
+
+      const img = document.createElement('img');
+      img.src = item.previewUrl;
+      img.alt = `Product image ${idx + 1}`;
+
+      const actions = document.createElement('div');
+      actions.className = 'gallery-item-actions';
+
+      if (idx === 0) {
+        const tag = document.createElement('span');
+        tag.className = 'gallery-primary-tag';
+        tag.textContent = 'Primary';
+        actions.append(tag);
+      } else {
+        const makePrimary = document.createElement('button');
+        makePrimary.type = 'button';
+        makePrimary.className = 'gallery-mini-btn';
+        makePrimary.textContent = 'Make 1st';
+        makePrimary.addEventListener('click', () => {
+          const [picked] = galleryItems.splice(idx, 1);
+          galleryItems.unshift(picked);
+          renderGallery();
+          syncCustomerCardPreview();
+        });
+        actions.append(makePrimary);
+      }
+
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'gallery-mini-btn remove';
+      rm.textContent = '✕';
+      rm.title = 'Remove image';
+      rm.addEventListener('click', () => {
+        if (item.file && item.previewUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(item.previewUrl);
+        }
+        galleryItems.splice(idx, 1);
+        renderGallery();
+        syncCustomerCardPreview();
+      });
+
+      actions.append(rm);
+      card.append(img, actions);
+      galleryGrid.append(card);
+    });
   }
 
   type ProductRow = {
@@ -760,10 +877,11 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
     in_stock: boolean | null;
     variants: { weight: string; price: string; originalPrice?: string; stock?: number }[] | null;
     staff_image_path: string | null;
+    staff_edited?: boolean | null;
+    images?: string[] | null;
     image_url: string | null;
   };
   let products: ProductRow[] = [];
-  let localObjectUrl = '';
 
   const amount = (value: string | number | null | undefined) => String(value ?? '').replace(/[^0-9.]/g, '');
 
@@ -889,8 +1007,9 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
 
     const cardImg = document.getElementById('cust-card-img') as HTMLImageElement;
     const cardFallback = document.getElementById('cust-card-fallback')!;
-    if (!preview.hidden && preview.src) {
-      cardImg.src = preview.src;
+    const primarySrc = galleryItems[0]?.previewUrl || '';
+    if (primarySrc) {
+      cardImg.src = primarySrc;
       cardImg.hidden = false;
       cardFallback.hidden = true;
     } else {
@@ -901,19 +1020,16 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
 
   function startNewProduct() {
     isCreatingNew = true;
-    clearImageRequested = false;
     form.hidden = false;
     openPdpLink.hidden = true;
     deleteProductBtn.hidden = true;
-    clearImageBtn.hidden = true;
     saveProductBtn.textContent = 'Create product';
     form.reset();
     customCatInput.hidden = true;
     packsList.replaceChildren();
     addPackRow({ weight: '100g', price: '199', originalPrice: '249', stock: 30 });
-    preview.hidden = true;
-    preview.src = '';
-    previewEmpty.hidden = false;
+    galleryItems = [];
+    renderGallery();
     saveStatusMsg.textContent = '';
     syncCustomerCardPreview();
   }
@@ -921,7 +1037,6 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   function editProduct() {
     const product = products.find(({ id }) => String(id) === select.value);
     isCreatingNew = false;
-    clearImageRequested = false;
     form.hidden = !product;
     openPdpLink.hidden = !product;
     deleteProductBtn.hidden = !product;
@@ -960,14 +1075,20 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
       stock: variant.stock ?? product.stock_quantity ?? 30
     }));
 
-    const url = product.staff_image_path
-      ? getBucket().getPublicUrl(product.staff_image_path).data.publicUrl
-      : product.image_url;
-    const src = safeMediaUrl(url);
-    preview.hidden = !src;
-    previewEmpty.hidden = !!src;
-    clearImageBtn.hidden = !product.staff_image_path;
-    if (src) preview.src = src;
+    const hasManaged = product.staff_edited === true && Array.isArray(product.images);
+    let initialUrls: string[] = [];
+    if (hasManaged) {
+      initialUrls = (product.images || []).map((u) => safeMediaUrl(u)).filter(Boolean);
+    } else {
+      const staffUrl = product.staff_image_path
+        ? safeMediaUrl(getBucket().getPublicUrl(product.staff_image_path).data.publicUrl)
+        : '';
+      const dbImgs = Array.isArray(product.images) ? product.images.map((u) => safeMediaUrl(u)).filter(Boolean) : [];
+      const localImgs = localImagesById[String(product.id)] || [];
+      initialUrls = [...new Set([staffUrl, ...dbImgs, ...localImgs].filter(Boolean))];
+    }
+    galleryItems = initialUrls.map((url) => ({ url, previewUrl: url }));
+    renderGallery();
     saveStatusMsg.textContent = '';
     syncCustomerCardPreview();
   }
@@ -1014,7 +1135,7 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   async function loadProducts(preferred = '') {
     const { data, error } = await activeClient
       .from('products')
-      .select('id,name,category,flavour,badge,description,ingredients,price,original_price,stock_quantity,in_stock,variants,staff_image_path,image_url')
+      .select('id,name,category,flavour,badge,description,ingredients,price,original_price,stock_quantity,in_stock,variants,staff_image_path,staff_edited,images,image_url')
       .order('id');
     if (error) throw error;
     products = data as ProductRow[];
@@ -1113,27 +1234,21 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
 
   select.addEventListener('change', editProduct);
   newProductBtn.addEventListener('click', startNewProduct);
-  clearImageBtn.addEventListener('click', () => {
-    clearImageRequested = true;
-    imageInput.value = '';
-    preview.hidden = true;
-    preview.src = '';
-    previewEmpty.hidden = false;
-    clearImageBtn.hidden = true;
-    syncCustomerCardPreview();
-  });
   form.addEventListener('input', syncCustomerCardPreview);
 
   imageInput.addEventListener('change', () => {
-    const file = imageInput.files?.[0];
-    if (!file) return;
-    clearImageRequested = false;
-    if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
-    localObjectUrl = URL.createObjectURL(file);
-    preview.src = localObjectUrl;
-    preview.hidden = false;
-    previewEmpty.hidden = true;
-    clearImageBtn.hidden = false;
+    const files = Array.from(imageInput.files || []);
+    if (!files.length) return;
+    for (const file of files) {
+      const extension = extensions.get(file.type);
+      if (!extension || file.size > 5 * 1024 * 1024) {
+        report(new Error(`"${file.name}" skipped: choose JPEG, PNG, or WebP up to 5 MB.`));
+        continue;
+      }
+      galleryItems.push({ file, previewUrl: URL.createObjectURL(file) });
+    }
+    imageInput.value = '';
+    renderGallery();
     syncCustomerCardPreview();
   });
 
@@ -1190,17 +1305,23 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
     try {
       const variants = readPackRows();
       if (!variants.length) throw new Error('Add at least one pack size.');
-      const file = fields.get('image');
-      let path: string | null = null;
-      if (file instanceof File && file.size) {
-        const extension = extensions.get(file.type);
-        if (!extension || file.size > 5 * 1024 * 1024) {
-          throw new Error('Choose a JPEG, PNG or WebP image up to 5 MB.');
+
+      const finalImages: string[] = [];
+      for (const item of galleryItems) {
+        if (item.url) {
+          finalImages.push(item.url);
+        } else if (item.file) {
+          const extension = extensions.get(item.file.type);
+          if (!extension || item.file.size > 5 * 1024 * 1024) {
+            throw new Error('Choose JPEG, PNG or WebP images up to 5 MB.');
+          }
+          if (!activeUid) throw new Error('Sign in again to upload images.');
+          const uploadPath = `${activeUid}/${crypto.randomUUID()}.${extension}`;
+          const upload = await getBucket().upload(uploadPath, item.file, { contentType: item.file.type });
+          if (upload.error) throw upload.error;
+          const pubUrl = safeMediaUrl(getBucket().getPublicUrl(uploadPath).data.publicUrl);
+          if (pubUrl) finalImages.push(pubUrl);
         }
-        if (!activeUid) throw new Error('Sign in again to upload images.');
-        path = `${activeUid}/${crypto.randomUUID()}.${extension}`;
-        const upload = await getBucket().upload(path, file, { contentType: file.type });
-        if (upload.error) throw upload.error;
       }
 
       const { data: savedId, error } = await activeClient.rpc('store_staff_save_product', {
@@ -1213,8 +1334,9 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
         p_ingredients: String(fields.get('ingredients')),
         p_variants: variants,
         p_in_stock: (form.elements.namedItem('in_stock') as HTMLInputElement).checked,
-        p_image_path: path,
-        p_clear_image: clearImageRequested
+        p_image_path: null,
+        p_clear_image: false,
+        p_images: finalImages
       });
       if (error) throw error;
 

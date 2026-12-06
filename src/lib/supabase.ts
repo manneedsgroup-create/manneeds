@@ -24,6 +24,7 @@ export interface Product {
   image?: string;
   imageUrl?: string;
   staffImage?: string;
+  staffEdited?: boolean;
   images?: string[];
   videos?: string[];
   folder?: string;

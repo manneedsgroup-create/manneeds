@@ -25,10 +25,11 @@ ON CONFLICT (email) DO UPDATE SET
   firebase_uid = coalesce(EXCLUDED.firebase_uid, public.store_staff_accounts.firebase_uid),
   role = 'admin';
 
--- 2) Ensure products has staff columns
+-- 2) Ensure products has staff & gallery columns
 ALTER TABLE public.products
   ADD COLUMN IF NOT EXISTS staff_image_path text,
-  ADD COLUMN IF NOT EXISTS staff_edited boolean NOT NULL DEFAULT false;
+  ADD COLUMN IF NOT EXISTS staff_edited boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS images jsonb;
 
 -- 3) Role lookup for both Firebase JWT (sub/email) and Supabase Auth (auth.uid/email)
 CREATE OR REPLACE FUNCTION public.store_staff_role() RETURNS text
@@ -197,7 +198,8 @@ CREATE OR REPLACE FUNCTION public.store_staff_save_product(
   p_variants jsonb DEFAULT '[]'::jsonb,
   p_in_stock boolean DEFAULT true,
   p_image_path text DEFAULT NULL,
-  p_clear_image boolean DEFAULT false
+  p_clear_image boolean DEFAULT false,
+  p_images jsonb DEFAULT NULL
 ) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
@@ -208,6 +210,7 @@ DECLARE
   total_stk integer;
   disc_text text;
   saved_id bigint;
+  first_img text;
 BEGIN
   IF public.store_staff_role() IS NULL THEN
     RAISE EXCEPTION 'Staff access required' USING ERRCODE = '42501';
@@ -243,11 +246,17 @@ BEGIN
     disc_text := NULL;
   END IF;
 
+  IF p_images IS NOT NULL AND jsonb_typeof(p_images) = 'array' AND jsonb_array_length(p_images) > 0 THEN
+    first_img := p_images->>0;
+  ELSE
+    first_img := NULL;
+  END IF;
+
   IF p_id IS NULL THEN
     INSERT INTO public.products (
       name, category, flavour, badge, description, ingredients,
       price, original_price, discount, stock_quantity, in_stock,
-      variants, staff_image_path, staff_edited
+      variants, staff_image_path, images, image_url, staff_edited
     ) VALUES (
       btrim(p_name),
       coalesce(nullif(btrim(p_category), ''), 'Healthy Snacks'),
@@ -262,6 +271,8 @@ BEGIN
       coalesce(p_in_stock, true) AND total_stk > 0,
       p_variants,
       p_image_path,
+      p_images,
+      first_img,
       true
     )
     RETURNING id INTO saved_id;
@@ -280,7 +291,9 @@ BEGIN
       stock_quantity = total_stk,
       in_stock = coalesce(p_in_stock, true) AND total_stk > 0,
       variants = p_variants,
-      staff_image_path = CASE WHEN p_clear_image THEN NULL ELSE coalesce(p_image_path, staff_image_path) END
+      images = coalesce(p_images, images),
+      image_url = CASE WHEN p_images IS NOT NULL THEN first_img ELSE image_url END,
+      staff_image_path = CASE WHEN p_clear_image OR p_images IS NOT NULL THEN NULL ELSE coalesce(p_image_path, staff_image_path) END
     WHERE id = p_id
     RETURNING id INTO saved_id;
 
@@ -308,14 +321,14 @@ REVOKE ALL ON FUNCTION public.store_staff_role(),
   public.store_staff_stats(),
   public.store_staff_detailed_stats(),
   public.store_staff_update_product_full(bigint, numeric, numeric, jsonb, text, text, text, text, text, integer, boolean, text),
-  public.store_staff_save_product(bigint, text, text, text, text, text, text, jsonb, boolean, text, boolean),
+  public.store_staff_save_product(bigint, text, text, text, text, text, text, jsonb, boolean, text, boolean, jsonb),
   public.store_staff_delete_product(bigint) FROM PUBLIC;
 
 GRANT EXECUTE ON FUNCTION public.store_staff_role(),
   public.store_staff_stats(),
   public.store_staff_detailed_stats(),
   public.store_staff_update_product_full(bigint, numeric, numeric, jsonb, text, text, text, text, text, integer, boolean, text),
-  public.store_staff_save_product(bigint, text, text, text, text, text, text, jsonb, boolean, text, boolean),
+  public.store_staff_save_product(bigint, text, text, text, text, text, text, jsonb, boolean, text, boolean, jsonb),
   public.store_staff_delete_product(bigint) TO anon, authenticated;
 
 -- 8) Ensure Storage bucket + upload policy for staff

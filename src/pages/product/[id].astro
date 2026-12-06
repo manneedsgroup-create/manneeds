@@ -1005,15 +1005,58 @@ const relatedProducts = allProducts
         if (title) title.textContent = live.name;
         if (intro) intro.textContent = live.desc;
         if (catLabel) catLabel.textContent = categoryLabel(live.category);
-        if (live.staffImage) {
-          const image = document.querySelector<HTMLImageElement>('#pdp-main-image') ?? new Image();
-          image.id = 'pdp-main-image';
-          image.className = 'pdp-main-img';
-          image.alt = live.name;
-          image.src = live.staffImage;
-          if (!image.isConnected) document.querySelector('.pdp-main-img-wrap')?.replaceChildren(image);
-          const thumbsRow = document.getElementById('pdp-thumbs-row');
-          if (thumbsRow) {
+        const galleryUrls = live.staffEdited
+          ? (live.images || [])
+          : (live.staffImage ? [live.staffImage] : []);
+        if (live.staffEdited || live.staffImage) {
+          const imgWrap = document.querySelector('.pdp-main-img-wrap');
+          const primaryUrl = galleryUrls[0] || '';
+          if (primaryUrl) {
+            const image = document.querySelector<HTMLImageElement>('#pdp-main-image') ?? new Image();
+            image.id = 'pdp-main-image';
+            image.className = 'pdp-main-img';
+            image.alt = live.name;
+            image.src = primaryUrl;
+            if (!image.isConnected) imgWrap?.replaceChildren(image);
+          } else if (imgWrap) {
+            imgWrap.innerHTML = `<div class="pdp-emblem-fallback"><span class="pdp-emblem-text">${escapeHtml(categoryLabel(live.category))}</span><strong>${escapeHtml(live.name)}</strong></div>`;
+          }
+
+          let thumbsRow = document.getElementById('pdp-thumbs-row');
+          if (live.staffEdited) {
+            if (!thumbsRow && galleryUrls.length > 1) {
+              thumbsRow = document.createElement('div');
+              thumbsRow.id = 'pdp-thumbs-row';
+              thumbsRow.className = 'pdp-thumbs-row';
+              document.querySelector('.pdp-gallery-card')?.append(thumbsRow);
+            }
+            if (thumbsRow) {
+              thumbsRow.hidden = galleryUrls.length <= 1;
+              thumbsRow.replaceChildren(
+                ...galleryUrls.map((url, idx) => {
+                  const thumbBtn = document.createElement('button');
+                  thumbBtn.type = 'button';
+                  thumbBtn.className = `pdp-thumb-btn${idx === 0 ? ' active' : ''}`;
+                  thumbBtn.setAttribute('data-thumb-src', url);
+                  thumbBtn.setAttribute('aria-label', `View image ${idx + 1}`);
+                  thumbBtn.setAttribute('aria-pressed', String(idx === 0));
+                  const thumbImg = document.createElement('img');
+                  thumbImg.src = url;
+                  thumbImg.alt = `${live.name} thumbnail ${idx + 1}`;
+                  thumbBtn.appendChild(thumbImg);
+                  thumbBtn.addEventListener('click', () => {
+                    const mainImg = document.querySelector<HTMLImageElement>('#pdp-main-image');
+                    if (mainImg) mainImg.src = url;
+                    thumbsRow?.querySelectorAll('.pdp-thumb-btn').forEach((b) => {
+                      b.classList.toggle('active', b === thumbBtn);
+                      b.setAttribute('aria-pressed', String(b === thumbBtn));
+                    });
+                  });
+                  return thumbBtn;
+                })
+              );
+            }
+          } else if (thumbsRow && live.staffImage) {
             const existingThumbs = Array.from(thumbsRow.querySelectorAll<HTMLButtonElement>('.pdp-thumb-btn'));
             const already = existingThumbs.find((btn) => btn.getAttribute('data-thumb-src') === live.staffImage);
             if (!already) {

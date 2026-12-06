@@ -839,9 +839,12 @@ export async function getProducts(): Promise<Product[]> {
       }
 
       const defaultProd = DEFAULT_PRODUCTS.find((p) => p.id === item.id);
-      const existingImages = item.images && Array.isArray(item.images) && item.images.length > 0
-        ? item.images
-        : (item.image ? [item.image] : (defaultProd?.images || []));
+      const hasManagedGallery = item.staff_edited === true && Array.isArray(item.images);
+      const existingImages = hasManagedGallery
+        ? item.images.map(safeMediaUrl).filter(Boolean)
+        : (item.images && Array.isArray(item.images) && item.images.length > 0
+          ? item.images.map(safeMediaUrl).filter(Boolean)
+          : (item.image ? [safeMediaUrl(item.image)].filter(Boolean) : (defaultProd?.images || [])));
 
       const staffImage = typeof item.staff_image_path === 'string'
         ? safeMediaUrl(supabase.storage.from('staff-product-images').getPublicUrl(item.staff_image_path).data.publicUrl)
@@ -867,6 +870,7 @@ export async function getProducts(): Promise<Product[]> {
         image: images[0] || item.image || item.image_url || '',
         images,
         staffImage,
+        staffEdited: item.staff_edited === true && Array.isArray(item.images),
         videos: defaultProd?.videos || [],
         variants,
         ingredients: item.ingredients || labDefault?.ingredients,
