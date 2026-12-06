@@ -448,13 +448,13 @@ const relatedProducts = allProducts
     border-radius: .95rem;
     overflow: hidden;
   }
-  .pdp-main-img {
+  :global(.pdp-main-img) {
     width: 100%;
     height: 100%;
     object-fit: contain;
     padding: 1rem;
   }
-  .pdp-emblem-fallback {
+  :global(.pdp-emblem-fallback) {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -462,13 +462,13 @@ const relatedProducts = allProducts
   }
   .pdp-emblem-icon { font-size: 4.5rem; }
   .pdp-emblem-text { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; color: var(--mn-primary); }
-  .pdp-thumbs-row {
+  :global(.pdp-thumbs-row) {
     display: flex;
     gap: 0.65rem;
     margin-top: 1rem;
     overflow-x: auto;
   }
-  .pdp-thumb-btn {
+  :global(.pdp-thumb-btn) {
     width: 64px;
     height: 64px;
     border-radius: var(--radius-md);
@@ -477,9 +477,10 @@ const relatedProducts = allProducts
     padding: 4px;
     overflow: hidden;
     flex-shrink: 0;
+    cursor: pointer;
   }
-  .pdp-thumb-btn.active { border-color: var(--mn-cta); }
-  .pdp-thumb-btn img { width: 100%; height: 100%; object-fit: contain; }
+  :global(.pdp-thumb-btn.active) { border-color: var(--mn-cta); }
+  :global(.pdp-thumb-btn img) { width: 100%; height: 100%; object-fit: contain; display: block; }
 
   .pdp-brand-row {
     display: flex;
