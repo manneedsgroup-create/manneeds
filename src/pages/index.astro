@@ -60,6 +60,7 @@ const bestsellers = rawBestsellers.map((item) => {
     videos: resolvedVideos
   };
 });
+const teaProducts = bestsellers.filter((item) => item.category === 'Artisanal Indian Teas');
 // Fetch verified customer reviews from Supabase (never fake/hardcoded)
 const initialReviews: Review[] = await getReviews(12);
 const reviewCount = initialReviews.length;
@@ -203,6 +204,53 @@ const initialReels = (await getReels(8))
           <span id="catalog-view-all-label">View all {bestsellers.length} products</span>
           <span class="catalog-view-all-arrow" aria-hidden="true">↓</span>
         </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Artisanal Indian Teas Section (Rebranded Tea Collection) -->
+  <section class="section tea-section" id="tea-collection" aria-labelledby="tea-collection-title">
+    <div class="container">
+      <div class="tea-section-head">
+        <div>
+          <span class="tea-eyebrow">MANNEEDS TEA COLLECTION · REBRANDED</span>
+          <h2 class="section-title" id="tea-collection-title" data-scroll-scale>Single-origin &amp; CTC Indian teas</h2>
+          <p class="section-subtitle">
+            From brisk Assam CTC granules to aromatic Darjeeling whole-leaf, BOP/FOP grades, green tea, and organic reserves.
+          </p>
+        </div>
+        <button type="button" class="btn btn-secondary tea-filter-jump" id="tea-filter-jump">
+          Shop &amp; add to bag ↑
+        </button>
+      </div>
+
+      <div class="tea-grid">
+        {teaProducts.map((tea) => {
+          const name = cleanProductName(tea.name);
+          const packList = (tea.variants || []).map((v) => v.weight).join(' · ') || '100g';
+          return (
+            <article class="tea-card">
+              <div class="tea-card-top">
+                <span class="tea-badge">{tea.badge || 'Artisanal Tea'}</span>
+                <span class="tea-packs">{packList}</span>
+              </div>
+              <h3 class="tea-card-title">
+                <a href={`/product/${tea.id}`}>{name}</a>
+              </h3>
+              {tea.flavour && <p class="tea-card-flavour">{tea.flavour}</p>}
+              <p class="tea-card-desc">{tea.desc}</p>
+              <div class="tea-card-foot">
+                <div class="tea-price-group">
+                  <strong class="tea-price">{tea.price}</strong>
+                  {tea.originalPrice && <s class="tea-mrp">{tea.originalPrice}</s>}
+                </div>
+                <a href={`/product/${tea.id}`} class="tea-link">
+                  View pack <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </div>
   </section>
@@ -1357,6 +1405,10 @@ const initialReels = (await getReels(8))
   }
 
   filterButtons.forEach((button) => button.addEventListener('click', () => selectCategory(button.dataset.cat || 'all')));
+  document.getElementById('tea-filter-jump')?.addEventListener('click', () => {
+    selectCategory('Artisanal Indian Teas');
+    document.getElementById('bestsellers')?.scrollIntoView({ behavior: 'smooth' });
+  });
   catalogSearchInput?.addEventListener('input', () => {
     currentSearchQuery = catalogSearchInput.value;
     applyFilters();

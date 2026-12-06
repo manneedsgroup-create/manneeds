@@ -1857,7 +1857,7 @@ a,
   outline-offset: 3px;
 }
 
-#hero, #bestsellers, #categories, #bundles, #our-story, #why-manneeds, #reviews, #reels, #faq { scroll-margin-top: 5.25rem; }
+#hero, #bestsellers, #tea-collection, #categories, #bundles, #our-story, #why-manneeds, #reviews, #reels, #faq { scroll-margin-top: 5.25rem; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

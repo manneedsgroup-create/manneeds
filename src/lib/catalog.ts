@@ -6,7 +6,8 @@ export const catalogCategories = [
   { value: 'Healthy Snacks', label: 'Roasted snacks' },
   { value: 'Dried Fruit Chips', label: 'Dried fruit' },
   { value: 'Herbal & Superfood Powders', label: 'Botanical powders' },
-  { value: 'Real Fruit Candies', label: 'Fruit candies' }
+  { value: 'Real Fruit Candies', label: 'Fruit candies' },
+  { value: 'Artisanal Indian Teas', label: 'Tea collection' }
 ];
 
 export function categoryLabel(category: string) {
