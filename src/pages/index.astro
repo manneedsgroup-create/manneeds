@@ -1532,10 +1532,11 @@ const initialReels = (await getReels(8))
           card.getAttribute('data-product-id'),
           Array.from(card.querySelectorAll<HTMLImageElement>('img.product-real-img')).map((image) => image.getAttribute('src') || '')
         ]));
-        renderProducts(latest.map((product) => ({
-          ...product,
-          images: product.images?.length ? product.images : renderedImages.get(String(product.id))
-        })));
+        renderProducts(latest.map((product) => {
+          const existing = renderedImages.get(String(product.id)) || [];
+          const merged = [...new Set([...(product.images || []), ...existing])].filter(Boolean);
+          return { ...product, images: merged };
+        }));
       } else {
         latest.forEach((product) => {
           const card = productsGrid?.querySelector<HTMLElement>(`[data-product-id="${Number(product.id)}"]`);

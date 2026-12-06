@@ -1012,9 +1012,28 @@ const relatedProducts = allProducts
           image.alt = live.name;
           image.src = live.staffImage;
           if (!image.isConnected) document.querySelector('.pdp-main-img-wrap')?.replaceChildren(image);
-          const first = document.querySelector('.pdp-thumb-btn');
-          first?.setAttribute('data-thumb-src', live.staffImage);
-          first?.querySelector('img')?.setAttribute('src', live.staffImage);
+          const thumbsRow = document.getElementById('pdp-thumbs-row');
+          if (thumbsRow) {
+            const existingThumbs = Array.from(thumbsRow.querySelectorAll<HTMLButtonElement>('.pdp-thumb-btn'));
+            const already = existingThumbs.find((btn) => btn.getAttribute('data-thumb-src') === live.staffImage);
+            if (!already) {
+              existingThumbs.forEach((btn) => {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-pressed', 'false');
+              });
+              const thumbBtn = document.createElement('button');
+              thumbBtn.type = 'button';
+              thumbBtn.className = 'pdp-thumb-btn active';
+              thumbBtn.setAttribute('data-thumb-src', live.staffImage);
+              thumbBtn.setAttribute('aria-label', 'View uploaded product image');
+              thumbBtn.setAttribute('aria-pressed', 'true');
+              const thumbImg = document.createElement('img');
+              thumbImg.src = live.staffImage;
+              thumbImg.alt = `${live.name} uploaded thumbnail`;
+              thumbBtn.appendChild(thumbImg);
+              thumbsRow.prepend(thumbBtn);
+            }
+          }
         }
         const stock = live.inStock === false ? 0 : Number(live.stockQuantity ?? 0);
         document.querySelectorAll('.pdp-variant-card').forEach((card) => {
