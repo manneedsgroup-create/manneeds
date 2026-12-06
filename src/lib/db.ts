@@ -704,7 +704,15 @@ export async function getProducts(): Promise<Product[]> {
       };
     });
 
-    return mapped;
+    const existingIds = new Set(mapped.map((p) => Number(p.id)));
+    const missingDefaults = DEFAULT_PRODUCTS
+      .filter((p) => !existingIds.has(Number(p.id)))
+      .map((p) => ({
+        ...p,
+        ...(PRODUCT_LAB_DETAILS[p.id] || {})
+      }));
+
+    return [...mapped, ...missingDefaults];
   } catch (err) {
     console.error('[Supabase] Failed to fetch products:', err);
     return DEFAULT_PRODUCTS.map((p) => ({
