@@ -839,9 +839,14 @@ export async function getProducts(): Promise<Product[]> {
       }
 
       const defaultProd = DEFAULT_PRODUCTS.find((p) => p.id === item.id);
-      const images = item.images && Array.isArray(item.images) && item.images.length > 0
+      const existingImages = item.images && Array.isArray(item.images) && item.images.length > 0
         ? item.images
         : (item.image ? [item.image] : (defaultProd?.images || []));
+
+      const staffImage = typeof item.staff_image_path === 'string'
+        ? safeMediaUrl(supabase.storage.from('staff-product-images').getPublicUrl(item.staff_image_path).data.publicUrl)
+        : '';
+      const images = staffImage ? [...new Set([staffImage, ...existingImages])] : existingImages;
 
       const labDefault = PRODUCT_LAB_DETAILS[Number(item.id)];
       return {
@@ -855,12 +860,13 @@ export async function getProducts(): Promise<Product[]> {
         rating: item.rating !== undefined && item.rating !== null ? Number(item.rating) : 0,
         reviews: item.reviews !== undefined && item.reviews !== null ? String(item.reviews) : '0',
         badge: item.badge,
-        desc: item.desc || item.description,
+        desc: item.staff_edited ? item.description : item.desc || item.description,
         stockQuantity: masterStock,
         inStock: item.in_stock !== false && (masterStock > 0),
         folder: defaultProd?.folder || `${item.id}-${cleanProductName(item.name).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
         image: images[0] || item.image || item.image_url || '',
         images,
+        staffImage,
         videos: defaultProd?.videos || [],
         variants,
         ingredients: item.ingredients || labDefault?.ingredients,
