@@ -930,12 +930,12 @@ const relatedProducts = allProducts
     if (selectedStock > 0 && window.manneedsCart?.add) {
       window.manneedsCart.add({
         id: String(productId),
-        name: productName,
+        name: document.querySelector('.pdp-title')?.textContent?.trim() || productName,
         weight: selectedWeight,
         price: selectedPrice,
         originalPrice: selectedOrig || undefined,
         category: productCat,
-        image: mainImg?.getAttribute('src') || undefined
+        image: document.getElementById('pdp-main-image')?.getAttribute('src') || undefined
       });
 
       ['pdp-add-to-cart-btn', 'pdp-sticky-add-btn'].forEach((btnId) => {
@@ -987,30 +987,54 @@ const relatedProducts = allProducts
 
 <script>
   import { getProducts } from '../../lib/db';
-  import { isSupabaseConfigured } from '../../lib/supabase';
+  import { isSupabaseConfigured, supabase } from '../../lib/supabase';
   import { escapeHtml } from '../../lib/html';
+  import { categoryLabel, packDiscount } from '../../lib/catalog';
 
   if (isSupabaseConfigured) {
     const ratingRow = document.querySelector('.pdp-rating-row');
     const pdpId = ratingRow?.getAttribute('data-pdp-id');
     if (pdpId) {
-      getProducts().then((products) => {
+      const syncPdp = () => getProducts().then((products) => {
         const live = products.find((p) => String(p.id) === String(pdpId));
         if (!live) return;
 
+        const title = document.querySelector('.pdp-title');
+        const intro = document.querySelector('.pdp-intro');
+        const catLabel = document.querySelector('.pdp-cat-label');
+        if (title) title.textContent = live.name;
+        if (intro) intro.textContent = live.desc;
+        if (catLabel) catLabel.textContent = categoryLabel(live.category);
+        if (live.staffImage) {
+          const image = document.querySelector<HTMLImageElement>('#pdp-main-image') ?? new Image();
+          image.id = 'pdp-main-image';
+          image.className = 'pdp-main-img';
+          image.alt = live.name;
+          image.src = live.staffImage;
+          if (!image.isConnected) document.querySelector('.pdp-main-img-wrap')?.replaceChildren(image);
+          const first = document.querySelector('.pdp-thumb-btn');
+          first?.setAttribute('data-thumb-src', live.staffImage);
+          first?.querySelector('img')?.setAttribute('src', live.staffImage);
+        }
         const stock = live.inStock === false ? 0 : Number(live.stockQuantity ?? 0);
         document.querySelectorAll('.pdp-variant-card').forEach((card) => {
           const variant = live.variants?.find((item) => item.weight === card.getAttribute('data-var-weight'));
           const packStock = variant ? Math.min(stock, variant.stock ?? stock) : 0;
           card.setAttribute('data-stock', String(packStock));
+          if (!variant) return;
+          const discount = packDiscount(variant.price, variant.originalPrice);
+          card.setAttribute('data-var-price', variant.price);
+          card.setAttribute('data-var-orig', variant.originalPrice || '');
+          card.setAttribute('data-discount', String(discount));
           const price = card.querySelector('[data-variant-price]');
-          if (price) price.textContent = packStock > 0 ? card.getAttribute('data-var-price') : 'Sold out';
+          if (price) price.textContent = packStock > 0 ? variant.price : 'Sold out';
         });
+        document.querySelector<HTMLElement>('.pdp-variant-card.active')?.click();
         document.dispatchEvent(new CustomEvent('manneeds-pdp-stock', { detail: stock }));
 
 
         if (ratingRow) {
-          const flavourChip = ratingRow.querySelector('.pdp-flavour-chip')?.outerHTML || '';
+          const flavourChip = live.flavour ? `<span class="pdp-flavour-chip">${escapeHtml(live.flavour)}</span>` : '';
           const ratingVal = Number(live.rating ?? 0);
           const reviewsVal = Number(live.reviews ?? 0);
           if (reviewsVal > 0 && ratingVal > 0) {
@@ -1020,6 +1044,13 @@ const relatedProducts = allProducts
           }
         }
       });
+
+      syncPdp();
+      supabase.channel(`realtime:pdp:${pdpId}`)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'products', filter: `id=eq.${pdpId}` }, () => {
+          syncPdp();
+        })
+        .subscribe();
     }
   }
 </script>
