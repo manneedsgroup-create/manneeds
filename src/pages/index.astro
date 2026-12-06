@@ -1315,6 +1315,7 @@ const initialReels = (await getReels(8))
       viewAllLabel.textContent = isCatalogExpanded ? 'Show fewer products' : `View all ${matchCount} products`;
       if (viewAllArrow) viewAllArrow.textContent = isCatalogExpanded ? '↑' : '↓';
     }
+    document.dispatchEvent(new Event('manneeds:relayout'));
   }
 
   viewAllBtn?.addEventListener('click', () => {
