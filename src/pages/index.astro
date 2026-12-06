@@ -130,6 +130,7 @@ const initialReels = (await getReels(8))
           return (
             <article
               class="mn-card product-card"
+              hidden={cardIndex >= 8}
               data-product-id={item.id}
               data-stock-quantity={stock}
               data-category={item.category}
@@ -196,6 +197,13 @@ const initialReels = (await getReels(8))
             </article>
           );
         })}
+      </div>
+
+      <div class="catalog-view-all-wrap" id="catalog-view-all-wrap" hidden={bestsellers.length <= 8}>
+        <button type="button" class="catalog-view-all-btn" id="catalog-view-all-btn" aria-expanded="false">
+          <span id="catalog-view-all-label">View all {bestsellers.length} products</span>
+          <span class="catalog-view-all-arrow" aria-hidden="true">↓</span>
+        </button>
       </div>
     </div>
   </section>
@@ -1171,25 +1179,64 @@ const initialReels = (await getReels(8))
   const emptyState = document.getElementById('no-products-found');
   const emptyStateQueryText = document.getElementById('no-products-query-text');
   const filterButtons = document.querySelectorAll<HTMLButtonElement>('.cat-filter-btn');
+  const viewAllWrap = document.getElementById('catalog-view-all-wrap');
+  const viewAllBtn = document.getElementById('catalog-view-all-btn');
+  const viewAllLabel = document.getElementById('catalog-view-all-label');
+  const viewAllArrow = viewAllBtn?.querySelector('.catalog-view-all-arrow');
+  let isCatalogExpanded = false;
+
+  function getTwoRowLimit() {
+    if (window.innerWidth <= 680) return 4;   // 2 cols x 2 rows
+    if (window.innerWidth <= 1024) return 6;  // 3 cols x 2 rows
+    return 8;                                 // 4 cols x 2 rows
+  }
 
   function applyFilters() {
     const query = currentSearchQuery.trim().toLowerCase();
+    const shouldCap = currentActiveCategory === 'all' && !query && !isCatalogExpanded;
+    const rowLimit = getTwoRowLimit();
     let matchCount = 0;
+
     productsGrid?.querySelectorAll<HTMLElement>('.product-card').forEach((card) => {
       const { category, productName, flavour } = card.dataset;
       const weights = readVariants(card).map(({ weight }) => weight).join(' ');
       const text = [productName, category, flavour, weights, card.querySelector('.product-desc')?.textContent].join(' ').toLowerCase();
       const matches = (currentActiveCategory === 'all' || category === currentActiveCategory)
         && query.split(/\s+/).every((term) => text.includes(term));
-      if (matches) matchCount++;
-      card.hidden = !matches;
+      if (matches) {
+        matchCount++;
+        card.hidden = shouldCap && matchCount > rowLimit;
+      } else {
+        card.hidden = true;
+      }
     });
+
     if (countLabel) countLabel.textContent = `${matchCount} ${matchCount === 1 ? 'product' : 'products'}`;
     if (emptyState) emptyState.hidden = matchCount > 0;
     if (emptyStateQueryText) emptyStateQueryText.textContent = query
       ? `No products match “${currentSearchQuery.trim()}”.` : 'There are no products in this category.';
     if (catalogSearchClear) catalogSearchClear.hidden = !currentSearchQuery;
+
+    if (viewAllWrap && viewAllBtn && viewAllLabel) {
+      const showToggle = currentActiveCategory === 'all' && !query && matchCount > rowLimit;
+      viewAllWrap.hidden = !showToggle;
+      viewAllBtn.setAttribute('aria-expanded', String(isCatalogExpanded));
+      viewAllLabel.textContent = isCatalogExpanded ? 'Show fewer products' : `View all ${matchCount} products`;
+      if (viewAllArrow) viewAllArrow.textContent = isCatalogExpanded ? '↑' : '↓';
+    }
   }
+
+  viewAllBtn?.addEventListener('click', () => {
+    isCatalogExpanded = !isCatalogExpanded;
+    applyFilters();
+    window.dispatchEvent(new Event('resize'));
+  });
+
+  window.addEventListener('resize', () => {
+    if (!isCatalogExpanded && currentActiveCategory === 'all' && !currentSearchQuery.trim()) {
+      applyFilters();
+    }
+  }, { passive: true });
 
   function selectCategory(category: string) {
     currentActiveCategory = category;

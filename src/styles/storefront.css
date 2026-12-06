@@ -115,6 +115,33 @@ html.dark .storefront .cat-filter-btn.active {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(.8rem, 2vw, 1.65rem);
 }
+.catalog-view-all-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(1.5rem, 3vw, 2.25rem);
+}
+.catalog-view-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 46px;
+  padding: .7rem 1.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: 700 .86rem var(--font-body);
+  cursor: pointer;
+  transition: transform .34s cubic-bezier(.34, 1.56, .64, 1), background-color .2s ease, border-color .2s ease;
+}
+.catalog-view-all-btn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--text-accent);
+  transform: translateY(-2px);
+}
+.catalog-view-all-btn:active {
+  transform: scale(0.96);
+}
 .storefront .product-card {
   display: flex;
   flex-direction: column;
