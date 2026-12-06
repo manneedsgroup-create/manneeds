@@ -99,19 +99,19 @@ const initialReels: ProductReel[] = await getReels(8);
               </svg>
             </a>
             <a href="#reels" class="btn hero-btn-secondary">
-              <span>▶ Watch Reels</span>
+              <span>▶ Watch Reviews</span>
             </a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Product Reels & Promotional Videos (Right on Desktop, Below Products on Mobile) -->
+    <!-- Customer Reviews & Promotional Videos (Right on Desktop, Below Customer Reviews on Mobile) -->
     <section class="hero-reels-pane" id="reels">
       <div class="container hero-reels-inner">
         <div class="hero-reels-header">
-          <span class="badge badge-orange">Watch In Action</span>
-          <h2 class="hero-reels-title">Farm Harvest &amp; Kitchen Reels</h2>
+          <span class="badge badge-orange">Reviews &amp; Videos</span>
+          <h2 class="hero-reels-title">Customer Reviews &amp; Videos</h2>
         </div>
 
         <div id="reels-container">
@@ -138,7 +138,7 @@ const initialReels: ProductReel[] = await getReels(8);
                     <div class="reel-card-footer">
                       <div class="reel-platform-row">
                         <span class="reel-platform-pill">{platformLabel}</span>
-                        <a href={reel.reel_url} target="_blank" rel="noopener noreferrer" class="reel-ext-link">Open Reel ↗</a>
+                        <a href={reel.reel_url} target="_blank" rel="noopener noreferrer" class="reel-ext-link">Watch Video ↗</a>
                       </div>
                       <h3 class="reel-title">{reel.title}</h3>
                       {reel.product_name && <span class="reel-product-tag">🛍 {reel.product_name}</span>}
@@ -152,7 +152,7 @@ const initialReels: ProductReel[] = await getReels(8);
               <div class="reviews-empty-icon">🎬</div>
               <h3>Follow ManNeeds on Instagram</h3>
               <p>
-                Our latest farm-to-kitchen reels and product stories sync here automatically from Instagram.
+                Our latest customer reviews and promotional videos sync here automatically from Instagram.
               </p>
               <div class="reviews-empty-actions">
                 <a
@@ -3751,7 +3751,7 @@ const initialReels: ProductReel[] = await getReels(8);
             <div class="reel-card-footer">
               <div class="reel-platform-row">
                 <span class="reel-platform-pill">${platformLabel}</span>
-                <a href="${escHtml(reel.reel_url)}" target="_blank" rel="noopener noreferrer" class="reel-ext-link">Open Reel ↗</a>
+                <a href="${escHtml(reel.reel_url)}" target="_blank" rel="noopener noreferrer" class="reel-ext-link">Watch Video ↗</a>
               </div>
               <h3 class="reel-title">${escHtml(reel.title)}</h3>
               ${reel.product_name ? `<span class="reel-product-tag">🛍 ${escHtml(reel.product_name)}</span>` : ''}
