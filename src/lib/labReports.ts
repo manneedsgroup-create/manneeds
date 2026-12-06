@@ -167,34 +167,6 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
       status: 'Fit for Human Consumption'
     }
   },
-  12: {
-    ingredients: '100% Shade-Dried Gotu Kola / Thankuni Leaves (Centella asiatica), Oil-Free',
-    nutrition_info: {
-      moisture: '5.55%',
-      ash: '2.01%',
-      energy_kcal: 20,
-      total_fat_g: 1.0,
-      saturated_fat_g: 0,
-      trans_fat_g: 0,
-      carbohydrates_g: 2.0,
-      dietary_fibre_g: 1.0,
-      added_sugar_g: 0,
-      protein_g: 1.0,
-      cholesterol_mg: 0
-    },
-    lab_report: {
-      lab: 'Prodcontrol (India) Private Limited',
-      nabl_cert: 'TC 7415',
-      report_no: 'PCL/NN/2026-27/K3106/2',
-      test_date: '05/11/2026',
-      total_plate_count: '400 CFU/g (<10^3)',
-      ecoli: '50 CFU/g',
-      salmonella: 'Absent',
-      yeast_mold: 'Absent',
-      heavy_metals: 'NOT DETECTED',
-      status: 'Fit for Human Consumption'
-    }
-  },
   13: {
     ingredients: '100% Dehydrated Ash Gourd (Chal Kumra), Oil-Free',
     nutrition_info: {
@@ -386,6 +358,65 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
       test_date: '05/11/2026',
       total_plate_count: '200 CFU/g (<10^3)',
       ecoli: '20 CFU/g (<20)',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
+  24: {
+    ingredients: '100% Dehydrated Red Carrot, Oil-Free',
+    nutrition_info: {
+      moisture: '0.66%',
+      ash: '0.88%',
+      energy_kcal: 341,
+      total_fat_g: 1.5,
+      saturated_fat_g: 0.3,
+      trans_fat_g: 0,
+      carbohydrates_g: 79.6,
+      dietary_fibre_g: 23.6,
+      added_sugar_g: 0,
+      protein_g: 8.1,
+      cholesterol_mg: 0,
+      calcium_mg: 210,
+      sodium_mg: 275,
+      beta_carotene_mg: 5423.0
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3106/1',
+      test_date: '05/11/2026',
+      total_plate_count: '412 CFU/g (<10^3)',
+      ecoli: '20 CFU/g (<20)',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
+  25: {
+    ingredients: '100% Shade-Dried Gotu Kola Leaves (Centella asiatica), Oil-Free',
+    nutrition_info: {
+      moisture: '5.55%',
+      ash: '2.01%',
+      energy_kcal: 20,
+      total_fat_g: 1.0,
+      saturated_fat_g: 0,
+      trans_fat_g: 0,
+      carbohydrates_g: 2.0,
+      dietary_fibre_g: 1.0,
+      added_sugar_g: 0,
+      protein_g: 1.0,
+      cholesterol_mg: 0
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3106/2',
+      test_date: '05/11/2026',
+      total_plate_count: '400 CFU/g (<10^3)',
+      ecoli: '50 CFU/g',
       salmonella: 'Absent',
       yeast_mold: 'Absent',
       heavy_metals: 'NOT DETECTED',

@@ -562,6 +562,52 @@ export const DEFAULT_PRODUCTS: Product[] = [
       { weight: '250g', price: '₹449', originalPrice: '₹549', stock: 20 },
       { weight: '500g', price: '₹799', originalPrice: '₹999', stock: 15 }
     ]
+  },
+  {
+    id: 24,
+    name: 'Carrot Powder',
+    category: 'Herbal & Superfood Powders',
+    flavour: 'Sweet Dehydrated Red Carrot',
+    price: '₹199',
+    originalPrice: '₹259',
+    discount: '23% OFF',
+    rating: 0,
+    reviews: '0',
+    badge: 'Rich in Beta Carotene',
+    desc: '100% oil-free dehydrated red carrot powder, naturally rich in Beta Carotene (5423 mg/100g) and dietary fibre (23.6g/100g). Ideal for smoothies, soups, rotis, and daily nutrition.',
+    stockQuantity: 30,
+    inStock: true,
+    folder: '24-carrot-powder',
+    image: '',
+    images: [],
+    videos: [],
+    variants: [
+      { weight: '100g', price: '₹199', originalPrice: '₹259', stock: 18 },
+      { weight: '200g', price: '₹369', originalPrice: '₹499', stock: 12 }
+    ]
+  },
+  {
+    id: 25,
+    name: 'Gotu Kola Powder',
+    category: 'Herbal & Superfood Powders',
+    flavour: 'Pure Centella Asiatica Leaf',
+    price: '₹219',
+    originalPrice: '₹289',
+    discount: '24% OFF',
+    rating: 0,
+    reviews: '0',
+    badge: 'Cognitive & Wellness Herb',
+    desc: '100% oil-free shade-dried Gotu Kola (Centella asiatica) leaf powder. Traditional adaptogenic herb supporting mental clarity, calm focus, and skin vitality.',
+    stockQuantity: 30,
+    inStock: true,
+    folder: '25-gotu-kola-powder',
+    image: '',
+    images: [],
+    videos: [],
+    variants: [
+      { weight: '100g', price: '₹219', originalPrice: '₹289', stock: 18 },
+      { weight: '200g', price: '₹399', originalPrice: '₹529', stock: 12 }
+    ]
   }
 ];
 
