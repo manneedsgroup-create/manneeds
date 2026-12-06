@@ -4,9 +4,6 @@ import {
   type Product, 
   type ProductVariant, 
   type QuizLead,
-  type StockItem,
-  type NewStockInventoryItem,
-  type SoldItem,
   type InventorySummary,
   type Order,
   type OrderItem,
@@ -15,7 +12,8 @@ import {
   type ProductReel
 } from './supabase';
 import { PRODUCT_LAB_DETAILS } from './labReports';
-import { firebaseAuth } from './firebase';
+import { getAccountSession } from './accountSession';
+import { safeMediaUrl } from './html';
 
 export type { Order, OrderItem, InventorySummary, Review, CustomerProfile, ProductReel };
 
@@ -576,16 +574,26 @@ export async function getProducts(): Promise<Product[]> {
   }
 
   try {
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
-      .order('id', { ascending: true });
+    const [{ data, error }, { data: stock }] = await Promise.all([
+      supabase.from('products').select('*').order('id', { ascending: true }),
+      supabase.rpc('catalog_stock')
+    ]);
 
-    if (error || !data || data.length === 0) {
+    if (error || !data) {
       if (error) console.warn('[Supabase] Products query error:', error.message);
       return DEFAULT_PRODUCTS;
     }
 
+    const availability = new Map<number, { total: number; packs: Map<string, number> }>();
+    for (const row of stock || []) {
+      const id = Number(row.id);
+      let item = availability.get(id);
+      if (!item) {
+        item = { total: Number(row.product_available), packs: new Map() };
+        availability.set(id, item);
+      }
+      item.packs.set(row.weight, Number(row.pack_available));
+    }
     const mapped = data.map((item: any) => {
       // Safely parse variants from Supabase
       let variants: ProductVariant[] = [];
@@ -601,23 +609,19 @@ export async function getProducts(): Promise<Product[]> {
         }
       }
 
-      const masterStock = item.stock_quantity !== undefined && item.stock_quantity !== null
-        ? Number(item.stock_quantity)
-        : (item.stock ?? 0);
+      const available = availability.get(Number(item.id));
+      const masterStock = available?.total ?? Number(item.stock_quantity ?? item.stock ?? 0);
 
       // If variants exist, normalize fields; if none, generate default variants
       if (variants && variants.length > 0) {
-        variants = variants.map((v: any, idx: number) => ({
+        variants = variants.map((v: any) => ({
           weight: v.weight || '100g',
           price: v.price || item.price,
           originalPrice: v.originalPrice || v.original_price || item.original_price,
-          stock: idx === 0 ? masterStock : (v.stock !== undefined && v.stock !== null ? Number(v.stock) : Math.max(1, Math.floor(masterStock / 2)))
+          stock: available?.packs.get(v.weight || '100g') ?? Math.min(masterStock, Number(v.stock ?? masterStock))
         }));
       } else {
-        variants = [
-          { weight: '100g', price: item.price, originalPrice: item.original_price, stock: masterStock },
-          { weight: '200g', price: item.price ? `₹${Math.round(parseInt(item.price.replace(/\D/g, '') || '200') * 1.8)}` : '₹349', stock: Math.max(1, Math.floor(masterStock / 2)) }
-        ];
+        variants = [{ weight: '100g', price: item.price, originalPrice: item.original_price, stock: masterStock }];
       }
 
       const defaultProd = DEFAULT_PRODUCTS.find((p) => p.id === item.id);
@@ -654,13 +658,7 @@ export async function getProducts(): Promise<Product[]> {
       };
     });
 
-    // Merge any products from DEFAULT_PRODUCTS that are not yet in Supabase table
-    const existingIds = new Set(mapped.map((p) => p.id));
-    const missingDefaults = DEFAULT_PRODUCTS.filter((p) => !existingIds.has(p.id)).map((p) => ({
-      ...p,
-      ...(PRODUCT_LAB_DETAILS[p.id] || {})
-    }));
-    return [...mapped, ...missingDefaults];
+    return mapped;
   } catch (err) {
     console.error('[Supabase] Failed to fetch products:', err);
     return DEFAULT_PRODUCTS.map((p) => ({
@@ -674,12 +672,8 @@ export async function getProducts(): Promise<Product[]> {
  * Save new newsletter subscriber in Supabase 'subscribers' table
  */
 export async function addSubscriber(email: string, coupon = 'MANNEEDS15'): Promise<{ success: boolean; message: string }> {
-  if (!isSupabaseConfigured) {
-    return {
-      success: true,
-      message: 'Subscribed locally! (Configure Supabase keys in .env to persist in database).'
-    };
-  }
+  if (!isSupabaseConfigured) return { success: false, message: 'Subscriptions are temporarily unavailable.' };
+  email = email.trim().toLowerCase();
 
   try {
     const { error } = await supabase
@@ -732,126 +726,6 @@ export function calculateAvailableStock(initialStock: number, newStock: number, 
 }
 
 /**
- * Fetch inventory summary across all products or for a single product.
- * Returns initial stock, new inward stock, sold stock, and net available stock.
- */
-export async function getInventorySummary(productId?: number): Promise<InventorySummary[]> {
-  if (!isSupabaseConfigured) {
-    return DEFAULT_PRODUCTS
-      .filter((p) => (productId ? p.id === productId : true))
-      .map((p) => {
-        const qty = p.stockQuantity || 0;
-        return {
-          product_id: p.id,
-          product_name: cleanProductName(p.name),
-          category: p.category,
-          price: p.price,
-          initial_stock: qty,
-          new_stock: 0,
-          sold_stock: 0,
-          available_quantity: qty,
-          in_stock: qty > 0
-        };
-      });
-  }
-
-  try {
-    let query = supabase.from('inventory_summary').select('*');
-    if (productId) {
-      query = query.eq('product_id', productId);
-    }
-
-    const { data, error } = await query;
-    if (error || !data || data.length === 0) {
-      // Fallback: If view does not exist yet in Supabase, compute from products table
-      const products = await getProducts();
-      return products
-        .filter((p) => (productId ? p.id === productId : true))
-        .map((p) => {
-          const qty = p.stockQuantity || 0;
-          return {
-            product_id: p.id,
-            product_name: cleanProductName(p.name),
-            category: p.category,
-            price: p.price,
-            initial_stock: qty,
-            new_stock: 0,
-            sold_stock: 0,
-            available_quantity: qty,
-            in_stock: qty > 0
-          };
-        });
-    }
-
-    return data.map((row: any) => ({
-      product_id: Number(row.product_id),
-      product_name: cleanProductName(String(row.product_name)),
-      category: String(row.category),
-      price: String(row.price),
-      initial_stock: Number(row.initial_stock || 0),
-      new_stock: Number(row.new_stock || 0),
-      sold_stock: Number(row.sold_stock || 0),
-      available_quantity: Number(row.available_quantity || 0),
-      in_stock: Boolean(row.in_stock)
-    }));
-  } catch (err) {
-    console.warn('[Inventory] Failed to fetch inventory summary:', err);
-    return [];
-  }
-}
-
-/**
- * Fetch Table 1: stock_items (Opening Baseline Stock)
- */
-export async function getStockItems(productId?: number): Promise<StockItem[]> {
-  if (!isSupabaseConfigured) return [];
-  try {
-    let query = supabase.from('stock_items').select('*').order('created_at', { ascending: false });
-    if (productId) query = query.eq('product_id', productId);
-    const { data, error } = await query;
-    if (error) throw error;
-    return (data || []) as StockItem[];
-  } catch (err) {
-    console.warn('[Inventory] Could not fetch stock_items:', err);
-    return [];
-  }
-}
-
-/**
- * Fetch Table 2: new_stock_inventory (Incoming Batches / Restocked Units)
- */
-export async function getNewStockInventory(productId?: number): Promise<NewStockInventoryItem[]> {
-  if (!isSupabaseConfigured) return [];
-  try {
-    let query = supabase.from('new_stock_inventory').select('*').order('created_at', { ascending: false });
-    if (productId) query = query.eq('product_id', productId);
-    const { data, error } = await query;
-    if (error) throw error;
-    return (data || []) as NewStockInventoryItem[];
-  } catch (err) {
-    console.warn('[Inventory] Could not fetch new_stock_inventory:', err);
-    return [];
-  }
-}
-
-/**
- * Fetch Table 3: sold_items (Sales Transactions & Deducted Stock)
- */
-export async function getSoldItems(productId?: number): Promise<SoldItem[]> {
-  if (!isSupabaseConfigured) return [];
-  try {
-    let query = supabase.from('sold_items').select('*').order('created_at', { ascending: false });
-    if (productId) query = query.eq('product_id', productId);
-    const { data, error } = await query;
-    if (error) throw error;
-    return (data || []) as SoldItem[];
-  } catch (err) {
-    console.warn('[Inventory] Could not fetch sold_items:', err);
-    return [];
-  }
-}
-
-/**
  * Add a new stock entry into Table 2: new_stock_inventory
  * Automatically updates available stock via PostgreSQL triggers!
  */
@@ -872,7 +746,9 @@ export async function addNewStock(params: {
   }
 
   try {
-    const { data, error } = await supabase
+    const account = await getAccountSession();
+    if (!account) return { success: false, message: 'Sign in to manage inventory.' };
+    const { data, error } = await account.client
       .from('new_stock_inventory')
       .insert([{
         product_id: params.productId,
@@ -912,7 +788,9 @@ export async function recordSoldItem(params: {
   }
 
   try {
-    const { data, error } = await supabase
+    const account = await getAccountSession();
+    if (!account) return { success: false, message: 'Sign in to manage inventory.' };
+    const { data, error } = await account.client
       .from('sold_items')
       .insert([{
         product_id: params.productId,
@@ -949,7 +827,9 @@ export async function updateInitialStock(params: {
   }
 
   try {
-    const { data, error } = await supabase
+    const account = await getAccountSession();
+    if (!account) return { success: false, message: 'Sign in to manage inventory.' };
+    const { data, error } = await account.client
       .from('stock_items')
       .upsert({
         product_id: params.productId,
@@ -968,157 +848,6 @@ export async function updateInitialStock(params: {
   }
 }
 
-/**
- * Place a customer order and automatically record sold units in Table 3: sold_items
- * Triggers realtime product stock deductions via PostgreSQL triggers.
- */
-export async function createOrder(orderData: Order): Promise<{
-  success: boolean;
-  orderId: string;
-  data?: any;
-  message: string;
-}> {
-  const subtotal = Number(orderData.subtotal) || 0;
-  const discount = Number(orderData.discount_amount) || 0;
-  const shipping = Number(orderData.shipping_fee) || 0;
-  const total = Number(orderData.total_amount) || Math.max(0, subtotal - discount + shipping);
-
-  // Generate clean Indian D2C Order ID format (e.g. MN-894201)
-  const readableId = `MN-${Math.floor(100000 + Math.random() * 900000)}`;
-
-  if (isSupabaseConfigured) {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const activeUserId = orderData.user_id || session?.user?.id || null;
-
-      // 1. Insert order record into public.orders
-      const { data: orderRecord, error: orderError } = await supabase
-        .from('orders')
-        .insert([{
-          user_id: activeUserId,
-          customer_name: orderData.customer_name,
-          customer_phone: orderData.customer_phone,
-          customer_email: orderData.customer_email || `${orderData.customer_phone}@guest.manneeds.in`,
-          shipping_address: orderData.shipping_address,
-          city: orderData.city,
-          state: orderData.state,
-          pincode: orderData.pincode,
-          payment_method: orderData.payment_method,
-          payment_status: orderData.payment_status || (orderData.payment_method === 'cod' ? 'cod_pending' : 'paid'),
-          subtotal: subtotal,
-          discount_amount: discount,
-          discount_code: orderData.discount_code || null,
-          shipping_fee: shipping,
-          total_amount: total,
-          items: orderData.items,
-          status: 'confirmed',
-          notes: orderData.notes || `ManNeeds Web Order ${readableId}`
-        }])
-        .select()
-        .single();
-
-      let assignedOrderId = orderRecord?.id ? String(orderRecord.id) : readableId;
-
-      if (orderError) {
-        console.warn('Supabase extended order insert error, attempting basic columns:', orderError.message);
-        // Fallback for older schema if migration columns haven't been run yet
-        const { data: fallbackOrder, error: fallbackError } = await supabase
-          .from('orders')
-          .insert([{
-            customer_name: orderData.customer_name,
-            customer_email: orderData.customer_email || `${orderData.customer_phone}@guest.manneeds.in`,
-            items: orderData.items,
-            total_amount: total,
-            status: 'confirmed'
-          }])
-          .select()
-          .single();
-
-        if (fallbackError) {
-          console.error('Order creation failed:', fallbackError.message);
-          return {
-            success: false,
-            orderId: readableId,
-            message: `Supabase orders insert failed: ${orderError.message || fallbackError.message}`
-          };
-        } else if (fallbackOrder?.id) {
-          assignedOrderId = String(fallbackOrder.id);
-        }
-      }
-
-      // 2. Insert items into Table 3: sold_items
-      // This immediately fires trg_sync_sold_items to subtract quantities from products.stock_quantity!
-      if (orderData.items && orderData.items.length > 0) {
-        const soldRows = orderData.items.map((item) => {
-          const numericPrice = parseFloat(String(item.price).replace(/[^0-9.]/g, '')) || 0;
-          const numId = typeof item.id === 'string' ? parseInt(item.id.replace(/\D/g, ''), 10) || 1 : item.id;
-          return {
-            product_id: numId,
-            variant_weight: item.weight || 'all',
-            quantity: Math.max(1, Math.floor(item.quantity || 1)),
-            order_id: assignedOrderId,
-            unit_price: numericPrice,
-            notes: `Web Checkout Order #${readableId} (${orderData.customer_name})`
-          };
-        });
-
-        const { error: soldError } = await supabase
-          .from('sold_items')
-          .insert(soldRows);
-
-        if (soldError) {
-          console.error('sold_items insert error:', soldError.message);
-          return {
-            success: false,
-            orderId: readableId,
-            message: `Supabase sold_items insert failed: ${soldError.message}`
-          };
-        }
-      }
-
-      return {
-        success: true,
-        orderId: readableId,
-        data: orderRecord,
-        message: 'Order confirmed! Deducted from 3-table inventory in Supabase.'
-      };
-    } catch (err: any) {
-      console.error('Order creation error:', err);
-      return {
-        success: false,
-        orderId: readableId,
-        message: `Checkout error: ${err?.message || 'Database error'}`
-      };
-    }
-  }
-
-  // Demo / fallback mode (when Supabase is offline or awaiting setup)
-  return {
-    success: true,
-    orderId: readableId,
-    message: 'Order confirmed successfully (Demo mode).'
-  };
-}
-
-/**
- * Fetch an order by ID or phone number
- */
-export async function getOrderById(orderId: string): Promise<Order | null> {
-  if (!isSupabaseConfigured) return null;
-  try {
-    const { data, error } = await supabase
-      .from('orders')
-      .select('*')
-      .eq('id', orderId)
-      .single();
-
-    if (error || !data) return null;
-    return data as Order;
-  } catch {
-    return null;
-  }
-}
-
 // ==========================================
 // VERIFIED CUSTOMER REVIEWS (SUPABASE)
 // ==========================================
@@ -1131,7 +860,8 @@ export async function getReviews(limit = 12): Promise<Review[]> {
   try {
     const { data, error } = await supabase
       .from('reviews')
-      .select('*')
+      .select('id,customer_name,city,product_name,rating,review_text,source,is_verified,is_published,created_at')
+      .eq('is_verified', true)
       .eq('is_published', true)
       .order('created_at', { ascending: false })
       .limit(limit);
@@ -1149,373 +879,127 @@ export async function getReviews(limit = 12): Promise<Review[]> {
  * Submit a real post-delivery customer review into Supabase
  */
 export async function submitReview(review: Omit<Review, 'id' | 'created_at'>): Promise<{ success: boolean; message: string }> {
-  const cleanName = review.customer_name?.trim();
-  const cleanText = review.review_text?.trim();
-  const cleanProduct = review.product_name?.trim();
-  const rating = Math.min(5, Math.max(1, Math.round(Number(review.rating) || 5)));
-
-  if (!cleanName || !cleanText || !cleanProduct) {
-    return { success: false, message: 'Please fill in your name, product, and review.' };
+  const account = await getAccountSession();
+  if (!account) return { success: false, message: 'Sign in to review a delivered order.' };
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(review.order_id?.trim() || '')) {
+    return { success: false, message: 'Open your delivered order in My Account to find its review link.' };
   }
-
-  if (!isSupabaseConfigured) {
-    return { success: false, message: 'Database is not configured yet.' };
-  }
-
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    const { error } = await supabase.from('reviews').insert([
-      {
-        user_id: review.user_id || session?.user?.id || null,
-        order_id: review.order_id?.trim() || null,
-        customer_name: cleanName,
-        city: review.city?.trim() || null,
-        product_name: cleanProduct,
-        rating,
-        review_text: cleanText,
-        source: review.source || 'link',
-        is_verified: true,
-        is_published: true
-      }
-    ]);
-
-    if (error) {
-      return { success: false, message: `Could not save review: ${error.message}` };
-    }
-
-    return { success: true, message: 'Thank you! Your verified review is now live.' };
-  } catch (err: any) {
-    return { success: false, message: err?.message || 'Error submitting review.' };
-  }
+  const { error } = await account.client.rpc('submit_delivered_review', {
+    p_order_id: review.order_id?.trim(),
+    p_product_name: review.product_name,
+    p_rating: review.rating,
+    p_review_text: review.review_text,
+    p_customer_name: review.customer_name,
+    p_city: review.city || ''
+  });
+  return error
+    ? { success: false, message: error.message }
+    : { success: true, message: 'Thank you! Your verified review is now live.' };
 }
 
-// ==========================================
-// CUSTOMER ACCOUNT PROFILE & ORDER HISTORY
-// ==========================================
+const firebaseProfileColumns = [
+  'firebase_uid', 'full_name', 'email', 'phone', 'avatar_url', 'provider', 'shipping_address', 'landmark',
+  'address_type', 'city', 'state', 'pincode', 'alt_phone', 'dietary_pref', 'whatsapp_opt_in', 'gstin'
+].join(',');
+
+const customerOrderColumns = 'id,customer_name,customer_phone,customer_email,shipping_address,city,state,pincode,payment_method,payment_status,subtotal,discount_amount,discount_code,shipping_fee,total_amount,items,status,created_at';
 
 export async function getCustomerProfile(): Promise<CustomerProfile | null> {
-  if (!isSupabaseConfigured) return null;
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    const user = session?.user;
-
-    if (user) {
-      const { data } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      const profile: CustomerProfile = (data as CustomerProfile) || {
-        id: user.id,
-        full_name: user.user_metadata?.full_name || user.user_metadata?.name || '',
-        email: user.email || '',
-        phone: user.phone || '',
-        avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || ''
-      };
-
-      if (!profile.shipping_address || !profile.phone) {
-        let query = supabase
-          .from('orders')
-          .select('customer_name, customer_phone, shipping_address, city, state, pincode')
-          .order('created_at', { ascending: false })
-          .limit(1);
-
-        if (user.email) {
-          query = query.or(`user_id.eq.${user.id},customer_email.eq.${user.email}`);
-        } else {
-          query = query.eq('user_id', user.id);
-        }
-
-        const { data: pastOrders } = await query;
-        const lastOrder = pastOrders?.[0];
-        if (lastOrder) {
-          profile.full_name = profile.full_name || lastOrder.customer_name || '';
-          profile.phone = profile.phone || lastOrder.customer_phone || '';
-          profile.shipping_address = profile.shipping_address || lastOrder.shipping_address || '';
-          profile.city = profile.city || lastOrder.city || '';
-          profile.state = profile.state || lastOrder.state || '';
-          profile.pincode = profile.pincode || lastOrder.pincode || '';
-        }
-      }
-      return profile;
-    }
-
-    // Firebase Auth verified user (Google or Phone OTP) — synced across all devices via Supabase customer_profiles
-    const fbUser = typeof window !== 'undefined' ? firebaseAuth.currentUser : null;
-    if (fbUser) {
-      const digits10 = fbUser.phoneNumber
-        ? fbUser.phoneNumber.replace(/^\+91/, '').replace(/\D/g, '').slice(-10)
-        : '';
-      const storageKey = `manneeds_fb_profile_${fbUser.uid}`;
-      let saved: Partial<CustomerProfile> = {};
-      try {
-        const raw = localStorage.getItem(storageKey) || (digits10 ? localStorage.getItem(`manneeds_phone_profile_${digits10}`) : null);
-        if (raw) saved = JSON.parse(raw);
-      } catch {}
-
-      // 1. Fetch cross-device profile from Supabase customer_profiles
-      let remoteProfile: any = null;
-      try {
-        let profQuery = supabase.from('customer_profiles').select('*').limit(1);
-        if (fbUser.email && digits10) {
-          profQuery = profQuery.or(`firebase_uid.eq.${fbUser.uid},email.eq.${fbUser.email},phone.eq.${digits10}`);
-        } else if (fbUser.email) {
-          profQuery = profQuery.or(`firebase_uid.eq.${fbUser.uid},email.eq.${fbUser.email}`);
-        } else if (digits10) {
-          profQuery = profQuery.or(`firebase_uid.eq.${fbUser.uid},phone.eq.${digits10}`);
-        } else {
-          profQuery = profQuery.eq('firebase_uid', fbUser.uid);
-        }
-        const { data: profRows } = await profQuery;
-        remoteProfile = profRows?.[0] || null;
-      } catch {}
-
-      const profile: CustomerProfile = {
-        id: fbUser.uid,
-        full_name: remoteProfile?.full_name || saved.full_name || fbUser.displayName || '',
-        email: fbUser.email || remoteProfile?.email || saved.email || '',
-        phone: remoteProfile?.phone || saved.phone || digits10 || '',
-        avatar_url: fbUser.photoURL || remoteProfile?.avatar_url || '',
-        provider: fbUser.phoneNumber ? 'phone' : 'google',
-        shipping_address: remoteProfile?.shipping_address || saved.shipping_address || '',
-        city: remoteProfile?.city || saved.city || '',
-        state: remoteProfile?.state || saved.state || '',
-        pincode: remoteProfile?.pincode || saved.pincode || ''
-      };
-
-      // 2. If still missing address/phone, auto-fetch from latest order in Supabase
-      if (!profile.shipping_address || !profile.phone) {
-        let query = supabase
-          .from('orders')
-          .select('customer_name, customer_phone, shipping_address, city, state, pincode')
-          .order('created_at', { ascending: false })
-          .limit(1);
-
-        if (fbUser.email && digits10) {
-          query = query.or(`customer_email.eq.${fbUser.email},customer_phone.eq.${digits10}`);
-        } else if (fbUser.email) {
-          query = query.eq('customer_email', fbUser.email);
-        } else if (digits10) {
-          query = query.eq('customer_phone', digits10);
-        }
-
-        if (fbUser.email || digits10) {
-          const { data: pastOrders } = await query;
-          const lastOrder = pastOrders?.[0];
-          if (lastOrder) {
-            profile.full_name = profile.full_name || lastOrder.customer_name || '';
-            profile.phone = profile.phone || lastOrder.customer_phone || '';
-            profile.shipping_address = profile.shipping_address || lastOrder.shipping_address || '';
-            profile.city = profile.city || lastOrder.city || '';
-            profile.state = profile.state || lastOrder.state || '';
-            profile.pincode = profile.pincode || lastOrder.pincode || '';
-          }
-        }
-      }
-      return profile;
-    }
-
-    return null;
+    const account = await getAccountSession();
+    if (!account) return null;
+    const user = account.session?.user;
+    const firebaseUser = account.firebaseUser;
+    const { client } = account;
+    const fallback: CustomerProfile = {
+      id: user?.id || firebaseUser?.uid || '',
+      full_name: user?.user_metadata?.full_name || user?.user_metadata?.name || firebaseUser?.displayName || '',
+      email: user?.email || firebaseUser?.email || '',
+      phone: user?.phone || firebaseUser?.phoneNumber || '',
+      avatar_url: user?.user_metadata?.avatar_url || user?.user_metadata?.picture || firebaseUser?.photoURL || '',
+      provider: user?.app_metadata?.provider || (firebaseUser?.phoneNumber ? 'phone' : 'google')
+    };
+    const [{ data: profile }, { data: membership }] = await Promise.all([
+      user
+        ? client.from('customers').select('*').eq('id', user.id).maybeSingle()
+        : client.from('customer_profiles').select(firebaseProfileColumns).eq('firebase_uid', fallback.id).maybeSingle(),
+      client.from('harvest_memberships').select('tier,expires_at').maybeSingle()
+    ]);
+    return {
+      ...fallback,
+      ...profile,
+      membership_tier: membership?.tier || null,
+      membership_expires_at: membership?.expires_at || null
+    };
   } catch {
     return null;
   }
 }
 
 export async function updateCustomerProfile(updates: Partial<CustomerProfile>): Promise<{ success: boolean; message: string }> {
-  if (!isSupabaseConfigured) {
-    return { success: false, message: 'Database not configured.' };
-  }
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.user) {
-      const { error } = await supabase
-        .from('customers')
-        .upsert({
-          id: session.user.id,
-          full_name: updates.full_name?.trim() || null,
-          phone: updates.phone?.trim() || null,
-          shipping_address: updates.shipping_address?.trim() || null,
-          city: updates.city?.trim() || null,
-          state: updates.state?.trim() || null,
-          pincode: updates.pincode?.trim() || null,
-          updated_at: new Date().toISOString()
-        });
-
-      if (error) {
-        return { success: false, message: error.message };
-      }
-      return { success: true, message: 'Delivery details saved to your account.' };
-    }
-
-    const fbUser = typeof window !== 'undefined' ? firebaseAuth.currentUser : null;
-    if (fbUser) {
-      const existing = await getCustomerProfile();
-      const digits10 = (updates.phone ?? existing?.phone ?? fbUser.phoneNumber ?? '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
-      const altDigits = (updates.alt_phone ?? existing?.alt_phone ?? '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
-
-      const basePayload = {
-        firebase_uid: fbUser.uid,
-        full_name: updates.full_name?.trim() || existing?.full_name || fbUser.displayName || '',
-        email: updates.email?.trim() || existing?.email || fbUser.email || null,
-        phone: digits10 || null,
-        avatar_url: fbUser.photoURL || existing?.avatar_url || null,
-        provider: fbUser.phoneNumber ? 'phone' : 'google',
-        shipping_address: updates.shipping_address !== undefined ? (updates.shipping_address?.trim() || null) : (existing?.shipping_address || null),
-        city: updates.city !== undefined ? (updates.city?.trim() || null) : (existing?.city || null),
-        state: updates.state !== undefined ? (updates.state?.trim() || null) : (existing?.state || null),
-        pincode: updates.pincode !== undefined ? (updates.pincode?.trim() || null) : (existing?.pincode || null),
-        updated_at: new Date().toISOString()
-      };
-
-      const extendedPayload = {
-        ...basePayload,
-        alt_phone: altDigits || null,
-        landmark: updates.landmark !== undefined ? (updates.landmark?.trim() || null) : (existing?.landmark || null),
-        address_type: updates.address_type || existing?.address_type || 'Home',
-        dietary_pref: updates.dietary_pref || existing?.dietary_pref || 'All Pure Foods',
-        whatsapp_opt_in: updates.whatsapp_opt_in !== undefined ? updates.whatsapp_opt_in : (existing?.whatsapp_opt_in ?? true),
-        gstin: updates.gstin !== undefined ? (updates.gstin?.trim().toUpperCase() || null) : (existing?.gstin || null),
-        membership_tier: updates.membership_tier !== undefined ? updates.membership_tier : (existing?.membership_tier || null),
-        membership_expires_at: updates.membership_expires_at !== undefined ? updates.membership_expires_at : (existing?.membership_expires_at || null),
-        membership_payment_id: updates.membership_payment_id !== undefined ? updates.membership_payment_id : (existing?.membership_payment_id || null)
-      };
-
-      try {
-        localStorage.setItem(`manneeds_fb_profile_${fbUser.uid}`, JSON.stringify(extendedPayload));
-        if (extendedPayload.membership_tier && extendedPayload.membership_expires_at) {
-          localStorage.setItem('manneeds_membership_v1', JSON.stringify({
-            tier: extendedPayload.membership_tier,
-            expires_at: extendedPayload.membership_expires_at
-          }));
-        }
-      } catch {}
-
-      let { error } = await supabase
-        .from('customer_profiles')
-        .upsert(extendedPayload, { onConflict: 'firebase_uid' });
-
-      // Fallback to base columns if extended columns migration hasn't been run in Supabase yet
-      if (error && /column/i.test(error.message || '')) {
-        const retry = await supabase
-          .from('customer_profiles')
-          .upsert(basePayload, { onConflict: 'firebase_uid' });
-        error = retry.error;
-      }
-
-      if (error) {
-        return { success: false, message: `Could not sync to cloud: ${error.message}` };
-      }
-      return { success: true, message: 'Account & delivery preferences saved across your devices!' };
-    }
-
-    return { success: false, message: 'Please sign in first.' };
-  } catch (err: any) {
-    return { success: false, message: err?.message || 'Could not save profile.' };
+    const account = await getAccountSession();
+    if (!account) return { success: false, message: 'Please sign in first.' };
+    const base = {
+      full_name: updates.full_name?.trim() || null,
+      phone: updates.phone?.trim() || null,
+      shipping_address: updates.shipping_address?.trim() || null,
+      city: updates.city?.trim() || null,
+      state: updates.state?.trim() || null,
+      pincode: updates.pincode?.trim() || null,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = account.session
+      ? await account.client.from('customers').upsert({ ...base, id: account.session.user.id })
+      : await account.client.from('customer_profiles').upsert({
+        ...base,
+        firebase_uid: account.firebaseUser?.uid,
+        email: updates.email?.trim() || account.firebaseUser?.email || null,
+        avatar_url: account.firebaseUser?.photoURL || null,
+        provider: account.firebaseUser?.phoneNumber ? 'phone' : 'google',
+        alt_phone: updates.alt_phone?.trim() || null,
+        landmark: updates.landmark?.trim() || null,
+        address_type: updates.address_type || 'Home',
+        dietary_pref: updates.dietary_pref || 'All Pure Foods',
+        whatsapp_opt_in: updates.whatsapp_opt_in ?? true,
+        gstin: updates.gstin?.trim().toUpperCase() || null
+      }, { onConflict: 'firebase_uid' });
+    return error
+      ? { success: false, message: error.message }
+      : { success: true, message: 'Delivery details saved to your account.' };
+  } catch {
+    return { success: false, message: 'Could not save your profile. Please sign in again.' };
   }
 }
 
 export async function getCustomerOrders(): Promise<Order[]> {
-  if (!isSupabaseConfigured) return [];
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.user) {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .order('created_at', { ascending: false })
-        .limit(20);
-
-      if (error || !data) return [];
-      return data as Order[];
-    }
-
-    const fbUser = typeof window !== 'undefined' ? firebaseAuth.currentUser : null;
-    if (fbUser) {
-      const digits10 = fbUser.phoneNumber
-        ? fbUser.phoneNumber.replace(/^\+91/, '').replace(/\D/g, '').slice(-10)
-        : '';
-      let query = supabase
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(20);
-
-      if (fbUser.email && digits10) {
-        query = query.or(`customer_email.eq.${fbUser.email},customer_phone.eq.${digits10}`);
-      } else if (fbUser.email) {
-        query = query.eq('customer_email', fbUser.email);
-      } else if (digits10) {
-        query = query.eq('customer_phone', digits10);
-      } else {
-        return [];
-      }
-
-      const { data, error } = await query;
-      if (error || !data) return [];
-      return data as Order[];
-    }
-
-    return [];
+    const account = await getAccountSession();
+    if (!account) return [];
+    const { data, error } = await account.client.from('orders')
+      .select(customerOrderColumns).order('created_at', { ascending: false }).limit(20);
+    return error || !data ? [] : (data as Order[]);
   } catch {
     return [];
   }
 }
 
-export function isMembershipActive(profile?: Partial<CustomerProfile> | null): boolean {
-  if (profile?.membership_tier && profile?.membership_expires_at) {
-    return new Date(profile.membership_expires_at).getTime() > Date.now();
-  }
-  try {
-    if (typeof window !== 'undefined') {
-      const raw = localStorage.getItem('manneeds_membership_v1');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.tier && parsed?.expires_at) {
-          return new Date(parsed.expires_at).getTime() > Date.now();
-        }
-      }
-    }
-  } catch {}
-  return false;
-}
-
 export async function hasActiveMembership(): Promise<boolean> {
-  if (isMembershipActive(null)) return true;
   const profile = await getCustomerProfile();
-  return isMembershipActive(profile);
+  return Boolean(profile?.membership_tier && profile.membership_expires_at
+    && Date.parse(profile.membership_expires_at) > Date.now());
 }
 
-/**
- * Returns true if the customer has placed at least one prior order (Regular User -> 10% OFF),
- * or false if they have no prior orders (New User -> 15% OFF).
- */
-export async function isReturningCustomer(phone?: string, email?: string): Promise<boolean> {
+export async function isReturningCustomer(): Promise<boolean> {
   try {
-    if (typeof window !== 'undefined' && localStorage.getItem('manneeds_has_ordered') === '1') {
-      return true;
-    }
-    if (!isSupabaseConfigured) return false;
-
-    const existing = await getCustomerOrders();
-    if (existing.length > 0) return true;
-
-    const digits10 = (phone || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
-    const cleanEmail = (email || '').trim().toLowerCase();
-    if (!digits10 && !cleanEmail) return false;
-
-    let query = supabase.from('orders').select('id', { count: 'exact', head: true });
-    if (digits10 && cleanEmail) {
-      query = query.or(`customer_phone.eq.${digits10},customer_email.eq.${cleanEmail}`);
-    } else if (digits10) {
-      query = query.eq('customer_phone', digits10);
-    } else {
-      query = query.eq('customer_email', cleanEmail);
-    }
-
-    const { count } = await query;
-    return (count ?? 0) > 0;
+    const account = await getAccountSession();
+    if (!account) return false;
+    const user = account.session?.user;
+    const { count } = await account.client.from('orders').select('id', { count: 'exact', head: true })
+      .in('status', ['confirmed', 'processing', 'shipped', 'delivered'])
+      .eq(user ? 'user_id' : 'firebase_uid', user?.id || account.firebaseUser?.uid || '')
+      .not('items->0->>id', 'like', 'club_%');
+    return Boolean(count);
   } catch {
     return false;
   }
@@ -1529,32 +1013,27 @@ export async function isReturningCustomer(phone?: string, email?: string): Promi
  * Convert an Instagram, Facebook, or YouTube Shorts URL into an official embeddable URL
  */
 export function getReelEmbedInfo(reel: ProductReel): { type: 'iframe' | 'video'; src: string } {
-  const url = (reel.reel_url || '').trim();
-  if (reel.platform === 'mp4' || /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test(url)) {
-    return { type: 'video', src: url };
-  }
+  const url = safeMediaUrl(reel.reel_url);
+  if (!url) return { type: 'iframe', src: '' };
+  if (reel.platform === 'mp4' || /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test(url)) return { type: 'video', src: url };
+  if (!url.startsWith('https:')) return { type: 'iframe', src: '' };
 
-  // Instagram Reel / Post -> https://www.instagram.com/reel/CODE/embed
-  const igMatch = url.match(/instagram\.com\/(?:reel|p|tv)\/([A-Za-z0-9_-]+)/i);
-  if (igMatch?.[1]) {
-    return { type: 'iframe', src: `https://www.instagram.com/reel/${igMatch[1]}/embed` };
+  const page = new URL(url);
+  const host = page.hostname.toLowerCase();
+  if (['www.instagram.com', 'instagram.com'].includes(host)) {
+    const code = /^\/(?:reel|p|tv)\/([A-Za-z0-9_-]+)\/?$/.exec(page.pathname)?.[1];
+    if (code) return { type: 'iframe', src: `https://www.instagram.com/reel/${code}/embed` };
   }
-
-  // YouTube Shorts / Watch -> https://www.youtube.com/embed/CODE
-  const ytMatch = url.match(/(?:youtube\.com\/(?:shorts\/|watch\?v=)|youtu\.be\/)([A-Za-z0-9_-]+)/i);
-  if (ytMatch?.[1]) {
-    return { type: 'iframe', src: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0` };
+  if (['youtube.com', 'www.youtube.com', 'youtu.be'].includes(host)) {
+    const code = host === 'youtu.be' ? page.pathname.slice(1)
+      : page.pathname === '/watch' ? page.searchParams.get('v')
+        : /^\/shorts\/([A-Za-z0-9_-]+)\/?$/.exec(page.pathname)?.[1];
+    if (code && /^[A-Za-z0-9_-]+$/.test(code)) return { type: 'iframe', src: `https://www.youtube.com/embed/${code}?rel=0` };
   }
-
-  // Facebook Reel / Video -> official plugins/video.php embed
-  if (/facebook\.com|fb\.watch/i.test(url)) {
-    return {
-      type: 'iframe',
-      src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&width=360`
-    };
+  if (['facebook.com', 'www.facebook.com', 'fb.watch'].includes(host)) {
+    return { type: 'iframe', src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&width=360` };
   }
-
-  return { type: 'iframe', src: url };
+  return { type: 'iframe', src: '' };
 }
 
 /**

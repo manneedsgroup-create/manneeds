@@ -1,35 +1,16 @@
 ---
 import MainLayout from '../layouts/MainLayout.astro';
-import { 
-  getProducts, 
-  getInventorySummary, 
-  getStockItems, 
-  getNewStockInventory, 
-  getSoldItems 
-} from '../lib/db';
-import { isSupabaseConfigured } from '../lib/supabase';
-
-// Fetch server-rendered initial data
-const products = await getProducts();
-const inventorySummary = await getInventorySummary();
-const stockItems = await getStockItems();
-const newStockInventory = await getNewStockInventory();
-const soldItems = await getSoldItems();
-
-// Calculate totals
-const totalInitialStock = inventorySummary.reduce((sum, item) => sum + item.initial_stock, 0);
-const totalNewStock = inventorySummary.reduce((sum, item) => sum + item.new_stock, 0);
-const totalSold = inventorySummary.reduce((sum, item) => sum + item.sold_stock, 0);
-const totalAvailable = inventorySummary.reduce((sum, item) => sum + item.available_quantity, 0);
-const lowStockCount = inventorySummary.filter((item) => item.available_quantity > 0 && item.available_quantity <= 15).length;
-const outOfStockCount = inventorySummary.filter((item) => item.available_quantity === 0).length;
 ---
 
 <MainLayout 
   title="Inventory Operations & Stock Tables — ManNeeds"
   description="Manage 3-table inventory architecture: Stock Items (Opening), New Stock Inventory (Inward Batches), and Sold Items (Sales Outflow)."
 >
-  <div class="inventory-page-wrapper">
+  <div class="container" id="inventory-access">
+    <p id="inventory-access-message" role="status">Checking staff access…</p>
+    <a href="/account">My Account</a>
+  </div>
+  <div class="inventory-page-wrapper" id="inventory-dashboard" hidden>
     <div class="container">
       
       <!-- Top Breadcrumbs / Navigation -->
@@ -40,10 +21,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
         </a>
         <span class="crumb-separator">/</span>
         <span class="crumb-current">Inventory & Stock Operations</span>
-        <span class="status-pill {isSupabaseConfigured ? 'pill-connected' : 'pill-offline'}">
-          <span class="pulse-dot"></span>
-          {isSupabaseConfigured ? 'Supabase Live Sync' : 'Local Fallback Mode'}
-        </span>
+        <button type="button" class="status-pill" id="inventory-refresh">Refresh inventory</button>
       </div>
 
       <!-- Hero Header & Formula Banner -->
@@ -67,28 +45,28 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
               <span class="eq-tag">Table 1</span>
               <span class="eq-name">Opening Stock</span>
               <span class="eq-code">stock_items</span>
-              <span class="eq-val" id="total-stat-stock">{totalInitialStock}</span>
+              <span class="eq-val" id="total-stat-stock">0</span>
             </div>
             <div class="eq-op">+</div>
             <div class="eq-term term-new">
               <span class="eq-tag">Table 2</span>
               <span class="eq-name">New Stock</span>
               <span class="eq-code">new_stock_inventory</span>
-              <span class="eq-val" id="total-stat-new">{totalNewStock}</span>
+              <span class="eq-val" id="total-stat-new">0</span>
             </div>
             <div class="eq-op">−</div>
             <div class="eq-term term-sold">
               <span class="eq-tag">Table 3</span>
               <span class="eq-name">Sold Items</span>
               <span class="eq-code">sold_items</span>
-              <span class="eq-val" id="total-stat-sold">{totalSold}</span>
+              <span class="eq-val" id="total-stat-sold">0</span>
             </div>
             <div class="eq-op">=</div>
             <div class="eq-term term-available">
               <span class="eq-tag">Balance</span>
               <span class="eq-name">Available Quantity</span>
               <span class="eq-code">products.stock_quantity</span>
-              <span class="eq-val" id="total-stat-available">{totalAvailable}</span>
+              <span class="eq-val" id="total-stat-available">0</span>
             </div>
           </div>
         </div>
@@ -102,8 +80,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
           </div>
           <div class="metric-info">
             <span class="metric-label">Total SKUs Tracked</span>
-            <span class="metric-val">{products.length} Products</span>
-            <span class="metric-sub">Across 5 Categories</span>
+            <span class="metric-val" id="inventory-product-count">0 Products</span>
           </div>
         </div>
 
@@ -113,8 +90,8 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
           </div>
           <div class="metric-info">
             <span class="metric-label">Units Available For Sale</span>
-            <span class="metric-val" id="metric-avail-display">{totalAvailable} Units</span>
-            <span class="metric-sub text-success">✓ Ready for customer orders</span>
+            <span class="metric-val" id="metric-avail-display">0 Units</span>
+            <span class="metric-sub text-success">Before pending checkout reservations</span>
           </div>
         </div>
 
@@ -124,8 +101,8 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
           </div>
           <div class="metric-info">
             <span class="metric-label">Low & Out of Stock Alerts</span>
-            <span class="metric-val text-warning">{lowStockCount} Low Stock</span>
-            <span class="metric-sub">{outOfStockCount > 0 ? `${outOfStockCount} out of stock` : '0 out of stock'} • Need restock</span>
+            <span class="metric-val text-warning" id="low-stock-count">0 Low Stock</span>
+            <span class="metric-sub"><span id="out-of-stock-count">0 out of stock</span> • Need restock</span>
           </div>
         </div>
 
@@ -150,22 +127,22 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
           <button class="tab-btn active" data-tab="tab-summary">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
             Summary & Balance
-            <span class="tab-badge">{inventorySummary.length}</span>
+            <span class="tab-badge">0</span>
           </button>
           <button class="tab-btn" data-tab="tab-stock-items">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
             1. Stock Items (Opening)
-            <span class="tab-badge">{stockItems.length}</span>
+            <span class="tab-badge">0</span>
           </button>
           <button class="tab-btn" data-tab="tab-new-stock">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
             2. New Stock Inventory
-            <span class="tab-badge">{newStockInventory.length}</span>
+            <span class="tab-badge">0</span>
           </button>
           <button class="tab-btn" data-tab="tab-sold-items">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
             3. Sold Items
-            <span class="tab-badge">{soldItems.length}</span>
+            <span class="tab-badge">0</span>
           </button>
         </div>
 
@@ -218,73 +195,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
                 <th style="width: 140px; text-align: right;">Quick Operations</th>
               </tr>
             </thead>
-            <tbody>
-              {inventorySummary.map((item) => {
-                const isOutOfStock = item.available_quantity <= 0;
-                const isLowStock = !isOutOfStock && item.available_quantity <= 15;
-
-                return (
-                  <tr 
-                    class="product-row" 
-                    data-product-id={item.product_id}
-                    data-name={item.product_name.toLowerCase()}
-                    data-category={item.category}
-                  >
-                    <td class="cell-id">#{item.product_id}</td>
-                    <td class="cell-name">
-                      <div class="product-title-wrap">
-                        <span class="product-title">{item.product_name}</span>
-                        <span class="product-cat-badge">{item.category}</span>
-                      </div>
-                    </td>
-                    <td class="cell-price">{item.price}</td>
-                    <td class="cell-val col-stock text-center">
-                      <span class="num-badge badge-stock">{item.initial_stock}</span>
-                    </td>
-                    <td class="cell-val col-new text-center">
-                      <span class="num-badge badge-new">+{item.new_stock}</span>
-                    </td>
-                    <td class="cell-val col-sold text-center">
-                      <span class="num-badge badge-sold">−{item.sold_stock}</span>
-                    </td>
-                    <td class="cell-val col-available text-center">
-                      <span class="num-badge badge-available">
-                        {item.available_quantity}
-                      </span>
-                    </td>
-                    <td class="text-center">
-                      {isOutOfStock ? (
-                        <span class="badge-status status-out">Out of Stock</span>
-                      ) : isLowStock ? (
-                        <span class="badge-status status-low">Low Stock ({item.available_quantity})</span>
-                      ) : (
-                        <span class="badge-status status-ok">In Stock</span>
-                      )}
-                    </td>
-                    <td class="text-right">
-                      <div class="table-actions">
-                        <button 
-                          class="btn-row-action btn-add-stock" 
-                          data-product-id={item.product_id}
-                          data-product-name={item.product_name}
-                          title="Add incoming stock shipment"
-                        >
-                          + Stock
-                        </button>
-                        <button 
-                          class="btn-row-action btn-record-sale" 
-                          data-product-id={item.product_id}
-                          data-product-name={item.product_name}
-                          title="Record sold item"
-                        >
-                          − Sale
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
+            <tbody id="summary-tbody"></tbody>
           </table>
         </div>
       </div>
@@ -313,27 +224,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
                 <th>Created / Updated</th>
               </tr>
             </thead>
-            <tbody id="stock-items-tbody">
-              {stockItems.length > 0 ? (
-                stockItems.map((si) => (
-                  <tr>
-                    <td>#{si.id}</td>
-                    <td>Product #{si.product_id}</td>
-                    <td><span class="tag-variant">{si.variant_weight || 'all'}</span></td>
-                    <td><strong>{si.quantity} units</strong></td>
-                    <td>{si.unit_cost ? `₹${si.unit_cost}` : '—'}</td>
-                    <td>{si.notes || 'Baseline opening stock'}</td>
-                    <td class="cell-date">{si.updated_at ? new Date(si.updated_at).toLocaleDateString() : 'Initial'}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colspan="7" class="empty-state">
-                    No records found in <code>stock_items</code> yet. Run the SQL script in Supabase to migrate opening baseline stock.
-                  </td>
-                </tr>
-              )}
-            </tbody>
+            <tbody id="stock-items-tbody"></tbody>
           </table>
         </div>
       </div>
@@ -363,28 +254,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
                 <th>Notes</th>
               </tr>
             </thead>
-            <tbody id="new-stock-tbody">
-              {newStockInventory.length > 0 ? (
-                newStockInventory.map((item) => (
-                  <tr>
-                    <td>#{item.id}</td>
-                    <td>Product #{item.product_id}</td>
-                    <td><span class="tag-variant">{item.variant_weight || 'all'}</span></td>
-                    <td><span class="badge-new">+{item.quantity} units</span></td>
-                    <td><code>{item.batch_number || 'N/A'}</code></td>
-                    <td>{item.supplier || 'Direct Farm'}</td>
-                    <td>{item.received_date || 'Today'}</td>
-                    <td>{item.notes || 'Inward batch'}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colspan="8" class="empty-state">
-                    No inward shipments logged yet in <code>new_stock_inventory</code>. Click "+ Add New Batch" to record new stock.
-                  </td>
-                </tr>
-              )}
-            </tbody>
+            <tbody id="new-stock-tbody"></tbody>
           </table>
         </div>
       </div>
@@ -414,28 +284,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
                 <th>Notes</th>
               </tr>
             </thead>
-            <tbody id="sold-items-tbody">
-              {soldItems.length > 0 ? (
-                soldItems.map((item) => (
-                  <tr>
-                    <td>#{item.id}</td>
-                    <td>Product #{item.product_id}</td>
-                    <td><span class="tag-variant">{item.variant_weight || 'all'}</span></td>
-                    <td><span class="badge-sold">−{item.quantity} units</span></td>
-                    <td><code>{item.order_id || 'Direct'}</code></td>
-                    <td>{item.unit_price ? `₹${item.unit_price}` : '—'}</td>
-                    <td>{item.sold_date || 'Today'}</td>
-                    <td>{item.notes || 'Customer sale'}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colspan="8" class="empty-state">
-                    No sales recorded yet in <code>sold_items</code>. Click "− Record Sale" to test deducting stock.
-                  </td>
-                </tr>
-              )}
-            </tbody>
+            <tbody id="sold-items-tbody"></tbody>
           </table>
         </div>
       </div>
@@ -446,7 +295,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
   <!-- ============================================================== -->
   <!-- MODAL: ADD NEW STOCK (Table 2: new_stock_inventory) -->
   <!-- ============================================================== -->
-  <div class="inventory-modal-backdrop" id="modal-add-stock">
+  <div class="inventory-modal-backdrop" hidden id="modal-add-stock">
     <div class="inventory-modal-content">
       <div class="modal-header">
         <div>
@@ -460,9 +309,6 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
           <label for="new-stock-product">Select Product *</label>
           <select id="new-stock-product" required class="form-control">
             <option value="">-- Choose Product --</option>
-            {products.map((p) => (
-              <option value={p.id}>{p.name} (Current: {p.stockQuantity ?? 0})</option>
-            ))}
           </select>
         </div>
 
@@ -504,7 +350,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
   <!-- ============================================================== -->
   <!-- MODAL: RECORD SOLD ITEM (Table 3: sold_items) -->
   <!-- ============================================================== -->
-  <div class="inventory-modal-backdrop" id="modal-record-sale">
+  <div class="inventory-modal-backdrop" hidden id="modal-record-sale">
     <div class="inventory-modal-content">
       <div class="modal-header">
         <div>
@@ -518,9 +364,6 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
           <label for="sold-product">Select Product *</label>
           <select id="sold-product" required class="form-control">
             <option value="">-- Choose Product --</option>
-            {products.map((p) => (
-              <option value={p.id}>{p.name} (Available: {p.stockQuantity ?? 0})</option>
-            ))}
           </select>
         </div>
 
@@ -562,7 +405,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
   <!-- ============================================================== -->
   <!-- MODAL: SET BASELINE STOCK (Table 1: stock_items) -->
   <!-- ============================================================== -->
-  <div class="inventory-modal-backdrop" id="modal-set-initial">
+  <div class="inventory-modal-backdrop" hidden id="modal-set-initial">
     <div class="inventory-modal-content">
       <div class="modal-header">
         <div>
@@ -576,9 +419,6 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
           <label for="initial-product">Select Product *</label>
           <select id="initial-product" required class="form-control">
             <option value="">-- Choose Product --</option>
-            {products.map((p) => (
-              <option value={p.id}>{p.name} (Current: {p.stockQuantity ?? 0})</option>
-            ))}
           </select>
         </div>
 
@@ -614,6 +454,8 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
 
 <!-- Inventory Page Scoped Styles -->
 <style>
+  [hidden] { display: none !important; }
+  #inventory-access { padding-block: 3rem; }
   .inventory-page-wrapper {
     background-color: var(--color-bg, #fbfbfa);
     min-height: 80vh;
@@ -1450,7 +1292,11 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
 
 <!-- Client Script for Interactive Live Updates, Tab Switching, and Supabase Operations -->
 <script>
-  import { supabase, isSupabaseConfigured } from '../lib/supabase';
+  import { supabase } from '../lib/supabase';
+  import { firebaseAuth, onAuthStateChanged } from '../lib/firebase';
+  import { getAccountSession } from '../lib/accountSession';
+  import { escapeHtml as esc } from '../lib/html';
+  import type { InventorySummary, NewStockInventoryItem, SoldItem, StockItem } from '../lib/supabase';
   import { addNewStock, recordSoldItem, updateInitialStock } from '../lib/db';
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -1475,13 +1321,102 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
     // 2. Search & Category Filters
     const searchInput = document.getElementById('inventory-search') as HTMLInputElement | null;
     const categorySelect = document.getElementById('category-filter') as HTMLSelectElement | null;
-    const rows = document.querySelectorAll<HTMLTableRowElement>('.product-row');
+    const dashboard = document.getElementById('inventory-dashboard');
+    const access = document.getElementById('inventory-access');
+    const message = document.getElementById('inventory-access-message');
+    let requestNumber = 0;
+
+    function setTable(id: string, html: string, columns: number) {
+      const body = document.getElementById(id);
+      if (body) body.innerHTML = html || `<tr><td colspan="${columns}" class="empty-state">No records.</td></tr>`;
+    }
+
+    function cells(values: unknown[]) {
+      return `<tr>${values.map((value) => `<td>${esc(value ?? '—')}</td>`).join('')}</tr>`;
+    }
+
+    async function loadInventory(hidePrevious = false) {
+      const request = ++requestNumber;
+      if (hidePrevious) {
+        if (dashboard) dashboard.hidden = true;
+        dashboard?.querySelectorAll('tbody').forEach((body) => body.replaceChildren());
+        [modalAddStock, modalRecordSale, modalSetInitial].forEach(closeModal);
+      }
+      if (access) access.hidden = false;
+      if (message) message.textContent = 'Checking staff access…';
+      try {
+        const account = await getAccountSession();
+        if (!account) throw new Error('Sign in with a staff account to access inventory.');
+        const { data, error } = await account.client.rpc('inventory_dashboard');
+        if (error || !data) throw new Error(error?.code === '42501'
+          ? 'Inventory access is restricted to staff.'
+          : 'Inventory could not load. Try refreshing.');
+        if (request !== requestNumber) return;
+        const summary: InventorySummary[] = data.summary;
+        const opening: StockItem[] = data.opening;
+        const restocks: NewStockInventoryItem[] = data.restocks;
+        const sales: SoldItem[] = data.sales;
+        setTable('summary-tbody', summary.map((row) => `
+          <tr class="product-row" data-name="${esc(row.product_name.toLowerCase())}" data-category="${esc(row.category)}">
+            <td>#${esc(row.product_id)}</td><td>${esc(row.product_name)} · ${esc(row.category)}</td><td>${esc(row.price)}</td>
+            <td>${esc(row.initial_stock)}</td><td>${esc(row.new_stock)}</td><td>${esc(row.sold_stock)}</td>
+            <td>${esc(row.available_quantity)}</td>
+            <td>${row.available_quantity <= 0 ? 'Out of stock' : row.available_quantity <= 15 ? 'Low stock' : 'In stock'}</td>
+            <td><button type="button" class="btn-row-action btn-add-stock" data-product-id="${esc(row.product_id)}">+ Stock</button>
+            <button type="button" class="btn-row-action btn-record-sale" data-product-id="${esc(row.product_id)}">− Sale</button></td>
+          </tr>`).join(''), 9);
+        setTable('stock-items-tbody', opening.map((r) => cells([r.id, r.product_id, r.variant_weight, r.quantity,
+          r.unit_cost, r.notes, r.updated_at?.slice(0, 10)])).join(''), 7);
+        setTable('new-stock-tbody', restocks.map((r) => cells([r.id, r.product_id, r.variant_weight, r.quantity,
+          r.batch_number, r.supplier, r.received_date, r.notes])).join(''), 8);
+        setTable('sold-items-tbody', sales.map((r) => cells([r.id, r.product_id, r.variant_weight, r.quantity,
+          r.order_id, r.unit_price, r.sold_date, r.notes])).join(''), 8);
+        const totals = {
+          'total-stat-stock': summary.reduce((sum, row) => sum + row.initial_stock, 0),
+          'total-stat-new': summary.reduce((sum, row) => sum + row.new_stock, 0),
+          'total-stat-sold': summary.reduce((sum, row) => sum + row.sold_stock, 0),
+          'total-stat-available': summary.reduce((sum, row) => sum + row.available_quantity, 0),
+          'inventory-product-count': `${summary.length} Products`,
+          'low-stock-count': `${summary.filter((row) => row.available_quantity > 0 && row.available_quantity <= 15).length} Low Stock`,
+          'out-of-stock-count': `${summary.filter((row) => row.available_quantity <= 0).length} out of stock`
+        };
+        for (const [id, value] of Object.entries(totals)) {
+          const node = document.getElementById(id);
+          if (node) node.textContent = String(value);
+        }
+        const available = document.getElementById('metric-avail-display');
+        if (available) available.textContent = `${totals['total-stat-available']} Units`;
+        [summary.length, opening.length, restocks.length, sales.length].forEach((count, i) => {
+          const badge = document.querySelectorAll('.tab-badge')[i];
+          if (badge) badge.textContent = String(count);
+        });
+        for (const id of ['new-stock-product', 'sold-product', 'initial-product']) {
+          const select = document.getElementById(id) as HTMLSelectElement | null;
+          if (select) select.replaceChildren(new Option('Choose product', ''),
+            ...summary.map((row) => new Option(row.product_name, String(row.product_id))));
+        }
+        if (categorySelect) {
+          const selectedCategory = categorySelect.value;
+          categorySelect.replaceChildren(new Option('All categories', 'all'),
+            ...Array.from(new Set(summary.map((row) => row.category))).sort().map((category) => new Option(category, category)));
+          if (Array.from(categorySelect.options).some((option) => option.value === selectedCategory)) categorySelect.value = selectedCategory;
+        }
+        filterTable();
+        if (access) access.hidden = true;
+        if (dashboard) dashboard.hidden = false;
+      } catch (error) {
+        if (request !== requestNumber) return;
+        if (dashboard) dashboard.hidden = true;
+        [modalAddStock, modalRecordSale, modalSetInitial].forEach(closeModal);
+        if (message) message.textContent = (error as Error).message;
+      }
+    }
 
     function filterTable() {
       const q = (searchInput?.value || '').toLowerCase().trim();
       const cat = categorySelect?.value || 'all';
 
-      rows.forEach((row) => {
+      document.querySelectorAll<HTMLTableRowElement>('.product-row').forEach((row) => {
         const name = row.getAttribute('data-name') || '';
         const category = row.getAttribute('data-category') || '';
 
@@ -1501,11 +1436,17 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
     const modalSetInitial = document.getElementById('modal-set-initial');
 
     function openModal(modal: HTMLElement | null) {
-      if (modal) modal.classList.add('open');
+      if (modal && dashboard && !dashboard.hidden) {
+        modal.hidden = false;
+        modal.classList.add('open');
+      }
     }
 
     function closeModal(modal: HTMLElement | null) {
-      if (modal) modal.classList.remove('open');
+      if (modal) {
+        modal.classList.remove('open');
+        modal.hidden = true;
+      }
     }
 
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
@@ -1522,23 +1463,14 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
     document.getElementById('btn-open-record-sale-2')?.addEventListener('click', () => openModal(modalRecordSale));
     document.getElementById('btn-open-set-initial')?.addEventListener('click', () => openModal(modalSetInitial));
 
-    // Row-specific triggers
-    document.querySelectorAll('.btn-add-stock').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const pid = btn.getAttribute('data-product-id');
-        const select = document.getElementById('new-stock-product') as HTMLSelectElement | null;
-        if (select && pid) select.value = pid;
-        openModal(modalAddStock);
-      });
-    });
-
-    document.querySelectorAll('.btn-record-sale').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const pid = btn.getAttribute('data-product-id');
-        const select = document.getElementById('sold-product') as HTMLSelectElement | null;
-        if (select && pid) select.value = pid;
-        openModal(modalRecordSale);
-      });
+    dashboard?.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest<HTMLButtonElement>('.btn-add-stock, .btn-record-sale');
+      if (!button?.dataset.productId) return;
+      const adding = button.classList.contains('btn-add-stock');
+      const select = document.getElementById(adding ? 'new-stock-product' : 'sold-product') as HTMLSelectElement | null;
+      if (select) select.value = button.dataset.productId;
+      openModal(adding ? modalAddStock : modalRecordSale);
     });
 
     // 4. Handle Add New Stock Submission (Table 2)
@@ -1578,7 +1510,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
           closeModal(modalAddStock);
           formAddStock.reset();
           // Reload page to reflect fresh database view
-          window.location.reload();
+          await loadInventory();
         } else {
           alert(`Notice: ${result.message}\nMake sure to run 'supabase/inventory_tables.sql' in your Supabase SQL editor.`);
         }
@@ -1628,7 +1560,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
           alert(`✓ Recorded ${qty} sold units in Table 3 (sold_items)!\nAvailable stock deducted automatically via database trigger.`);
           closeModal(modalRecordSale);
           formRecordSale.reset();
-          window.location.reload();
+          await loadInventory();
         } else {
           alert(`Notice: ${result.message}\nMake sure to run 'supabase/inventory_tables.sql' in your Supabase SQL editor.`);
         }
@@ -1676,7 +1608,7 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
           alert(`✓ Updated baseline opening stock to ${qty} in Table 1 (stock_items)!\nAvailable stock recalculated automatically via database trigger.`);
           closeModal(modalSetInitial);
           formSetInitial.reset();
-          window.location.reload();
+          await loadInventory();
         } else {
           alert(`Notice: ${result.message}\nMake sure to run 'supabase/inventory_tables.sql' in your Supabase SQL editor.`);
         }
@@ -1690,29 +1622,10 @@ const outOfStockCount = inventorySummary.filter((item) => item.available_quantit
       }
     });
 
-    // 7. Supabase Realtime Listener (Updates quantities live without reload!)
-    if (isSupabaseConfigured) {
-      try {
-        supabase
-          .channel('inventory-changes')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, (payload: any) => {
-            console.log('[Realtime] Product stock updated:', payload);
-            if (payload?.new?.id) {
-              const updatedRow = document.querySelector<HTMLTableRowElement>(`.product-row[data-product-id="${payload.new.id}"]`);
-              if (updatedRow) {
-                const availCell = updatedRow.querySelector('.badge-available');
-                if (availCell) {
-                  availCell.textContent = String(payload.new.stock_quantity ?? 0);
-                  availCell.classList.add('flash-update');
-                  setTimeout(() => availCell.classList.remove('flash-update'), 2000);
-                }
-              }
-            }
-          })
-          .subscribe();
-      } catch (e) {
-        console.warn('Realtime channel subscribe notice:', e);
-      }
-    }
+    document.getElementById('inventory-refresh')?.addEventListener('click', () => loadInventory());
+    onAuthStateChanged(firebaseAuth, () => loadInventory(true));
+    supabase.auth.onAuthStateChange((event) => {
+      if (event !== 'TOKEN_REFRESHED') queueMicrotask(() => loadInventory(true));
+    });
   });
 </script>

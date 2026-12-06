@@ -2,6 +2,8 @@
 import MainLayout from '../../layouts/MainLayout.astro';
 import fs from 'node:fs';
 import path from 'node:path';
+import { safeMediaUrl } from '../../lib/html';
+import { categoryLabel, packDiscount } from '../../lib/catalog';
 import { DEFAULT_PRODUCTS, getProducts, cleanProductName } from '../../lib/db';
 
 function getLocalMedia(folder?: string): { images: string[]; videos: string[] } {
@@ -44,19 +46,20 @@ export async function getStaticPaths() {
 const { product, allProducts } = Astro.props;
 const cleanName = cleanProductName(product.name);
 const localMedia = getLocalMedia(product.folder);
-const images = product.images && product.images.length > 0
+const images = (product.images && product.images.length > 0
   ? product.images
   : localMedia.images.length > 0
     ? localMedia.images
-    : (product.image || product.imageUrl ? [product.image || product.imageUrl || ''] : []);
+    : [product.image || product.imageUrl]).map(safeMediaUrl).filter(Boolean);
 
 const variants = product.variants && product.variants.length > 0
   ? product.variants
   : [{ weight: '100g', price: product.price, originalPrice: product.originalPrice, stock: product.stockQuantity ?? 20 }];
 
-const defaultVar = variants[0];
-const masterStock = product.stockQuantity !== undefined && product.stockQuantity !== null ? Number(product.stockQuantity) : 0;
-const icon = product.category.includes('Honey') ? '🍯' : product.category.includes('Snack') ? '🍿' : product.category.includes('Chip') ? '🥭' : product.category.includes('Cand') ? '🍬' : '🌿';
+const masterStock = product.inStock === false ? 0 : Number(product.stockQuantity ?? 0);
+const defaultVar = variants.find((variant) => Math.min(masterStock, variant.stock ?? masterStock) > 0) || variants[0];
+const defaultAvailable = Math.min(masterStock, defaultVar.stock ?? masterStock) > 0;
+const defaultDiscount = packDiscount(defaultVar.price, defaultVar.originalPrice);
 
 const relatedProducts = allProducts
   .filter((p: any) => p.id !== product.id && p.category === product.category)
@@ -64,7 +67,7 @@ const relatedProducts = allProducts
   .map((p: any) => {
     const m = getLocalMedia(p.folder);
     const img = (p.images && p.images[0]) || m.images[0] || p.image || p.imageUrl || '';
-    return { ...p, resolvedImg: img };
+    return { ...p, resolvedImg: safeMediaUrl(img) };
   });
 ---
 
@@ -75,14 +78,10 @@ const relatedProducts = allProducts
   <!-- Instamart-Style Breadcrumb -->
   <div class="pdp-breadcrumb-bar">
     <div class="container pdp-breadcrumb-inner">
-      <a href="/" class="pdp-back-btn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-        <span>Back</span>
-      </a>
       <nav class="pdp-crumbs" aria-label="Breadcrumb">
         <a href="/">Home</a>
         <span>/</span>
-        <a href="/#bestsellers">{product.category}</a>
+        <a href="/#bestsellers">Shop</a>
         <span>/</span>
         <span class="crumb-current">{cleanName}</span>
       </nav>
@@ -96,11 +95,6 @@ const relatedProducts = allProducts
         <!-- Left Column: Visual Gallery -->
         <div class="pdp-gallery-col">
           <div class="pdp-gallery-card">
-            <div class="pdp-badges-top">
-              <span class="pdp-discount-pill" id="pdp-discount-badge">{product.discount || '20% OFF'}</span>
-              {product.badge && <span class="pdp-tag-pill">{product.badge}</span>}
-            </div>
-
             <div class="pdp-main-img-wrap">
               {images.length > 0 ? (
                 <img
@@ -111,8 +105,8 @@ const relatedProducts = allProducts
                 />
               ) : (
                 <div class="pdp-emblem-fallback">
-                  <span class="pdp-emblem-icon">{icon}</span>
-                  <span class="pdp-emblem-text">100% PURE HARVEST</span>
+                  <span class="pdp-emblem-text">{categoryLabel(product.category)}</span>
+                  <strong>{cleanName}</strong>
                 </div>
               )}
             </div>
@@ -125,6 +119,7 @@ const relatedProducts = allProducts
                     class={`pdp-thumb-btn ${idx === 0 ? 'active' : ''}`}
                     data-thumb-src={imgUrl}
                     aria-label={`View image ${idx + 1}`}
+                    aria-pressed={String(idx === 0)}
                   >
                     <img src={imgUrl} alt={`${cleanName} thumbnail ${idx + 1}`} />
                   </button>
@@ -137,14 +132,12 @@ const relatedProducts = allProducts
         <!-- Right Column: Sticky Purchase Panel -->
         <div class="pdp-info-col">
           <div class="pdp-brand-row">
-            <span class="pdp-brand-chip">MANNEEDS</span>
-            <span class="pdp-cat-label">{product.category}</span>
-            <span class={`pdp-stock-pill ${masterStock <= 10 ? 'low' : ''}`} id="pdp-stock-pill">
-              {masterStock <= 0 ? 'Out of stock' : masterStock <= 10 ? `🔥 Only ${masterStock} left` : `${masterStock} in stock`}
-            </span>
+            <span class="pdp-cat-label">{categoryLabel(product.category)}</span>
+            <span class:list={['pdp-stock-pill', { 'sold-out': !defaultAvailable }]} id="pdp-stock-pill" aria-live="polite">{defaultAvailable ? 'In stock' : 'Sold out'}</span>
           </div>
 
-          <h1 class="pdp-title">{cleanName}</h1>
+          <h1 class="pdp-title" data-scroll-scale>{cleanName}</h1>
+          <p class="pdp-intro">{product.desc}</p>
 
           <div class="pdp-rating-row" data-pdp-id={product.id}>
             {Number(product.reviews) > 0 && Number(product.rating) > 0 ? (
@@ -155,54 +148,46 @@ const relatedProducts = allProducts
                 </div>
                 <span class="pdp-review-count">({product.reviews} verified {Number(product.reviews) === 1 ? 'rating' : 'ratings'})</span>
               </>
-            ) : (
-              <span class="pdp-review-count">✨ New Harvest · Be the first to review after delivery</span>
-            )}
-            {product.flavour && <span class="pdp-flavour-chip">Variant: <strong>{product.flavour}</strong></span>}
+            ) : null}
+            {product.flavour && <span class="pdp-flavour-chip">{product.flavour}</span>}
+          </div>
+
+          <div class="pdp-price-card">
+            <div class="pdp-price-main-row">
+              <span class="pdp-current-price" id="pdp-current-price">{defaultVar.price}</span>
+              <s class="pdp-orig-price" id="pdp-orig-price" hidden={!defaultDiscount}>{defaultVar.originalPrice}</s>
+              <span class="pdp-savings" id="pdp-savings" hidden={!defaultDiscount}>{defaultDiscount}% off</span>
+            </div>
+            <p class="pdp-tax-note">Inclusive of all taxes</p>
           </div>
 
           <!-- Instamart-Style Unit / Pack Size Selector -->
           <div class="pdp-unit-section">
             <div class="pdp-unit-header">
-              <span>Select Unit</span>
+              <span>Choose a pack size</span>
               <span class="pdp-unit-count">{variants.length} pack {variants.length === 1 ? 'size' : 'sizes'}</span>
             </div>
             <div class="pdp-variants-grid" id="pdp-variants-grid">
-              {variants.map((v: any, idx: number) => {
-                const pNum = parseFloat(String(v.price).replace(/[^\d.]/g, '')) || 0;
-                const oNum = parseFloat(String(v.originalPrice || '').replace(/[^\d.]/g, '')) || 0;
-                const saveAmt = oNum > pNum ? Math.round(oNum - pNum) : 0;
+              {variants.map((v) => {
+                const available = Math.min(masterStock, v.stock ?? masterStock) > 0;
                 return (
                   <button
                     type="button"
-                    class={`pdp-variant-card ${idx === 0 ? 'active' : ''}`}
+                    class:list={['pdp-variant-card', { active: v.weight === defaultVar.weight }]}
+                    aria-pressed={String(v.weight === defaultVar.weight)}
                     data-var-weight={v.weight}
                     data-var-price={v.price}
                     data-var-orig={v.originalPrice || ''}
+                    data-discount={packDiscount(v.price, v.originalPrice)}
+                    data-stock={Math.min(masterStock, v.stock ?? masterStock)}
                   >
-                    {saveAmt > 0 && <span class="pdp-var-save">SAVE ₹{saveAmt}</span>}
                     <span class="pdp-var-weight">{v.weight}</span>
                     <div class="pdp-var-prices">
-                      <strong>{v.price}</strong>
-                      {v.originalPrice && <span>{v.originalPrice}</span>}
+                      <strong data-variant-price>{available ? v.price : 'Sold out'}</strong>
                     </div>
                   </button>
                 );
               })}
-            </div>
-          </div>
-
-          <!-- Active Price Box -->
-          <div class="pdp-price-card">
-            <div class="pdp-price-left">
-              <div class="pdp-price-main-row">
-                <span class="pdp-current-price" id="pdp-current-price">{defaultVar.price}</span>
-                {defaultVar.originalPrice && (
-                  <span class="pdp-orig-price" id="pdp-orig-price">{defaultVar.originalPrice}</span>
-                )}
-                <span class="pdp-off-tag" id="pdp-off-tag">{product.discount || '20% OFF'}</span>
-              </div>
-              <span class="pdp-tax-note">Inclusive of all taxes · <strong>MANNEEDS15</strong> (15% OFF New) · <strong>MANNEEDS10</strong> (10% OFF Regular)</span>
             </div>
           </div>
 
@@ -214,7 +199,7 @@ const relatedProducts = allProducts
                 <line x1="3" y1="6" x2="21" y2="6"></line>
                 <path d="M16 10a4 4 0 0 1-8 0"></path>
               </svg>
-              <span>Add to Cart</span>
+              <span data-pdp-add-label>{defaultAvailable ? 'Add to bag' : 'Sold out'}</span>
             </button>
             <a
               id="pdp-wa-btn"
@@ -223,47 +208,34 @@ const relatedProducts = allProducts
               rel="noopener noreferrer"
               class="btn pdp-wa-btn"
             >
-              Order via WhatsApp
+              Order on WhatsApp
             </a>
           </div>
 
           <!-- Instamart Express Delivery & Pincode Checker -->
           <div class="pdp-delivery-box">
             <div class="pdp-delivery-top">
-              <span class="pdp-del-icon">⚡</span>
               <div>
-                <strong>Express Dispatch in 24–48 Hours</strong>
-                <span>Free delivery on orders ₹499+ · Pan-India shipping</span>
+                <strong>Delivery across India</strong>
+                <span>Free shipping on orders of ₹499 or more</span>
               </div>
             </div>
             <div class="pdp-pin-check">
-              <input type="text" id="pdp-pin-input" maxlength="6" inputmode="numeric" placeholder="Check delivery pincode (e.g. 700001)" />
+              <input type="text" id="pdp-pin-input" maxlength="6" inputmode="numeric" placeholder="Enter your pincode" aria-label="Delivery pincode" />
               <button type="button" id="pdp-pin-btn">Check</button>
             </div>
             <p class="pdp-pin-result" id="pdp-pin-result" style="display:none;"></p>
           </div>
 
-          <!-- Instamart Clean-Label Highlights -->
-          <div class="pdp-highlights-grid">
-            <div class="pdp-hl-item"><span>🌾</span><small>100% Farm Harvest</small></div>
-            <div class="pdp-hl-item"><span>🚫</span><small>Zero Palm Oil</small></div>
-            <div class="pdp-hl-item"><span>🔬</span><small>NABL Lab Tested</small></div>
-            <div class="pdp-hl-item"><span>🛡️</span><small>No Preservatives</small></div>
-          </div>
-
-          <!-- Product Information Accordion -->
           <div class="pdp-details-accordion">
-            <details open class="pdp-acc-item">
-              <summary>Product Details</summary>
-              <p>{product.desc}</p>
-              {product.ingredients && (
-                <p style="margin-top:0.5rem;"><strong>Ingredients:</strong> {product.ingredients}</p>
-              )}
-            </details>
-            {product.nutrition_info && (
+            {product.ingredients && <details class="pdp-acc-item">
+              <summary>Ingredients</summary>
+              <p>{product.ingredients}</p>
+            </details>}
+            {(product.nutrition_info || product.lab_report) && (
               <details open class="pdp-acc-item">
-                <summary>NABL Lab-Tested Nutrition (per 100g) &amp; Purity Report</summary>
-                <div class="pdp-lab-grid">
+                <summary>{product.nutrition_info ? 'Nutrition per 100 g' : 'Lab report'}{product.nutrition_info && product.lab_report ? ' and lab report' : ''}</summary>
+                {product.nutrition_info && <div class="pdp-lab-grid">
                   {Object.entries(product.nutrition_info).map(([k, v]) => {
                     const labels: Record<string, string> = {
                       energy_kcal: 'Energy (kcal)',
@@ -298,7 +270,7 @@ const relatedProducts = allProducts
                       </div>
                     );
                   })}
-                </div>
+                </div>}
                 {product.lab_report && (
                   <p class="pdp-lab-cert-note">
                     🔬 Tested by <strong>{product.lab_report.lab}</strong> (NABL {product.lab_report.nabl_cert}) · Report <code>{product.lab_report.report_no}</code> ({product.lab_report.test_date}) · Heavy Metals: <strong>{product.lab_report.heavy_metals}</strong> · Status: <strong>{product.lab_report.status}</strong>
@@ -333,7 +305,7 @@ const relatedProducts = allProducts
                   {rel.resolvedImg ? (
                     <img src={rel.resolvedImg} alt={cleanProductName(rel.name)} loading="lazy" />
                   ) : (
-                    <span>{icon}</span>
+                    <span>{cleanProductName(rel.name).charAt(0)}</span>
                   )}
                 </div>
                 <div class="pdp-rel-body">
@@ -358,12 +330,13 @@ const relatedProducts = allProducts
       <span id="pdp-sticky-weight">{defaultVar.weight}</span>
     </div>
     <button type="button" class="btn btn-primary pdp-sticky-add" id="pdp-sticky-add-btn">
-      Add to Cart
+      <span data-pdp-add-label>{defaultAvailable ? 'Add to bag' : 'Sold out'}</span>
     </button>
   </div>
 </MainLayout>
 
 <style>
+  [hidden] { display: none !important; }
   .pdp-breadcrumb-bar {
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border-subtle);
@@ -424,9 +397,9 @@ const relatedProducts = allProducts
   }
   .pdp-gallery-card {
     background: var(--bg-surface);
-    border: 1.5px solid var(--border-subtle);
-    border-radius: var(--radius-xl);
-    padding: 1.5rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 1.35rem;
+    padding: .65rem;
     position: relative;
   }
   .pdp-badges-top {
@@ -455,13 +428,13 @@ const relatedProducts = allProducts
   }
   .pdp-main-img-wrap {
     width: 100%;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 1.14;
     max-height: 440px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--bg-base);
-    border-radius: var(--radius-lg);
+    background: var(--store-image);
+    border-radius: .95rem;
     overflow: hidden;
   }
   .pdp-main-img {
@@ -527,14 +500,17 @@ const relatedProducts = allProducts
     background: var(--bg-tint-green);
     color: #15803D;
   }
-  .pdp-stock-pill.low { background: #FEF2F2; color: #DC2626; }
   html.dark .pdp-stock-pill { background: rgba(21,128,61,0.2); color: #4ADE80; }
+  .pdp-stock-pill.sold-out,
+  html.dark .pdp-stock-pill.sold-out { background: var(--bg-tint-orange); color: var(--text-accent); }
+  .pdp-savings { color: var(--text-accent); font-size: .8rem; font-weight: 750; }
   .pdp-title {
-    font-size: clamp(1.6rem, 3.2vw, 2.2rem);
-    font-weight: 900;
+    font: 400 clamp(3.3rem, 6vw, 5.75rem)/.99 var(--font-editorial);
+    letter-spacing: -.035em;
     margin: 0 0 0.65rem;
     color: var(--text-primary);
   }
+  .pdp-intro { max-width: 52ch; color: var(--text-secondary); line-height: 1.6; font-size: .93rem; margin-bottom: .7rem; }
   .pdp-rating-row {
     display: flex;
     align-items: center;
@@ -645,22 +621,28 @@ const relatedProducts = allProducts
 
   .pdp-cta-row {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 0.55rem;
     margin-bottom: 1.35rem;
   }
   @media (min-width: 520px) {
     .pdp-cta-row { grid-template-columns: 1.2fr 1fr; }
   }
-  .pdp-add-btn { width: 100%; padding: 0.95rem 1.25rem; font-size: 1rem; }
+  .pdp-add-btn, .pdp-sticky-add { min-height: 46px; background: var(--store-action); color: var(--store-action-text); box-shadow: none; }
+  .pdp-add-btn { width: 100%; padding: .48rem .68rem; font-size: .88rem; }
+  .pdp-add-btn:hover:not(:disabled), .pdp-sticky-add:hover:not(:disabled) { background: var(--store-action-hover); }
+  .pdp-add-btn:disabled, .pdp-sticky-add:disabled { background: var(--bg-subtle); color: var(--text-secondary); cursor: default; }
   .pdp-wa-btn {
     width: 100%;
-    padding: 0.95rem 1.25rem;
-    font-size: 0.95rem;
-    background: #1FAF54;
-    color: #FFFFFF !important;
+    min-height: 46px;
+    padding: .48rem .55rem;
+    border-color: var(--border-medium);
+    font-size: .77rem;
+    color: var(--text-primary);
+    background: var(--bg-surface);
   }
-  .pdp-wa-btn:hover { background: #189646; }
+  .pdp-wa-btn:hover { background: var(--bg-subtle); }
+
 
   .pdp-delivery-box {
     background: var(--bg-surface);
@@ -832,7 +814,9 @@ const relatedProducts = allProducts
   }
   @media (max-width: 767px) {
     .pdp-main-section { padding: 1.25rem 0 5.5rem; }
-    .pdp-gallery-card { padding: 1rem; }
+    .pdp-gallery-card { padding: .46rem; }
+    .pdp-main-img-wrap { aspect-ratio: 1.35; }
+    .pdp-grid { gap: 1.15rem; }
     .pdp-mobile-sticky-bar {
       position: fixed;
       bottom: 0;
@@ -841,7 +825,7 @@ const relatedProducts = allProducts
       z-index: 950;
       background: var(--bg-surface);
       border-top: 1px solid var(--border-subtle);
-      padding: 0.7rem 1rem;
+      padding: .55rem 1rem max(.55rem, env(safe-area-inset-bottom));
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -855,10 +839,30 @@ const relatedProducts = allProducts
   }
 </style>
 
-<script define:vars={{ productId: product.id, productName: cleanName, productCat: product.category, defaultWeight: defaultVar.weight, defaultPrice: defaultVar.price, defaultOrig: defaultVar.originalPrice || '' }}>
+<script define:vars={{ productId: product.id, productName: cleanName, productCat: product.category, defaultWeight: defaultVar.weight, defaultPrice: defaultVar.price, defaultOrig: defaultVar.originalPrice || '', defaultStock: Math.min(masterStock, defaultVar.stock ?? masterStock) }}>
   let selectedWeight = defaultWeight;
   let selectedPrice = defaultPrice;
   let selectedOrig = defaultOrig;
+  let selectedStock = defaultStock;
+  const cartButtons = ['pdp-add-to-cart-btn', 'pdp-sticky-add-btn'].map((id) => document.getElementById(id));
+  function updatePurchaseAvailability(stock) {
+    selectedStock = stock;
+    cartButtons.forEach((button) => {
+      if (button) button.disabled = stock <= 0;
+      const label = button?.querySelector('[data-pdp-add-label]');
+      if (label) label.textContent = stock > 0 ? 'Add to bag' : 'Sold out';
+    });
+    const stockPill = document.getElementById('pdp-stock-pill');
+    if (stockPill) {
+      stockPill.textContent = stock > 0 ? 'In stock' : 'Sold out';
+      stockPill.classList.toggle('sold-out', stock <= 0);
+    }
+  }
+  updatePurchaseAvailability(selectedStock);
+  document.addEventListener('manneeds-pdp-stock', (event) => {
+    const active = document.querySelector('.pdp-variant-card.active');
+    updatePurchaseAvailability(Math.min(event.detail, Number(active?.getAttribute('data-stock') ?? event.detail)));
+  });
 
   // Thumbnail switcher
   const mainImg = document.getElementById('pdp-main-image');
@@ -866,66 +870,68 @@ const relatedProducts = allProducts
     btn.addEventListener('click', () => {
       const src = btn.getAttribute('data-thumb-src');
       if (mainImg && src) mainImg.setAttribute('src', src);
-      document.querySelectorAll('.pdp-thumb-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
+      document.querySelectorAll('.pdp-thumb-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
     });
   });
 
   // Pack size selector
   const curPriceEl = document.getElementById('pdp-current-price');
   const origPriceEl = document.getElementById('pdp-orig-price');
-  const offTagEl = document.getElementById('pdp-off-tag');
+  const savingsEl = document.getElementById('pdp-savings');
   const stickyPriceEl = document.getElementById('pdp-sticky-price');
   const stickyWeightEl = document.getElementById('pdp-sticky-weight');
   const waBtn = document.getElementById('pdp-wa-btn');
 
   document.querySelectorAll('.pdp-variant-card').forEach((card) => {
     card.addEventListener('click', () => {
-      document.querySelectorAll('.pdp-variant-card').forEach((c) => c.classList.remove('active'));
-      card.classList.add('active');
+      document.querySelectorAll('.pdp-variant-card').forEach((option) => {
+        option.classList.toggle('active', option === card);
+        option.setAttribute('aria-pressed', String(option === card));
+      });
       selectedWeight = card.getAttribute('data-var-weight') || defaultWeight;
       selectedPrice = card.getAttribute('data-var-price') || defaultPrice;
       selectedOrig = card.getAttribute('data-var-orig') || '';
+      const discount = Number(card.getAttribute('data-discount'));
+      updatePurchaseAvailability(Number(card.getAttribute('data-stock') || 0));
 
       if (curPriceEl) curPriceEl.textContent = selectedPrice;
       if (origPriceEl) {
         origPriceEl.textContent = selectedOrig;
-        origPriceEl.style.display = selectedOrig ? '' : 'none';
+        origPriceEl.hidden = !discount;
+      }
+      if (savingsEl) {
+        savingsEl.textContent = `${discount}% off`;
+        savingsEl.hidden = !discount;
       }
       if (stickyPriceEl) stickyPriceEl.textContent = selectedPrice;
       if (stickyWeightEl) stickyWeightEl.textContent = selectedWeight;
 
-      if (offTagEl && selectedPrice && selectedOrig) {
-        const p = parseFloat(selectedPrice.replace(/[^\d.]/g, ''));
-        const o = parseFloat(selectedOrig.replace(/[^\d.]/g, ''));
-        if (o > p && o > 0) offTagEl.textContent = `${Math.round(((o - p) / o) * 100)}% OFF`;
-      }
       if (waBtn) {
         waBtn.setAttribute('href', `https://wa.me/919748973335?text=${encodeURIComponent(`Hi ManNeeds! I want to order ${productName} (${selectedWeight}).`)}`);
       }
     });
   });
 
-  function handleAddToCart(btnEl) {
-    if (window.manneedsCart?.add) {
+  function handleAddToCart() {
+    if (selectedStock > 0 && window.manneedsCart?.add) {
       window.manneedsCart.add({
         id: String(productId),
         name: productName,
         weight: selectedWeight,
         price: selectedPrice,
         originalPrice: selectedOrig || undefined,
-        category: productCat
+        category: productCat,
+        image: mainImg?.getAttribute('src') || undefined
       });
-      if (btnEl) {
-        const prev = btnEl.innerHTML;
-        btnEl.innerHTML = '<span>✓ Added to Cart</span>';
-        setTimeout(() => { btnEl.innerHTML = prev; }, 1200);
-      }
+
     }
   }
 
-  document.getElementById('pdp-add-to-cart-btn')?.addEventListener('click', (e) => handleAddToCart(e.currentTarget));
-  document.getElementById('pdp-sticky-add-btn')?.addEventListener('click', (e) => handleAddToCart(e.currentTarget));
+  document.getElementById('pdp-add-to-cart-btn')?.addEventListener('click', handleAddToCart);
+  document.getElementById('pdp-sticky-add-btn')?.addEventListener('click', handleAddToCart);
 
   // Pincode check
   const pinBtn = document.getElementById('pdp-pin-btn');
@@ -949,13 +955,13 @@ const relatedProducts = allProducts
         pinResult.style.display = 'block';
         pinResult.style.color = '#15803D';
         pinResult.textContent = po
-          ? `✓ Deliverable to ${po.District}, ${po.State} (${pin}) · Estimated 3–5 days`
-          : `✓ Deliverable to ${pin} · Estimated 3–6 days`;
+          ? `${po.District}, ${po.State} (${pin}). Confirm delivery availability with support.`
+          : 'Pincode not found. Check the number and try again.';
       }
     } catch {
       if (pinResult) {
         pinResult.style.display = 'block';
-        pinResult.textContent = `✓ Deliverable to ${pin} · Estimated 3–6 days`;
+        pinResult.textContent = 'Could not check this pincode. Try again.';
       }
     }
   });
@@ -964,6 +970,7 @@ const relatedProducts = allProducts
 <script>
   import { getProducts } from '../../lib/db';
   import { isSupabaseConfigured } from '../../lib/supabase';
+  import { escapeHtml } from '../../lib/html';
 
   if (isSupabaseConfigured) {
     const ratingRow = document.querySelector('.pdp-rating-row');
@@ -973,21 +980,25 @@ const relatedProducts = allProducts
         const live = products.find((p) => String(p.id) === String(pdpId));
         if (!live) return;
 
-        const stockPill = document.getElementById('pdp-stock-pill');
-        const stock = Number(live.stockQuantity ?? 0);
-        if (stockPill) {
-          stockPill.className = `pdp-stock-pill ${stock <= 10 ? 'low' : ''}`;
-          stockPill.textContent = stock <= 0 ? 'Out of stock' : stock <= 10 ? `🔥 Only ${stock} left` : `${stock} in stock`;
-        }
+        const stock = live.inStock === false ? 0 : Number(live.stockQuantity ?? 0);
+        document.querySelectorAll('.pdp-variant-card').forEach((card) => {
+          const variant = live.variants?.find((item) => item.weight === card.getAttribute('data-var-weight'));
+          const packStock = variant ? Math.min(stock, variant.stock ?? stock) : 0;
+          card.setAttribute('data-stock', String(packStock));
+          const price = card.querySelector('[data-variant-price]');
+          if (price) price.textContent = packStock > 0 ? card.getAttribute('data-var-price') : 'Sold out';
+        });
+        document.dispatchEvent(new CustomEvent('manneeds-pdp-stock', { detail: stock }));
+
 
         if (ratingRow) {
           const flavourChip = ratingRow.querySelector('.pdp-flavour-chip')?.outerHTML || '';
           const ratingVal = Number(live.rating ?? 0);
           const reviewsVal = Number(live.reviews ?? 0);
           if (reviewsVal > 0 && ratingVal > 0) {
-            ratingRow.innerHTML = `<div class="pdp-rating-badge"><span>★</span><strong>${ratingVal}</strong></div><span class="pdp-review-count">(${live.reviews} verified ${reviewsVal === 1 ? 'rating' : 'ratings'})</span>${flavourChip}`;
+            ratingRow.innerHTML = `<div class="pdp-rating-badge"><span>★</span><strong>${ratingVal}</strong></div><span class="pdp-review-count">(${escapeHtml(live.reviews)} verified ${reviewsVal === 1 ? 'rating' : 'ratings'})</span>${flavourChip}`;
           } else {
-            ratingRow.innerHTML = `<span class="pdp-review-count">✨ New Harvest · Be the first to review after delivery</span>${flavourChip}`;
+            ratingRow.innerHTML = flavourChip;
           }
         }
       });

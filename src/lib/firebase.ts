@@ -1,4 +1,4 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from '@firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -11,7 +11,7 @@ import {
   onAuthStateChanged,
   type ConfirmationResult,
   type User as FirebaseUser
-} from 'firebase/auth';
+} from '@firebase/auth';
 
 const firebaseConfig = {
   apiKey: import.meta.env.PUBLIC_FIREBASE_API_KEY || 'AIzaSyBIkujkbvIxoc6Yi6UH4-QClkynin3LV-w',

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=Outfit:wght@500;600;700;800;900&display=swap');
 
 :root {
   /* ManNeeds Brand Palette - Premium Indian Food, Kitchen Essentials & Botanicals */
@@ -71,6 +71,7 @@
   --radius-full: 9999px;
 
   /* Typography */
+  --font-editorial: 'Instrument Serif', Georgia, serif;
   --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
@@ -85,40 +86,40 @@
    ============================================================================== */
 html.dark,
 [data-theme="dark"] {
-  /* Brand Tokens: Warm honey terracotta & restorative sage */
+  /* Brand Tokens: Warm espresso, honey terracotta & restorative sage */
   --mn-primary: #2C573A;
   --mn-primary-hover: #386C49;
-  --mn-cta: #DE6E35;
-  --mn-cta-hover: #E87A42;
+  --mn-cta: #E07F3E;
+  --mn-cta-hover: #EA8D4E;
   --mn-accent-gold: #E5AC44;
-  --mn-accent-light: #161A20;
-  --mn-canvas: #0E1115;
+  --mn-accent-light: #211A16;
+  --mn-canvas: #14100E;
 
-  /* Neutrals & Surfaces: Velvety soft obsidian, no harsh greens */
-  --bg-base: #0E1115;
-  --bg-surface: #15191F;
-  --bg-subtle: #1C222A;
-  --bg-card: #181D24;
+  /* Neutrals & Surfaces: Warm roasted espresso, zero cold blue-black */
+  --bg-base: #14100E;
+  --bg-surface: #211A16;
+  --bg-subtle: #2B221C;
+  --bg-card: #241C17;
 
   --bg-tint-green: rgba(104, 201, 142, 0.12);
-  --bg-tint-orange: rgba(222, 110, 53, 0.14);
+  --bg-tint-orange: rgba(224, 127, 62, 0.15);
   --bg-tint-gold: rgba(229, 172, 68, 0.14);
   --bg-tint-berry: rgba(190, 85, 115, 0.14);
 
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-medium: rgba(255, 255, 255, 0.13);
-  --border-accent: rgba(222, 110, 53, 0.35);
+  --border-subtle: rgba(255, 232, 214, 0.09);
+  --border-medium: rgba(255, 232, 214, 0.15);
+  --border-accent: rgba(224, 127, 62, 0.38);
   --border-green: rgba(104, 201, 142, 0.25);
 
-  --text-primary: #EEF2F6;
-  --text-secondary: #98A5B3;
-  --text-muted: #677483;
-  --text-accent: #DE6E35;
+  --text-primary: #F5EFE8;
+  --text-secondary: #B8AA9E;
+  --text-muted: #84766A;
+  --text-accent: #E07F3E;
   --text-green: #68C98E;
 
   /* Badges: Soft translucent pills, zero neon glare */
-  --mn-badge-discount-bg: rgba(222, 110, 53, 0.16);
-  --mn-badge-discount-text: #FFAA7D;
+  --mn-badge-discount-bg: rgba(224, 127, 62, 0.18);
+  --mn-badge-discount-text: #FFBA8E;
   --mn-badge-bestseller-bg: rgba(229, 172, 68, 0.15);
   --mn-badge-bestseller-text: #FFD175;
 
@@ -1405,130 +1406,6 @@ body {
   overflow-x: clip;
 }
 
-/* =========================================================
-   SIMPLIFIED WARM-ORANGE CYBER PRELOADER (GPU Composited)
-   ========================================================= */
-.cyber-preloader {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.85rem;
-  background: radial-gradient(circle at 50% 45%, #1c130d 0%, #0b0806 80%);
-  color: #f8fafc;
-  padding: 1.5rem;
-  transition: opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
-}
-
-.cyber-preloader.is-hidden {
-  opacity: 0;
-  transform: scale(1.025);
-  pointer-events: none;
-}
-
-.cyber-hud-corner {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  border-color: rgba(217, 107, 39, 0.42);
-  border-style: solid;
-  pointer-events: none;
-}
-.cyber-hud-corner.tl { top: 20px; left: 20px; border-width: 1.5px 0 0 1.5px; }
-.cyber-hud-corner.tr { top: 20px; right: 20px; border-width: 1.5px 1.5px 0 0; }
-.cyber-hud-corner.bl { bottom: 20px; left: 20px; border-width: 0 0 1.5px 1.5px; }
-.cyber-hud-corner.br { bottom: 20px; right: 20px; border-width: 0 1.5px 1.5px 0; }
-
-.cyber-core-wrap {
-  position: relative;
-  width: 74px;
-  height: 74px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.cyber-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2px solid rgba(217, 107, 39, 0.14);
-}
-
-.cyber-ring-outer {
-  border-top-color: #d96b27;
-  border-right-color: #f59e0b;
-  box-shadow: 0 0 18px rgba(217, 107, 39, 0.25);
-  animation: cyber-spin 1.1s linear infinite;
-}
-
-@keyframes cyber-spin {
-  to { transform: rotate(360deg); }
-}
-
-.cyber-core-emblem {
-  font-family: var(--font-heading);
-  font-weight: 900;
-  font-size: 1.05rem;
-  letter-spacing: 0.08em;
-  color: #ffffff;
-  text-shadow: 0 0 10px rgba(217, 107, 39, 0.65);
-}
-
-.cyber-brand-title {
-  position: relative;
-  z-index: 1;
-  font-family: var(--font-heading);
-  font-weight: 900;
-  font-size: clamp(1.1rem, 3.5vw, 1.35rem);
-  letter-spacing: 0.16em;
-  color: #ffffff;
-  text-align: center;
-}
-
-.cyber-brand-title span {
-  color: #d96b27;
-}
-
-.cyber-telemetry {
-  position: relative;
-  z-index: 1;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  color: #fbbf24;
-  text-align: center;
-}
-
-.cyber-progress-track {
-  position: relative;
-  z-index: 1;
-  width: min(220px, 70vw);
-  height: 3px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.cyber-progress-fill {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, #d96b27 0%, #f59e0b 100%);
-  transform-origin: left center;
-  transform: scaleX(0.18);
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cyber-ring-outer {
-    animation: none;
-  }
-}
-
 button,
 a,
 .product-card,
@@ -1538,92 +1415,7 @@ a,
   touch-action: manipulation;
 }
 
-/* 1. Hairline Top Reading / Harvest Scroll Progress */
-.fable-scroll-progress {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2.5px;
-  z-index: 9999;
-  pointer-events: none;
-  background: linear-gradient(90deg, var(--mn-cta) 0%, var(--mn-accent-gold) 50%, var(--mn-lime) 100%);
-  transform-origin: left center;
-  transform: scaleX(var(--scroll-progress, 0));
-  will-change: transform;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: scroll()) {
-    @keyframes fable-progress-grow {
-      from { transform: scaleX(0); }
-      to { transform: scaleX(1); }
-    }
-    .fable-scroll-progress {
-      animation: fable-progress-grow auto linear;
-      animation-timeline: scroll(root block);
-    }
-  }
-
-  /* 2. Hero Editorial Staggered Cascade + Ambient Organic Glow */
-  @keyframes fable-rise-in {
-    from {
-      opacity: 0;
-      transform: translate3d(0, 16px, 0) scale(0.985);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-  }
-
-  @keyframes fable-ambient-drift {
-    0%, 100% {
-      transform: translate3d(0, 0, 0) scale(1);
-      opacity: 0.55;
-    }
-    50% {
-      transform: translate3d(18px, -12px, 0) scale(1.06);
-      opacity: 0.85;
-    }
-  }
-
-  .hero-section {
-    position: relative;
-    overflow: clip;
-  }
-
-  .hero-section::before {
-    content: "";
-    position: absolute;
-    inset: -20% -10% auto -10%;
-    height: 120%;
-    pointer-events: none;
-    background:
-      radial-gradient(45% 45% at 22% 28%, rgba(217, 107, 39, 0.11) 0%, transparent 70%),
-      radial-gradient(40% 45% at 78% 60%, rgba(46, 125, 50, 0.09) 0%, transparent 70%);
-    animation: fable-ambient-drift 14s ease-in-out infinite;
-    z-index: 0;
-  }
-
-  .hero-section > * {
-    position: relative;
-    z-index: 1;
-  }
-
-  .hero-badge {
-    animation: fable-rise-in 0.52s var(--ease-fable) 0.02s backwards;
-  }
-  .hero-title {
-    animation: fable-rise-in 0.6s var(--ease-fable) 0.08s backwards;
-  }
-  .hero-tagline-sub {
-    animation: fable-rise-in 0.58s var(--ease-fable) 0.14s backwards;
-  }
-  .hero-actions {
-    animation: fable-rise-in 0.56s var(--ease-fable) 0.2s backwards;
-  }
-
   /* 3. Primary CTA Silky Shimmer Sweep */
   .btn-primary {
     position: relative;
@@ -1680,15 +1472,6 @@ a,
     }
   }
 
-  /* 4. Universal Bouncy Scroll Grow & Exit-Shrink GPU Smoothing */
-  [data-fable-scroll] {
-    will-change: scale, opacity;
-    transform-origin: center center;
-    transition:
-      scale 0.52s cubic-bezier(0.34, 1.4, 0.64, 1),
-      opacity 0.42s ease-out;
-  }
-
   /* 5. Crisp Modal & Quick-View Spring Curve */
   .pd-modal-card {
     transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -1707,10 +1490,6 @@ a,
 }
 
 @media (max-width: 768px) {
-  .hero-section::before {
-    animation-duration: 20s;
-    opacity: 0.45;
-  }
   .btn,
   .filter-tab,
   .pdp-variant-card,
@@ -1725,21 +1504,115 @@ a,
     scale: 0.95;
     transition: scale 80ms ease-out;
   }
-  [data-fable-scroll] {
-    transition:
-      scale 0.34s cubic-bezier(0.34, 1.5, 0.64, 1),
-      opacity 0.26s ease-out;
+}
+
+/* Shared storefront colours and controls */
+:root {
+  --mn-primary: #88401e;
+  --mn-primary-hover: #6e3014;
+  --mn-cta: #a43b14;
+  --mn-cta-hover: #842e10;
+  --mn-accent-gold: #e6a35a;
+  --mn-canvas: #fff7ed;
+  --bg-base: #fff7ed;
+  --bg-surface: #fffdf8;
+  --bg-subtle: #fae8d6;
+  --bg-card: #fffdf8;
+  --bg-tint-orange: #fbe7d3;
+  --bg-tint-gold: #fff0d7;
+  --border-subtle: #eed8c2;
+  --border-medium: #dfbfa3;
+  --text-primary: #3b261c;
+  --text-secondary: #685044;
+  --text-muted: #785b4d;
+  --text-accent: #a43b14;
+  --gradient-primary: linear-gradient(135deg, #b1471d, #a03a14);
+  --gradient-primary-hover: linear-gradient(135deg, #993912, #842e10);
+  --shadow-cta: 0 6px 18px rgba(145, 60, 24, .17);
+  --store-action: var(--mn-cta);
+  --store-action-hover: var(--mn-cta-hover);
+  --store-action-text: #fffaf2;
+  --store-banner: #8e3518;
+  --store-footer: #5b2817;
+  --store-hero: #fae0c7;
+  --store-image: #f7e5d2;
+  --max-width: 1240px;
+}
+
+html.dark {
+  --bg-base: #221912;
+  --mn-canvas: #221912;
+  --bg-surface: #2e221a;
+  --bg-card: #2e221a;
+  --bg-subtle: #392a20;
+  --bg-tint-orange: #463023;
+  --bg-tint-gold: #45321f;
+  --border-subtle: #513a2a;
+  --border-medium: #71513b;
+  --text-primary: #f8eadd;
+  --text-secondary: #e0c4ae;
+  --text-muted: #c8ae98;
+  --text-accent: #ffad80;
+  --store-action: #f4a16d;
+  --store-action-hover: #ffbb90;
+  --store-action-text: #391a0e;
+  --store-banner: #6f301a;
+  --store-footer: #3b2117;
+  --store-hero: #3e2b20;
+  --store-image: #493426;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes scroll-scale-text {
+    from { scale: .82; }
+    to { scale: 1; }
+  }
+
+  [data-scroll-scale],
+  [data-scroll-hero] { transform-origin: left center; }
+
+  .scroll-scale-entered { animation: scroll-scale-text 460ms cubic-bezier(.19, 1, .34, 1) both; }
+
+  @supports (animation-timeline: view()) and (animation-range: entry 0% cover 30%) {
+    [data-scroll-scale] {
+      animation: scroll-scale-text auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% cover 30%;
+    }
+
+    @keyframes scroll-scale-hero {
+      from { scale: 1; }
+      to { scale: 1.075; }
+    }
+
+    [data-scroll-hero] {
+      animation: scroll-scale-hero auto linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 360px;
+    }
   }
 }
 
+.skip-link {
+  position: fixed;
+  top: .5rem;
+  left: .5rem;
+  z-index: 200;
+  transform: translateY(-160%);
+  padding: .7rem 1rem;
+  border-radius: .5rem;
+  color: #fff;
+  background: var(--store-banner);
+}
+.skip-link:focus { transform: none; }
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--text-accent);
+  outline-offset: 3px;
+}
+
+#hero, #bestsellers, #categories, #bundles, #our-story, #why-manneeds, #reviews, #reels, #faq { scroll-margin-top: 5.25rem; }
+
 @media (prefers-reduced-motion: reduce) {
-  .fable-scroll-progress,
-  .hero-section::before {
-    display: none;
-  }
-  [data-fable-scroll] {
-    scale: 1 !important;
-    opacity: 1 !important;
-    transition: none !important;
-  }
+  html { scroll-behavior: auto; }
 }

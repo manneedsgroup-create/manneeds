@@ -3,7 +3,7 @@
 ---
 
 <!-- Cart Drawer Overlay & Panel -->
-<div class="cart-drawer-overlay" id="cart-drawer-overlay" aria-hidden="true">
+<div class="cart-drawer-overlay" id="cart-drawer-overlay" aria-hidden="true" inert>
   <div class="cart-drawer-panel" id="cart-drawer-panel" role="dialog" aria-modal="true" aria-label="Your Shopping Cart">
     
     <!-- ======================================================== -->
@@ -13,9 +13,8 @@
       <!-- Drawer Header -->
       <div class="cart-header">
         <div class="cart-title-wrap">
-          <span class="cart-header-icon">🛍️</span>
-          <h3 class="cart-header-title">Your Shopping Box</h3>
-          <span class="cart-header-count" id="cart-items-count">(0)</span>
+          <h3 class="cart-header-title">Your bag</h3>
+          <span class="cart-header-count" id="cart-items-count" aria-live="polite">(0)</span>
         </div>
         <button type="button" class="cart-close-btn" id="cart-close-btn" aria-label="Close Cart">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -28,7 +27,7 @@
       <!-- Free Shipping Progress Tracker -->
       <div class="free-shipping-card" id="free-shipping-card">
         <div class="shipping-text" id="shipping-text">
-          <span>🚚 Add <strong>₹499</strong> more for <strong>FREE Express Shipping</strong></span>
+          <span>Free shipping on orders of <strong>₹499+</strong></span>
         </div>
         <div class="shipping-progress-track">
           <div class="shipping-progress-bar" id="shipping-progress-bar" style="width: 0%;"></div>
@@ -42,28 +41,20 @@
 
       <!-- Empty State -->
       <div class="cart-empty-state" id="cart-empty-state" style="display: none;">
-        <div class="empty-icon-wrap">🍿</div>
-        <h4>Your Box is Empty!</h4>
-        <p>Clean roasted snacks, wild honey & botanical powders are waiting for you.</p>
+        <h4>Your bag is empty</h4>
+        <p>Explore our raw honey, roasted snacks and botanical powders.</p>
         <button type="button" class="btn btn-primary start-shopping-btn" id="start-shopping-btn">
-          Explore 23 Products →
+          Shop the pantry →
         </button>
       </div>
 
       <!-- Drawer Footer (Subtotal, Coupon, Checkout) -->
       <div class="cart-footer" id="cart-footer">
-        <!-- Coupon Strip -->
-        <div class="cart-coupon-strip">
-          <span class="coupon-badge" id="cart-coupon-badge">MANNEEDS15</span>
-          <span class="coupon-text" id="cart-coupon-text">15% OFF · New User Welcome</span>
-        </div>
-
-        <!-- Harvest Club Membership Add-On (Only visible to non-members) -->
-        <div class="cart-club-card" id="cart-club-upsell">
-          <div class="cart-club-top">
-            <span class="cart-club-title">👑 Add Harvest Club</span>
-            <span class="cart-club-benefit">15% OFF + Free Shipping</span>
-          </div>
+        <details class="cart-club-card" id="cart-club-upsell">
+          <summary class="cart-club-top">
+            <span class="cart-club-title">Harvest Club membership</span>
+            <span class="cart-club-benefit">15% off + free shipping</span>
+          </summary>
           <div class="cart-club-plans" id="cart-club-plans">
             <button type="button" class="cart-club-pill" data-tier="quarterly_39" data-amount="39" data-days="90" data-label="3 Mo">₹39 · 3 Mo</button>
             <button type="button" class="cart-club-pill" data-tier="halfyearly_59" data-amount="59" data-days="180" data-label="6 Mo">₹59 · 6 Mo</button>
@@ -72,7 +63,7 @@
           <button type="button" class="cart-club-toggle-btn" id="cart-club-toggle-btn">
             + Add Membership (₹99 / 1 Yr)
           </button>
-        </div>
+        </details>
 
         <!-- Price Breakdown -->
         <div class="cart-totals">
@@ -99,19 +90,15 @@
         </div>
 
         <!-- Action Buttons -->
-        <button type="button" class="btn btn-primary checkout-btn" id="checkout-btn">
+        <button type="button" class="btn checkout-btn" id="checkout-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
           </svg>
-          <span>Proceed to Secure Checkout</span>
+          <span>Continue to checkout</span>
         </button>
 
-        <div class="cart-trust-footer">
-          <span>🔒 100% Encrypted & Safe Checkout</span>
-          <span>•</span>
-          <span>⚡ 48-Hour Delivery</span>
-        </div>
+        <p class="cart-trust-footer">UPI, card or cash on delivery</p>
       </div>
     </div>
 
@@ -276,6 +263,7 @@
 
           <!-- Place Order Button -->
           <div class="checkout-submit-wrap">
+            <button type="button" class="btn btn-secondary" id="checkout-check-payment" hidden>Check payment</button>
             <button type="submit" class="btn btn-primary place-order-btn" id="place-order-btn">
               <span class="btn-text">Confirm Order • <span id="btn-pay-amount">₹0</span></span>
               <span class="btn-spinner" id="checkout-spinner" style="display: none;">
@@ -301,7 +289,7 @@
 
         <div class="success-order-badge">
           <span>Order ID: </span>
-          <strong id="success-order-id">MN-894201</strong>
+          <strong id="success-order-id"></strong>
         </div>
 
         <div class="success-card">
@@ -328,21 +316,10 @@
         </div>
 
         <!-- Inventory Sync Alert -->
-        <div class="inventory-sync-alert">
-          <div class="isa-icon">✅</div>
-          <div class="isa-text">
-            <strong>Supabase 3-Table Inventory Realtime Sync:</strong>
-            <p>Your purchased items were logged into <code>public.sold_items</code>. Trigger automatically recalculated available stock in <code>products.stock_quantity</code>.</p>
-          </div>
-        </div>
-
         <div class="success-actions">
           <button type="button" class="btn btn-primary" id="success-continue-shopping-btn" style="width: 100%;">
             Continue Shopping Clean Foods →
           </button>
-          <a href="/inventory" class="btn-link-inventory" id="success-view-inventory-link">
-            Inspect in Live Inventory Dashboard 📊
-          </a>
         </div>
       </div>
     </div>
@@ -933,7 +910,7 @@
     font-size: 0.8rem;
     margin-bottom: 1rem;
   }
-  :global(html.dark) .checkout-signed-in-pill {
+  html.dark .checkout-signed-in-pill {
     color: #4ADE80;
   }
 
@@ -1376,7 +1353,7 @@
     bottom: 24px;
     right: 24px;
     z-index: 10000;
-    background: #153417;
+    background: var(--store-footer);
     color: #FFFFFF;
     border: 1px solid rgba(229, 169, 60, 0.3);
     border-radius: var(--radius-md);
@@ -1633,10 +1610,38 @@
   [data-theme="dark"] .sc-val {
     color: #EEF2F6;
   }
+  .cart-drawer-panel, .cart-header, .cart-footer { background: var(--bg-surface); }
+  .cart-header-title { font: 400 2rem/1 var(--font-editorial); }
+  .cart-header-count { color: var(--text-secondary); font-size: .78rem; }
+  .cart-drawer-overlay { background: rgba(45, 23, 13, .48); backdrop-filter: blur(2px); }
+  .cart-item-row { background: var(--bg-base); }
+  .cart-item-thumb { background: var(--store-image); overflow: hidden; color: var(--text-primary); font: 400 2rem var(--font-editorial); }
+  .cart-item-thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .cart-club-card { background: var(--bg-base); border: 1px solid var(--border-subtle); padding-block: .45rem; }
+  .cart-club-card summary { cursor: pointer; min-height: 30px; margin-bottom: 0; }
+  .cart-club-card summary::before { content: '+'; color: var(--text-accent); font-weight: 700; }
+  .cart-club-card[open] summary::before { content: '−'; }
+  .cart-club-card[open] summary { margin-bottom: .45rem; }
+  .cart-club-benefit { margin-left: auto; color: var(--text-secondary); text-align: right; }
+  .checkout-btn, .place-order-btn { background: var(--store-action); box-shadow: none; color: var(--store-action-text); border-radius: .55rem; }
+  .checkout-btn:hover, .place-order-btn:hover { background: var(--store-action-hover); color: var(--store-action-text); }
+  .cart-footer { padding-bottom: max(.8rem, env(safe-area-inset-bottom)); }
+  .cart-trust-footer { margin-top: .48rem; }
+  .cart-empty-state h4 { font: 400 2.6rem/1 var(--font-editorial); }
+  .cart-items-wrap { min-height: 0; }
+  @media (max-height: 630px) {
+    #cart-view-items { overflow-y: auto; }
+    #cart-view-items .cart-items-wrap { flex: 0 0 auto; max-height: none; overflow: visible; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cart-drawer-overlay, .cart-drawer-panel { transition: none; }
+  }
 </style>
 
 <script>
-  import { createOrder, cleanProductName, isReturningCustomer, hasActiveMembership, updateCustomerProfile, type Order } from '../lib/db';
+  import { cleanProductName, isReturningCustomer, hasActiveMembership } from '../lib/db';
+  import { CheckoutTotalChanged, clearPendingCheckout, getPendingCheckout, orderReference, placeCheckout, verifyCheckout, type CheckoutResult } from '../lib/checkout';
+  import { escapeHtml, safeMediaUrl } from '../lib/html';
 
   // Global Cart Manager with LocalStorage persistence
   interface CartItem {
@@ -1646,6 +1651,7 @@
     price: string;
     originalPrice?: string;
     category?: string;
+    image?: string;
     quantity: number;
   }
 
@@ -1728,25 +1734,11 @@
   }
 
   function parsePrice(str: string): number {
-    const num = parseInt(str.replace(/\D/g, ''), 10);
+    const num = Number(str.replace(/[^\d.]/g, ''));
     return isNaN(num) ? 0 : num;
   }
 
-  function getIcon(cat: string = ''): string {
-    if (cat.includes('Honey')) return '🍯';
-    if (cat.includes('Snack')) return '🍿';
-    if (cat.includes('Chip')) return '🥭';
-    if (cat.includes('Cand')) return '🍬';
-    return '🌿';
-  }
-
-  let isRegularCustomer = (() => {
-    try {
-      return localStorage.getItem('manneeds_has_ordered') === '1';
-    } catch {
-      return false;
-    }
-  })();
+  let isRegularCustomer = false;
 
   let isClubMember = false;
   let includeMembershipInCart = false;
@@ -1824,9 +1816,9 @@
     updateClubToggleBtnLabel();
   }
 
-  async function refreshCustomerDiscountTier(phone?: string, email?: string) {
+  async function refreshCustomerDiscountTier() {
     const [returning, member] = await Promise.all([
-      isReturningCustomer(phone, email),
+      isReturningCustomer(),
       hasActiveMembership()
     ]);
     if (member) includeMembershipInCart = false;
@@ -1862,7 +1854,7 @@
       emptyState.style.display = 'flex';
       cartFooter.style.display = 'none';
       if (shippingText && progressBar) {
-        shippingText.innerHTML = `<span>🚚 Add <strong>₹499</strong> more for <strong>FREE Express Shipping</strong></span>`;
+        shippingText.innerHTML = `<span>Free shipping on orders of <strong>₹499+</strong></span>`;
         progressBar.style.width = '0%';
       }
       return;
@@ -1875,19 +1867,19 @@
     const { subtotal, discount, shipping, finalTotal } = calculateCartTotals();
 
     itemsWrap.innerHTML = cart.map((item, index) => {
-      const icon = getIcon(item.category);
+      const image = safeMediaUrl(item.image);
       return `
         <div class="cart-item-row" data-index="${index}">
-          <div class="cart-item-thumb">${icon}</div>
+          <div class="cart-item-thumb">${image ? `<img src="${escapeHtml(image)}" alt="" />` : `<span aria-hidden="true">${escapeHtml(item.name.charAt(0))}</span>`}</div>
           <div class="cart-item-info">
-            <h4 class="cart-item-title">${item.name}</h4>
-            <span class="cart-item-variant">${item.weight}</span>
-            <div class="cart-item-price">${item.price}</div>
+            <h4 class="cart-item-title">${escapeHtml(item.name)}</h4>
+            <span class="cart-item-variant">${escapeHtml(item.weight)}</span>
+            <div class="cart-item-price">${escapeHtml(item.price)}</div>
           </div>
           <div class="cart-item-actions">
             <div class="qty-stepper">
               <button type="button" class="qty-btn dec-btn" data-index="${index}" aria-label="Decrease quantity">−</button>
-              <span class="qty-num">${item.quantity}</span>
+              <span class="qty-num">${Number(item.quantity)}</span>
               <button type="button" class="qty-btn inc-btn" data-index="${index}" aria-label="Increase quantity">+</button>
             </div>
             <button type="button" class="remove-item-btn" data-index="${index}">Remove</button>
@@ -1901,14 +1893,14 @@
     const diff = freeThreshold - subtotal;
     if (shippingText && progressBar) {
       if (hasEffectiveClubPerks()) {
-        shippingText.innerHTML = `<span>👑 <strong>Harvest Club:</strong> FREE Express Shipping unlocked!</span>`;
+        shippingText.innerHTML = `<span>Free shipping with <strong>Harvest Club</strong></span>`;
         progressBar.style.width = '100%';
       } else if (diff > 0) {
-        shippingText.innerHTML = `<span>🚚 Add <strong>₹${diff}</strong> more for <strong>FREE Express Shipping</strong></span>`;
+        shippingText.innerHTML = `<span>Add <strong>₹${diff}</strong> more for free shipping</span>`;
         const pct = Math.min(100, Math.round((subtotal / freeThreshold) * 100));
         progressBar.style.width = `${pct}%`;
       } else {
-        shippingText.innerHTML = `<span>🎉 <strong>Congratulations!</strong> You unlocked FREE Express Shipping!</span>`;
+        shippingText.innerHTML = `<span><strong>Free shipping</strong> on this order</span>`;
         progressBar.style.width = '100%';
       }
     }
@@ -1922,7 +1914,7 @@
     itemsWrap.querySelectorAll('.inc-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         const idx = parseInt((e.currentTarget as HTMLElement).getAttribute('data-index') || '0', 10);
-        if (cart[idx]) {
+        if (cart[idx] && cart[idx].quantity < 99) {
           cart[idx].quantity += 1;
           saveCart();
         }
@@ -1958,6 +1950,13 @@
     viewSuccess.style.display = view === 'success' ? 'flex' : 'none';
 
     if (view === 'checkout') {
+      if (includeMembershipInCart) {
+        const online = checkoutForm?.querySelector<HTMLInputElement>('input[value="online_upi"]');
+        if (online) {
+          online.checked = true;
+          online.dispatchEvent(new Event('change'));
+        }
+      }
       const { finalTotal } = calculateCartTotals();
       const count = cart.reduce((s, i) => s + i.quantity, 0);
       if (checkoutItemsSummary) checkoutItemsSummary.textContent = `${count} item(s)`;
@@ -1967,22 +1966,31 @@
     }
   }
 
+  let cartTrigger: HTMLElement | null = null;
   function openCart() {
     if (overlay) {
+      if (!overlay.classList.contains('active')) {
+        cartTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
+      overlay.inert = false;
       overlay.classList.add('active');
       overlay.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
       switchView('items');
       renderCart();
+      closeBtn?.focus({ preventScroll: true });
     }
   }
 
   function closeCart() {
-    if (overlay) {
+    if (overlay?.classList.contains('active')) {
+      const trigger = cartTrigger?.getClientRects().length ? cartTrigger : document.getElementById('cart-btn');
+      trigger?.focus({ preventScroll: true });
+      overlay.inert = true;
       overlay.classList.remove('active');
       overlay.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = '';
-      setTimeout(() => switchView('items'), 350);
+      cartTrigger = null;
     }
   }
 
@@ -2003,17 +2011,18 @@
     close: closeCart,
     showToast: showToast,
     getCart: () => cart,
-    add: (item: { id: number | string; name: string; weight: string; price: string; originalPrice?: string; category?: string }) => {
+    add: (item: { id: number | string; name: string; weight: string; price: string; originalPrice?: string; category?: string; image?: string }) => {
       const cleanName = cleanProductName(item.name);
       const cleanedItem = { ...item, name: cleanName };
-      const existing = cart.find((i) => i.id === item.id && i.weight === item.weight);
+      const existing = cart.find((i) => String(i.id) === String(item.id) && i.weight === item.weight);
       if (existing) {
+        if (existing.quantity >= 99) return showToast('Maximum quantity for this pack is 99.');
         existing.quantity += 1;
+        existing.image = cleanedItem.image || existing.image;
       } else {
         cart.push({ ...cleanedItem, quantity: 1 });
       }
       saveCart();
-      showToast(`Added ${cleanName} (${item.weight})!`);
       openCart();
     }
   };
@@ -2021,15 +2030,31 @@
   // Listeners
   if (closeBtn) closeBtn.addEventListener('click', closeCart);
   if (checkoutCloseBtn) checkoutCloseBtn.addEventListener('click', closeCart);
-  if (checkoutBackBtn) checkoutBackBtn.addEventListener('click', () => switchView('items'));
+  checkoutBackBtn?.addEventListener('click', () => {
+    switchView('items');
+    checkoutBtn?.focus({ preventScroll: true });
+  });
 
   if (overlay) {
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) closeCart();
     });
   }
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeCart();
+  document.addEventListener('keydown', (event) => {
+    if (!overlay?.classList.contains('active') || !overlay.contains(document.activeElement)) return;
+    if (event.key === 'Escape') closeCart();
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(overlay.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), textarea, select, summary'))
+      .filter((control) => control.getClientRects().length > 0);
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (event.shiftKey && document.activeElement === first && last) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last && first) {
+      event.preventDefault();
+      first.focus();
+    }
   });
 
   // Open cart from any .cart-btn or #cart-btn
@@ -2050,7 +2075,9 @@
   if (startShopBtn) {
     startShopBtn.addEventListener('click', () => {
       closeCart();
-      document.getElementById('bestsellers')?.scrollIntoView({ behavior: 'smooth' });
+      const catalog = document.getElementById('bestsellers');
+      if (catalog) catalog.scrollIntoView();
+      else window.location.href = '/#bestsellers';
     });
   }
 
@@ -2062,6 +2089,7 @@
         return;
       }
       switchView('checkout');
+      checkoutBackBtn?.focus({ preventScroll: true });
     });
   }
 
@@ -2076,7 +2104,7 @@
     });
   });
 
-  // Checkout Form Submission (Calls createOrder -> logs into sold_items and auto-deducts inventory!)
+  // Checkout submits the selected products and delivery details for server pricing.
   if (checkoutForm) {
     checkoutForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2090,7 +2118,7 @@
       const pincode = (formData.get('pincode') as string || '').trim();
       const city = (formData.get('city') as string || '').trim();
       const state = (formData.get('state') as string || '').trim();
-      const paymentMethod = (formData.get('payment_method') as any) || 'cod';
+      const paymentMethod = formData.get('payment_method') === 'online_upi' ? 'online_upi' : 'cod';
 
       // Validation
       if (!name || !phone || !address || !pincode || !city || !state) {
@@ -2124,144 +2152,35 @@
       if (btnText) btnText.style.display = 'none';
       if (checkoutSpinner) checkoutSpinner.style.display = 'flex';
 
-      const { subtotal, discount, shipping, membershipFee, finalTotal } = calculateCartTotals();
-
-      const orderItems = cart.map((i) => ({
-        id: i.id,
-        name: i.name,
-        weight: i.weight,
-        price: i.price,
-        originalPrice: i.originalPrice,
-        quantity: i.quantity
-      }));
-      if (membershipFee > 0) {
-        orderItems.push({
-          id: `club_${cartClubPlan.tier}`,
-          name: `ManNeeds Harvest Club (${cartClubPlan.label})`,
-          weight: `${cartClubPlan.days} Days`,
-          price: `₹${cartClubPlan.amount}`,
-          originalPrice: undefined,
-          quantity: 1
-        });
-      }
-
-      const orderPayload: Order = {
-        customer_name: name,
-        customer_phone: phone,
-        customer_email: email || undefined,
-        shipping_address: address,
-        city: city,
-        state: state,
-        pincode: pincode,
-        payment_method: paymentMethod,
-        payment_status: paymentMethod === 'cod' ? 'cod_pending' : 'paid',
-        subtotal: subtotal + membershipFee,
-        discount_amount: discount,
-        discount_code: getDiscountTier().code,
-        shipping_fee: shipping,
-        total_amount: finalTotal,
-        items: orderItems,
-        status: 'confirmed'
-      };
-
       try {
-        let cfOrderNote = '';
-        if (paymentMethod === 'online_upi') {
-          const cfOrderId = `MN_${Date.now()}`;
-          const cfSessionRes = await fetch('/api/cashfree-order', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              order_id: cfOrderId,
-              amount: finalTotal,
-              customer_name: name,
-              customer_phone: phone,
-              customer_email: email || `${phone}@manneeds.in`
-            })
-          });
-          const cfData = await cfSessionRes.json();
-
-          if (!cfData?.configured) {
-            throw new Error('Cashfree keys are not configured yet. Please select Cash on Delivery (COD) or add CASHFREE_APP_ID & CASHFREE_SECRET_KEY in Vercel.');
-          }
-          if (!cfData?.payment_session_id) {
-            throw new Error(cfData?.error || 'Could not initialize Cashfree checkout.');
-          }
-
-          const CashfreeFn = (window as any).Cashfree;
-          if (typeof CashfreeFn !== 'function') {
-            throw new Error('Cashfree SDK is still loading. Please try again in a second.');
-          }
-
-          const cashfree = CashfreeFn({ mode: cfData.env === 'sandbox' ? 'sandbox' : 'production' });
-          const cfResult = await cashfree.checkout({
-            paymentSessionId: cfData.payment_session_id,
-            redirectTarget: '_modal'
-          });
-
-          if (cfResult?.error) {
-            throw new Error(cfResult.error.message || 'Payment cancelled or failed.');
-          }
-
-          // Verify payment status with Cashfree server-side
-          const verifyRes = await fetch(`/api/cashfree-verify?order_id=${encodeURIComponent(cfData.order_id)}`);
-          const verifyData = await verifyRes.json();
-          if (!verifyData?.paid) {
-            throw new Error(`Payment not completed (Status: ${verifyData?.order_status || 'PENDING'}).`);
-          }
-          cfOrderNote = `Cashfree Paid (${cfData.order_id})`;
-          orderPayload.payment_status = 'paid';
-          orderPayload.notes = cfOrderNote;
+        const result = await placeCheckout({
+          customer_name: name,
+          customer_phone: phone,
+          customer_email: email || undefined,
+          shipping_address: address,
+          city,
+          state,
+          pincode,
+          payment_method: paymentMethod,
+          expected_total: calculateCartTotals().finalTotal,
+          membership_plan: includeMembershipInCart ? cartClubPlan.tier : undefined,
+          items: cart.map((item) => ({ product_id: item.id, weight: item.weight, quantity: item.quantity }))
+        });
+        if (result.status === 'payment_review') {
+          throw new Error(`Payment received. Contact support with ${orderReference(result.order_id)} for help with this order.`);
         }
-
-        const res = await createOrder(orderPayload);
-        if (!res.success) {
-          throw new Error(res.message);
+        if (result.status === 'expired') throw new Error('This payment session expired. Submit a new checkout.');
+        if (result.status !== 'confirmed') {
+          throw new Error('Payment is still pending. Use Check payment before trying again.');
         }
-
-        // Populate Success View
-        if (successOrderId) successOrderId.textContent = res.orderId || 'MN-849201';
         if (successCustomerName) successCustomerName.textContent = `${name} (+91 ${phone})`;
         if (successDeliveryAddr) successDeliveryAddr.textContent = `${address}, ${city}, ${state} - ${pincode}`;
-        if (successPaymentMode) {
-          successPaymentMode.textContent = paymentMethod === 'cod' 
-            ? 'Cash on Delivery (Pay at doorstep)' 
-            : 'Paid via Cashfree (UPI / Card)';
-        }
-        if (successTotalAmount) successTotalAmount.textContent = `₹${finalTotal}`;
-
-        // Mark device as returning customer for subsequent orders (10% regular discount)
-        try {
-          localStorage.setItem('manneeds_has_ordered', '1');
-        } catch {}
-        isRegularCustomer = true;
-
-        // Activate Harvest Club Membership if purchased in this cart
-        if (membershipFee > 0) {
-          const expiresAt = new Date(Date.now() + cartClubPlan.days * 24 * 60 * 60 * 1000).toISOString();
-          try {
-            localStorage.setItem('manneeds_membership_v1', JSON.stringify({
-              tier: cartClubPlan.tier,
-              expires_at: expiresAt
-            }));
-          } catch {}
-          isClubMember = true;
-          includeMembershipInCart = false;
-          updateCustomerProfile({
-            membership_tier: cartClubPlan.tier,
-            membership_expires_at: expiresAt,
-            membership_payment_id: res.orderId || cfOrderNote || 'cart_order'
-          }).catch(() => {});
-        }
-
-        // Clear Cart
-        cart = [];
-        saveCart();
-        checkoutForm.reset();
-
-        // Switch to Success View
-        switchView('success');
+        showConfirmation(result, paymentMethod);
       } catch (err: any) {
+        if (err instanceof CheckoutTotalChanged) {
+          if (checkoutPayableTotal) checkoutPayableTotal.textContent = `₹${err.amount}`;
+          if (btnPayAmount) btnPayAmount.textContent = `₹${err.amount}`;
+        }
         if (checkoutError) {
           checkoutError.textContent = err?.message || 'Failed to place order. Please try again.';
           checkoutError.style.display = 'block';
@@ -2270,8 +2189,73 @@
         placeOrderBtn.disabled = false;
         if (btnText) btnText.style.display = '';
         if (checkoutSpinner) checkoutSpinner.style.display = 'none';
+        showPaymentCheck();
       }
     });
+  }
+
+  function showConfirmation(order: CheckoutResult, method: string) {
+    if (successOrderId) successOrderId.textContent = orderReference(order.order_id);
+    if (successPaymentMode) successPaymentMode.textContent = method === 'cod' ? 'Cash on delivery' : 'Paid via Cashfree';
+    if (successTotalAmount) successTotalAmount.textContent = `₹${order.total_amount}`;
+    for (const purchased of order.items) {
+      let remaining = purchased.quantity;
+      for (const item of cart) {
+        if (remaining === 0 || String(item.id) !== String(purchased.id) || item.weight !== purchased.weight) continue;
+        const used = Math.min(remaining, item.quantity);
+        item.quantity -= used;
+        remaining -= used;
+      }
+    }
+    cart = cart.filter((item) => item.quantity > 0);
+    includeMembershipInCart = false;
+    saveCart();
+    checkoutForm?.reset();
+    clearPendingCheckout();
+    if (paymentCheckButton) paymentCheckButton.hidden = true;
+    switchView('success');
+    refreshCustomerDiscountTier().catch(() => {});
+  }
+
+  const paymentCheckButton = document.getElementById('checkout-check-payment') as HTMLButtonElement | null;
+  function showPaymentCheck() {
+    if (paymentCheckButton) paymentCheckButton.hidden = !getPendingCheckout();
+  }
+  async function checkPendingPayment() {
+    const pending = getPendingCheckout();
+    if (!pending) return;
+    if (paymentCheckButton) paymentCheckButton.disabled = true;
+    try {
+      const result = await verifyCheckout(pending);
+      if (result.status === 'confirmed') {
+        showConfirmation(result, 'online_upi');
+        return;
+      }
+      if (result.status === 'payment_review') {
+        throw new Error(`Payment received. Contact support with ${orderReference(result.order_id)} for help.`);
+      }
+      if (result.status === 'expired') {
+        clearPendingCheckout();
+        showPaymentCheck();
+        throw new Error('This payment session expired. Submit a new checkout.');
+      }
+      throw new Error('Payment is still pending.');
+    } catch (error) {
+      if (checkoutError) {
+        checkoutError.textContent = (error as Error).message;
+        checkoutError.style.display = 'block';
+      }
+    } finally {
+      if (paymentCheckButton) paymentCheckButton.disabled = false;
+    }
+  }
+  paymentCheckButton?.addEventListener('click', checkPendingPayment);
+  showPaymentCheck();
+  const returnedOrder = new URLSearchParams(window.location.search).get('cf_order_id');
+  if (returnedOrder && returnedOrder === getPendingCheckout()?.gateway_order_id) {
+    openCart();
+    switchView('checkout');
+    checkPendingPayment();
   }
 
   // Success view actions
@@ -2320,6 +2304,7 @@
     if (!session?.user && !fbUser) {
       if (checkoutAuthBanner) checkoutAuthBanner.style.display = 'flex';
       if (checkoutSignedInPill) checkoutSignedInPill.style.display = 'none';
+      await refreshCustomerDiscountTier();
       return;
     }
     const profile = await getCustomerProfile();
@@ -2348,25 +2333,12 @@
     if (cityEl && !cityEl.value && profile?.city) cityEl.value = profile.city;
     if (stateEl && !stateEl.value && profile?.state) stateEl.value = profile.state;
 
-    await refreshCustomerDiscountTier(phoneRaw, email);
+    await refreshCustomerDiscountTier();
   }
 
   autofillCheckoutFromAccount();
   cartSupabase.auth.onAuthStateChange(() => autofillCheckoutFromAccount());
   onCartFbAuth(cartFbAuth, () => autofillCheckoutFromAccount());
-
-  // Also check returning customer tier when guest enters phone or email in checkout
-  const checkoutPhoneInput = document.getElementById('checkout-phone') as HTMLInputElement | null;
-  const checkoutEmailInput = document.getElementById('checkout-email') as HTMLInputElement | null;
-  checkoutPhoneInput?.addEventListener('input', () => {
-    const digits = checkoutPhoneInput.value.replace(/\D/g, '');
-    if (digits.length === 10) refreshCustomerDiscountTier(digits, checkoutEmailInput?.value);
-  });
-  checkoutEmailInput?.addEventListener('blur', () => {
-    if (checkoutEmailInput.value.includes('@')) {
-      refreshCustomerDiscountTier(checkoutPhoneInput?.value, checkoutEmailInput.value);
-    }
-  });
 
   // Re-run autofill when entering checkout view
   checkoutBtn?.addEventListener('click', () => {

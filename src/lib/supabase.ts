@@ -183,7 +183,7 @@ export interface Order {
   shipping_fee: number;
   total_amount: number;
   items: OrderItem[];
-  status?: 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status?: 'pending_payment' | 'payment_review' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   notes?: string;
   created_at?: string;
 }
@@ -213,6 +213,10 @@ export const isSupabaseConfigured = Boolean(
 );
 
 // Fallback dummy client for build time / when keys are pending setup
+export function createFirebaseDataClient(accessToken: () => Promise<string | null>) {
+  return createClient(supabaseUrl, supabaseAnonKey, { accessToken });
+}
+
 export const supabase = createClient(
   isSupabaseConfigured ? supabaseUrl : 'https://placeholder.supabase.co',
   isSupabaseConfigured ? supabaseAnonKey : 'placeholder-anon-key'

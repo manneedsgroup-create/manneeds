@@ -5,31 +5,18 @@ interface Props {
 
 const { cartCount = 0 } = Astro.props;
 
-const navLinks: { label: string; href: string; badge?: string }[] = [
-  { label: 'Reviews', href: '/#reels', badge: 'Watch' },
+const navLinks = [
   { label: 'Shop', href: '/#bestsellers' },
-  { label: 'Combos', href: '/#bundles', badge: 'Save' },
-  { label: 'Our Story', href: '/#our-story' },
+  { label: 'Bundles', href: '/#bundles' },
+  { label: 'Our story', href: '/#our-story' },
+  { label: 'Reviews', href: '/#reviews' },
+  { label: 'Videos', href: '/#reels' },
   { label: 'FAQ', href: '/#faq' }
 ];
 ---
 
-<!-- Top Announcement Ticker -->
-<div class="announcement-bar" id="announcement">
-  <div class="container announcement-content">
-    <div class="announcement-item">
-      <span class="ticker-highlight">⚡ FLASH SALE:</span>
-      <span>Use <strong class="coupon-code">MANNEEDS15</strong> (15% OFF New) • <strong class="coupon-code">MANNEEDS10</strong> (10% OFF Regular)</span>
-    </div>
-    <div class="announcement-divider">|</div>
-    <div class="announcement-item hide-on-mobile">
-      <span>🌿 100% Clean Plant-Based & Vegan Certified</span>
-    </div>
-    <div class="announcement-divider hide-on-mobile">|</div>
-    <div class="announcement-item hide-on-mobile">
-      <span>🚚 Free Express Shipping on ₹499+</span>
-    </div>
-  </div>
+<div class="announcement-bar">
+  <a href="/#bestsellers">15% off your first order · 10% off regular <span aria-hidden="true">↗</span></a>
 </div>
 
 <header class="navbar-wrapper" id="main-header">
@@ -37,7 +24,7 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
     <!-- ManNeeds Brand Logo -->
     <a href="/" class="brand-logo" aria-label="ManNeeds">
       <div class="brand-logo-wrap">
-        <span class="brand-name">MAN<span class="brand-highlight">NEEDS</span></span>
+        <span class="brand-name">Man<span class="brand-highlight">Needs</span><span class="brand-period">.</span></span>
       </div>
     </a>
 
@@ -48,7 +35,6 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
           <li>
             <a href={link.href} class="desktop-nav-link">
               <span>{link.label}</span>
-              {link.badge && <span class="desktop-nav-badge">{link.badge}</span>}
             </a>
           </li>
         ))}
@@ -78,7 +64,7 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
       </button>
 
       <!-- Search Button -->
-      <button class="action-icon-btn" aria-label="Search Products" id="search-btn">
+      <button class="action-icon-btn" aria-label="Search Products" id="search-btn" aria-controls="nav-search-bar" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -92,6 +78,7 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
           <line x1="3" y1="6" x2="21" y2="6"></line>
           <path d="M16 10a4 4 0 0 1-8 0"></path>
         </svg>
+        <span class="nav-bag-label">Bag</span>
         <span class="cart-badge" style={cartCount > 0 ? '' : 'display: none;'}>{cartCount}</span>
       </button>
 
@@ -103,13 +90,8 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
         </svg>
       </a>
 
-      <!-- Shop Now Primary Button -->
-      <a href="#bestsellers" class="btn btn-primary nav-cta">
-        <span>Shop Bestsellers</span>
-      </a>
-
       <!-- Mobile Hamburger Toggle -->
-      <button class="mobile-toggle" id="mobile-toggle-btn" aria-label="Toggle navigation menu" aria-expanded="false">
+      <button class="mobile-toggle" id="mobile-toggle-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav-menu">
         <span class="bar bar-top"></span>
         <span class="bar bar-mid"></span>
         <span class="bar bar-bot"></span>
@@ -126,7 +108,7 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
         <input 
           type="search" 
           id="nav-search-input" 
-          placeholder="Search 23 clean products (e.g. Ajwain Honey, Okra, Peri Peri, Moringa)..." 
+          placeholder="Search honey, snacks, powders…"
           autocomplete="off" 
           aria-label="Search products"
         />
@@ -142,14 +124,13 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
   </div>
 
   <!-- Mobile Dropdown Menu -->
-  <div class="mobile-menu" id="mobile-nav-menu">
+  <div class="mobile-menu" id="mobile-nav-menu" hidden>
     <div class="container mobile-menu-inner">
       <ul class="mobile-nav-list">
         {navLinks.map((link) => (
           <li class="mobile-nav-item">
             <a href={link.href} class="mobile-nav-link">
               <span>{link.label}</span>
-              {link.badge && <span class="nav-badge">{link.badge}</span>}
             </a>
           </li>
         ))}
@@ -159,562 +140,187 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
           </a>
         </li>
         <li class="mobile-nav-item">
+          <a href="https://wa.me/919748973335" target="_blank" rel="noopener noreferrer" class="mobile-nav-link">Chat on WhatsApp <span aria-hidden="true">↗</span></a>
+        </li>
+        <li class="mobile-nav-item">
           <button type="button" class="mobile-nav-link mobile-theme-btn" id="mobile-theme-toggle-btn">
             <span>Appearance</span>
             <span class="mobile-theme-pill" id="mobile-theme-status">🌙 Dark</span>
           </button>
         </li>
       </ul>
-      <div class="mobile-cta-wrap">
-        <a href="#bestsellers" class="btn btn-primary" style="width: 100%;">
-          Explore All Essentials
-        </a>
-      </div>
+
     </div>
   </div>
 </header>
 
 <style>
-  /* Ticker */
   .announcement-bar {
-    background: var(--mn-primary);
-    color: #FFFFFF;
-    font-size: 0.8rem;
-    font-weight: 600;
-    padding: 0.5rem 0;
-    letter-spacing: 0.02em;
-    border-bottom: 1px solid rgba(229, 169, 60, 0.2);
+    display: grid;
+    place-items: center;
+    min-height: 34px;
+    padding: .3rem 1rem;
+    background: var(--store-banner);
+    color: #fff9ed;
+    font: 600 .72rem/1.3 var(--font-body);
+    letter-spacing: .035em;
   }
 
-  .announcement-content {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1.25rem;
-    text-align: center;
-  }
+  .announcement-bar a { color: inherit; text-underline-offset: .2em; }
+  .announcement-bar a:hover { text-decoration: underline; }
+  .announcement-bar span { margin-left: .3rem; }
 
-  .ticker-highlight {
-    color: var(--mn-accent-gold);
-    font-weight: 800;
-    margin-right: 0.35rem;
-  }
-
-  .coupon-code {
-    background: rgba(255, 255, 255, 0.18);
-    color: #FFFFFF;
-    padding: 0.15rem 0.45rem;
-    border-radius: var(--radius-sm);
-    letter-spacing: 0.05em;
-    font-weight: 800;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-  }
-
-  .announcement-divider {
-    color: rgba(255, 255, 255, 0.3);
-  }
-
-  .hide-on-mobile {
-    display: none;
-  }
-
-  @media (min-width: 768px) {
-    .hide-on-mobile {
-      display: inline-flex;
-    }
-  }
-
-  /* Main Navbar */
   .navbar-wrapper {
     position: sticky;
     top: 0;
-    left: 0;
-    right: 0;
-    z-index: 1000;
-    background: rgba(253, 251, 247, 0.95);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    z-index: 60;
+    background: var(--bg-base);
     border-bottom: 1px solid var(--border-subtle);
-    box-shadow: 0 2px 12px rgba(30, 70, 32, 0.04);
-    transition: all var(--transition-smooth);
   }
 
   .navbar-container {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 72px;
-  }
-
-  /* Brand Logo */
-  .brand-logo {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .brand-logo-wrap {
-    display: flex;
-    flex-direction: column;
-    line-height: 1;
-  }
-
-  .brand-name {
-    font-family: var(--font-heading);
-    font-size: 1.75rem;
-    font-weight: 900;
-    color: #000000;
-    letter-spacing: -0.03em;
-    transition: color 0.25s ease;
-  }
-
-  .brand-highlight {
-    color: var(--mn-cta);
-    transition: color 0.25s ease;
-  }
-
-
-  /* Actions */
-  .nav-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .action-icon-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 42px;
-    height: 42px;
-    border-radius: var(--radius-full);
-    color: var(--text-secondary);
-    background: var(--bg-subtle);
     position: relative;
-    transition: all var(--transition-smooth);
-    border: 1px solid transparent;
-  }
-
-  .action-icon-btn:hover {
-    color: var(--mn-cta);
-    background: var(--bg-tint-orange);
-    border-color: var(--border-accent);
-    transform: translateY(-1px);
-  }
-
-  .cart-badge {
-    position: absolute;
-    top: -2px;
-    right: -2px;
-    background: var(--mn-cta);
-    color: #FFFFFF;
-    font-size: 0.7rem;
-    font-weight: 800;
-    width: 20px;
-    height: 20px;
-    border-radius: var(--radius-full);
-    display: flex;
+    min-height: 72px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 6px rgba(217, 107, 39, 0.4);
+    gap: 1rem;
   }
 
-  .nav-cta {
-    display: none;
-    padding: 0.65rem 1.35rem;
-    font-size: 0.9rem;
+  .brand-logo { justify-self: start; color: var(--text-primary); }
+  .brand-name {
+    display: block;
+    font-family: var(--font-editorial);
+    font-size: clamp(2rem, 3.05vw, 2.85rem);
+    font-weight: 400;
+    line-height: .9;
+    letter-spacing: -.045em;
   }
+  .brand-highlight { color: var(--text-primary); }
+  .brand-period { color: var(--text-accent); margin-left: .035em; }
 
-  @media (min-width: 680px) {
-    .nav-cta {
-      display: inline-flex;
-    }
-  }
-
-  /* Desktop Navigation Links */
-  .desktop-nav {
-    display: none;
-  }
-
-  @media (min-width: 980px) {
-    .desktop-nav {
-      display: flex;
-      align-items: center;
-    }
-  }
-
-  .desktop-nav-list {
-    display: flex;
-    align-items: center;
-    gap: 1.65rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
+  .desktop-nav-list,
+  .mobile-nav-list { display: flex; list-style: none; }
+  .desktop-nav-list { align-items: center; gap: clamp(.85rem, 1.65vw, 1.75rem); }
   .desktop-nav-link {
+    display: block;
+    padding-block: .65rem;
+    color: var(--text-primary);
+    font-size: .8rem;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .desktop-nav-link:hover,
+  .mobile-nav-link:hover { color: var(--text-accent); }
+
+  .nav-actions { display: flex; gap: .3rem; align-items: center; justify-self: end; }
+  .action-icon-btn,
+  .mobile-toggle,
+  .search-close-btn {
+    min-width: 42px;
+    min-height: 42px;
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    font-family: var(--font-heading);
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--text-secondary);
-    padding: 0.35rem 0;
-    position: relative;
-    transition: color var(--transition-fast);
-  }
-
-  .desktop-nav-link::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--mn-cta);
-    transform: scaleX(0);
-    transform-origin: center;
-    transition: transform 0.2s ease;
-  }
-
-  .desktop-nav-link:hover {
-    color: var(--text-primary);
-  }
-
-  .desktop-nav-link:hover::after {
-    transform: scaleX(1);
-  }
-
-  .desktop-nav-badge {
-    font-size: 0.62rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    background: var(--bg-tint-orange);
-    color: var(--mn-cta);
-    border: 1px solid var(--border-accent);
-    padding: 0.1rem 0.4rem;
-    border-radius: var(--radius-full);
-    line-height: 1.2;
-  }
-
-  /* Mobile Toggle */
-  .mobile-toggle {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    width: 40px;
-    height: 40px;
-    padding: 11px 9px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-subtle);
-  }
-
-  @media (min-width: 980px) {
-    .mobile-toggle {
-      display: none;
-    }
-  }
-
-  .bar {
-    display: block;
-    width: 100%;
-    height: 2px;
-    background-color: var(--text-primary);
-    border-radius: 2px;
-    transition: all 0.25s ease-in-out;
-  }
-
-  /* Mobile Menu */
-  .mobile-menu {
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-    background: #FFFFFF;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-
-  .mobile-menu.open {
-    max-height: 460px;
-  }
-
-  .mobile-menu-inner {
-    padding-top: 1rem;
-    padding-bottom: 1.75rem;
-  }
-
-  .mobile-nav-list {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .mobile-nav-link {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.75rem 0;
-    font-size: 1.05rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    border-bottom: 1px solid #F3F4F6;
-  }
-
-  .mobile-nav-link:hover {
-    color: var(--mn-orange);
-    padding-left: 0.5rem;
-  }
-
-  .mobile-cta-wrap {
-    margin-top: 1.5rem;
-  }
-
-  .mobile-toggle.active .bar-top {
-    transform: translateY(7px) rotate(45deg);
-  }
-  .mobile-toggle.active .bar-mid {
-    opacity: 0;
-  }
-  .mobile-toggle.active .bar-bot {
-    transform: translateY(-7px) rotate(-45deg);
-  }
-
-  /* Expandable Search Bar in Header */
-  .nav-search-bar {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: #FFFFFF;
-    display: flex;
-    align-items: center;
-    padding: 0 1.5rem;
-    z-index: 1010;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-8px);
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .nav-search-bar.active {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-  }
-
-  .nav-search-inner {
-    width: 100%;
-    max-width: 800px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    background: #F9FAFB;
-    border: 1.5px solid var(--border-subtle);
-    border-radius: var(--radius-full);
-    padding: 0.45rem 1rem;
-    transition: border-color var(--transition-fast);
-  }
-
-  .nav-search-inner:focus-within {
-    border-color: var(--mn-orange);
-    background: #FFFFFF;
-    box-shadow: 0 0 0 4px rgba(255, 104, 56, 0.12);
-  }
-
-  .search-input-icon {
-    color: var(--text-muted);
-    flex-shrink: 0;
-  }
-
-  #nav-search-input {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    font-size: 0.95rem;
-    font-weight: 500;
-    color: var(--text-primary);
-  }
-
-  .search-shortcut-badge {
-    display: none;
-    font-size: 0.65rem;
-    font-weight: 700;
-    color: var(--text-muted);
-    background: #E5E7EB;
-    padding: 0.15rem 0.4rem;
-    border-radius: 4px;
-    letter-spacing: 0.05em;
-  }
-
-  @media (min-width: 640px) {
-    .search-shortcut-badge {
-      display: inline-block;
-    }
-  }
-
-  .search-close-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-full);
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    display: flex;
-    align-items: center;
     justify-content: center;
-    cursor: pointer;
-    transition: all var(--transition-fast);
-  }
-
-  .search-close-btn:hover {
-    background: #F3F4F6;
     color: var(--text-primary);
-  }
-
-  /* Theme Toggle Button Styles */
-  .theme-toggle-btn {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .theme-toggle-btn .sun-icon {
-    display: none;
-    color: #F5BA42;
-    transition: transform 0.3s ease;
-  }
-
-  .theme-toggle-btn .moon-icon {
-    display: block;
-    color: var(--text-secondary);
-    transition: transform 0.3s ease;
-  }
-
-  :global(html.dark) .theme-toggle-btn .sun-icon,
-  :global([data-theme="dark"]) .theme-toggle-btn .sun-icon {
-    display: block;
-    transform: rotate(360deg);
-  }
-
-  :global(html.dark) .theme-toggle-btn .moon-icon,
-  :global([data-theme="dark"]) .theme-toggle-btn .moon-icon {
-    display: none;
-  }
-
-  :global(html.dark) .theme-toggle-btn,
-  :global([data-theme="dark"]) .theme-toggle-btn {
-    background: var(--bg-subtle);
-    border-color: var(--border-subtle);
-  }
-
-  /* Mobile Theme Button */
-  .mobile-theme-btn {
-    width: 100%;
-    cursor: pointer;
     background: none;
-    border: none;
-    text-align: left;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    cursor: pointer;
   }
-
-  .mobile-theme-pill {
-    font-size: 0.8rem;
-    font-weight: 700;
-    padding: 0.25rem 0.65rem;
-    border-radius: var(--radius-full);
-    background: var(--bg-subtle);
-    color: var(--text-primary);
-    border: 1px solid var(--border-subtle);
+  .action-icon-btn:hover,
+  .mobile-toggle:hover,
+  .search-close-btn:hover { background: var(--bg-subtle); }
+  .action-icon-btn svg { flex: none; }
+  .cart-btn {
+    gap: .46rem;
+    position: relative;
+    padding: .4rem .85rem;
+    border-color: var(--border-medium);
+    font: 650 .76rem var(--font-body);
   }
-
-  /* Dark mode overrides for navbar components */
-  :global(html.dark) .navbar-wrapper,
-  :global([data-theme="dark"]) .navbar-wrapper {
-    background: rgba(17, 21, 26, 0.94);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  .cart-badge {
+    display: grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 .23rem;
+    border-radius: 999px;
+    color: #fff;
+    background: var(--store-banner);
+    font-size: .66rem;
+    font-weight: 750;
   }
+  .sun-icon,
+  :global(html.dark) .moon-icon { display: none; }
+  :global(html.dark) .sun-icon { display: block; }
+  .mobile-toggle { display: none; }
 
-  :global(html.dark) .brand-name,
-  :global([data-theme="dark"]) .brand-name {
-    color: #FFFFFF;
-  }
-
-  :global(html.dark) .brand-highlight,
-  :global([data-theme="dark"]) .brand-highlight {
-    color: var(--mn-cta);
-  }
-
-  :global(html.dark) .mobile-menu,
-  :global([data-theme="dark"]) .mobile-menu {
-    background: var(--bg-surface);
-    border-bottom-color: var(--border-subtle);
-  }
-
-  :global(html.dark) .mobile-nav-link,
-  :global([data-theme="dark"]) .mobile-nav-link {
-    color: var(--text-secondary);
-    border-bottom-color: var(--border-subtle);
-  }
-
-  :global(html.dark) .nav-search-bar,
-  :global([data-theme="dark"]) .nav-search-bar {
+  .nav-search-bar {
+    display: none;
+    position: absolute;
+    z-index: 1;
+    inset: calc(100% + .5rem) 0 auto;
+    padding: .42rem .55rem .42rem 1rem;
+    border: 1px solid var(--border-medium);
+    border-radius: 14px;
+    box-shadow: var(--shadow-md);
     background: var(--bg-surface);
   }
-
-  :global(html.dark) .nav-search-inner,
-  :global([data-theme="dark"]) .nav-search-inner {
-    background: var(--bg-subtle);
-    border-color: var(--border-subtle);
-  }
-
-  :global(html.dark) #nav-search-input,
-  :global([data-theme="dark"]) #nav-search-input {
+  .nav-search-bar.active { display: block; }
+  .nav-search-inner { display: flex; align-items: center; gap: .7rem; }
+  .search-input-icon { color: var(--text-secondary); flex: none; }
+  .nav-search-inner input {
+    width: 100%;
+    min-height: 42px;
+    background: transparent;
+    border: 0;
     color: var(--text-primary);
+    font: inherit;
   }
+  .search-shortcut-badge { font-size: .66rem; color: var(--text-secondary); }
 
-  :global(html.dark) .search-shortcut-badge,
-  :global([data-theme="dark"]) .search-shortcut-badge {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-muted);
-  }
+  .mobile-menu { display: none; }
 
-  /* Compact Mobile Header (< 640px) */
-  @media (max-width: 639px) {
-    .announcement-bar {
-      font-size: 0.72rem;
-      padding: 0.38rem 0;
+  @media (max-width: 800px) {
+    .navbar-container { min-height: 60px; grid-template-columns: 1fr auto; gap: .35rem; }
+    .desktop-nav, .theme-toggle-btn, .account-nav-btn, .nav-bag-label { display: none; }
+    .cart-btn { padding: .3rem .52rem; }
+    .nav-actions { gap: .13rem; }
+    .mobile-toggle { display: flex; flex-direction: column; gap: 4px; }
+    .mobile-toggle .bar { height: 1.5px; width: 18px; border-radius: 1px; background: currentColor; }
+    .mobile-toggle.active .bar-top { transform: translateY(5.5px) rotate(45deg); }
+    .mobile-toggle.active .bar-mid { opacity: 0; }
+    .mobile-toggle.active .bar-bot { transform: translateY(-5.5px) rotate(-45deg); }
+    .mobile-menu.open:not([hidden]) {
+      display: block;
+      position: absolute;
+      top: 100%;
+      inset-inline: 0;
+      max-height: calc(100dvh - 92px);
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-medium);
+      box-shadow: var(--shadow-md);
     }
-    .navbar-container {
-      height: 60px;
+    .mobile-nav-list { flex-direction: column; padding: .38rem 0 .7rem; }
+    .mobile-nav-item + .mobile-nav-item { border-top: 1px solid var(--border-subtle); }
+    .mobile-nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      width: 100%;
+      min-height: 46px;
+      background: none;
+      border: 0;
+      color: var(--text-primary);
+      font: 650 .9rem var(--font-body);
+      cursor: pointer;
     }
-    .brand-name {
-      font-size: 1.35rem;
-    }
-    .nav-actions {
-      gap: 0.42rem;
-    }
-    .action-icon-btn {
-      width: 36px;
-      height: 36px;
-    }
-    .action-icon-btn svg {
-      width: 17px;
-      height: 17px;
-    }
-    .mobile-toggle {
-      width: 36px;
-      height: 36px;
-      padding: 9px 8px;
-    }
-    .cart-badge {
-      width: 17px;
-      height: 17px;
-      font-size: 0.62rem;
-    }
+    .mobile-theme-pill, .nav-badge { color: var(--text-secondary); font-size: .72rem; }
+    .nav-search-bar { inset-inline: 1rem; }
   }
 </style>
 
@@ -765,7 +371,8 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
       const isExpanded = toggleBtn.getAttribute('aria-expanded') === 'true';
       toggleBtn.setAttribute('aria-expanded', String(!isExpanded));
       toggleBtn.classList.toggle('active');
-      mobileMenu.classList.toggle('open');
+      mobileMenu.classList.toggle('open', !isExpanded);
+      mobileMenu.hidden = isExpanded;
     });
 
     const mobileLinks = mobileMenu.querySelectorAll('a');
@@ -774,6 +381,7 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
         toggleBtn.classList.remove('active');
         toggleBtn.setAttribute('aria-expanded', 'false');
         mobileMenu.classList.remove('open');
+        mobileMenu.hidden = true;
       });
     });
   }
@@ -788,6 +396,7 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
     if (searchBar && searchInput) {
       searchBar.classList.add('active');
       searchBar.setAttribute('aria-hidden', 'false');
+      searchBtn?.setAttribute('aria-expanded', 'true');
       searchInput.focus();
     }
   }
@@ -796,6 +405,7 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
     if (searchBar && searchInput) {
       searchBar.classList.remove('active');
       searchBar.setAttribute('aria-hidden', 'true');
+      searchBtn?.setAttribute('aria-expanded', 'false');
     }
   }
 
@@ -804,18 +414,19 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
 
   if (searchInput) {
     searchInput.addEventListener('input', () => {
-      const query = searchInput.value;
-      window.dispatchEvent(new CustomEvent('manneeds-search', { detail: { query } }));
-      const bestsellersSection = document.getElementById('bestsellers');
-      if (bestsellersSection && window.scrollY < bestsellersSection.offsetTop - 140) {
-        bestsellersSection.scrollIntoView({ behavior: 'smooth' });
-      }
+      window.dispatchEvent(new CustomEvent('manneeds-search', { detail: { query: searchInput.value } }));
     });
     searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !document.getElementById('bestsellers')) {
-        e.preventDefault();
-        const q = searchInput.value.trim();
-        window.location.href = q ? `/?q=${encodeURIComponent(q)}#bestsellers` : '/#bestsellers';
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const catalog = document.getElementById('bestsellers');
+      if (catalog) {
+        closeSearch();
+        catalog.scrollIntoView();
+        document.getElementById('catalog-search-input')?.focus({ preventScroll: true });
+      } else {
+        const query = searchInput.value.trim();
+        window.location.href = query ? `/?q=${encodeURIComponent(query)}#bestsellers` : '/#bestsellers';
       }
     });
   }
@@ -852,7 +463,12 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
         navAccBtn.style.color = 'var(--mn-primary)';
       }
       if (mobAccLink) {
-        mobAccLink.innerHTML = `<span>My Account (${first})</span><span class="nav-badge">Verified</span>`;
+        const name = document.createElement('span');
+        const verified = document.createElement('span');
+        name.textContent = `My Account (${first})`;
+        verified.className = 'nav-badge';
+        verified.textContent = 'Verified';
+        mobAccLink.replaceChildren(name, verified);
       }
     }
   }

@@ -1,0 +1,93 @@
+<div class="storefront-loader" id="storefront-loader" aria-hidden="true" hidden>
+  <span class="loader-wordmark">ManNeeds<span>.</span></span>
+  <span class="loader-track"><span></span></span>
+</div>
+
+<script is:inline>
+  (() => {
+    const loader = document.getElementById('storefront-loader');
+    if (!loader || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const navigation = performance.getEntriesByType('navigation')[0];
+    try {
+      if (sessionStorage.getItem('manneeds_intro_seen') && navigation?.type !== 'reload') return;
+      sessionStorage.setItem('manneeds_intro_seen', '1');
+    } catch {}
+
+    const started = performance.now();
+    let dismissed = false;
+
+    function dismiss() {
+      if (dismissed) return;
+      dismissed = true;
+      clearTimeout(failsafe);
+      loader.classList.add('is-leaving');
+      setTimeout(() => { loader.hidden = true; }, 190);
+    }
+
+    // The introduction never waits for fonts, imagery or third-party requests.
+    const failsafe = setTimeout(dismiss, 650);
+    loader.hidden = false;
+    function whenReady() {
+      setTimeout(dismiss, Math.max(0, 300 - (performance.now() - started)));
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', whenReady, { once: true });
+    } else {
+      whenReady();
+    }
+    document.addEventListener('focusin', dismiss, { once: true });
+  })();
+</script>
+
+<style>
+  [hidden] { display: none !important; }
+
+  .storefront-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 10100;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1.15rem;
+    padding: 1.5rem;
+    color: #fff7e9;
+    background: radial-gradient(ellipse at 50% 40%, #b64e22, #782b15 82%);
+    transition: opacity 180ms ease-out;
+  }
+
+  .storefront-loader.is-leaving { opacity: 0; pointer-events: none; }
+
+  .loader-wordmark {
+    font: 400 clamp(3.1rem, 11vw, 5.3rem)/.95 var(--font-editorial);
+    letter-spacing: -.045em;
+  }
+  .loader-wordmark span { color: #ffc28d; }
+
+  .loader-track {
+    overflow: hidden;
+    width: 5rem;
+    height: 2px;
+    border-radius: 999px;
+    background: rgba(255, 247, 233, .25);
+  }
+  .loader-track span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #ffca99;
+    transform-origin: left;
+    animation: fill-loader 650ms cubic-bezier(.18, .76, .28, 1) both;
+  }
+
+  @keyframes fill-loader {
+    from { transform: scaleX(.12); }
+    to { transform: scaleX(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .storefront-loader { display: none !important; }
+  }
+</style>

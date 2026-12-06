@@ -1,0 +1,133 @@
+<section class="pantry-hero" id="hero" aria-labelledby="pantry-headline">
+  <div class="container">
+    <div class="hero-frame">
+      <div class="hero-copy">
+        <p class="hero-origin"><span aria-hidden="true"></span> From Indian farms</p>
+        <h1 id="pantry-headline" data-scroll-hero>Good food.<br /><em>Honest roots.</em></h1>
+        <p class="hero-intro">Raw honey, oil-free snacks and pantry staples from Indian growers, ready for your everyday kitchen.</p>
+        <div class="hero-links">
+          <a class="hero-shop" href="#bestsellers">Shop the pantry <span aria-hidden="true">↗</span></a>
+          <a class="hero-bundles" href="#bundles">Explore bundles <span aria-hidden="true">→</span></a>
+          <a class="hero-bundles" href="#reels">Watch videos <span aria-hidden="true">▷</span></a>
+        </div>
+      </div>
+      <img
+        class="hero-photo"
+        src="/images/storefront/pantry-hero.webp"
+        srcset="/images/storefront/pantry-hero-760.webp 760w, /images/storefront/pantry-hero.webp 1320w"
+        sizes="(max-width: 700px) calc(100vw - 32px), (max-width: 1240px) 54vw, 680px"
+        width="1320"
+        height="990"
+        fetchpriority="high"
+        alt="Amber honey in a glass jar beside dried banana chips, mango and a bowl of moringa powder"
+      />
+    </div>
+    <ul class="purchase-details" aria-label="Delivery and payment">
+      <li><strong>Free shipping</strong><span>On orders of ₹499 or more</span></li>
+      <li><strong>Ships across India</strong><span>Look up your pincode</span></li>
+      <li><strong>Flexible payment</strong><span>UPI, card or cash on delivery</span></li>
+    </ul>
+  </div>
+</section>
+
+<style>
+  .pantry-hero { padding-block: clamp(1.2rem, 2.65vw, 2.35rem) 0; }
+  .hero-frame {
+    display: grid;
+    grid-template-columns: .94fr 1.16fr;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: clamp(1.1rem, 2.45vw, 1.8rem);
+    background: var(--store-hero);
+  }
+  .hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: clamp(1.7rem, 4.55vw, 4.1rem);
+    color: var(--text-primary);
+  }
+  .hero-origin {
+    display: flex;
+    align-items: center;
+    gap: .52rem;
+    margin-bottom: clamp(.7rem, 1.65vw, 1.45rem);
+    font-size: .68rem;
+    font-weight: 750;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .hero-origin span { width: 1.4rem; height: 1px; background: var(--text-accent); }
+  h1 {
+    margin: 0;
+    color: inherit;
+    font-family: var(--font-editorial);
+    font-size: clamp(3.4rem, 5.95vw, 5.7rem);
+    font-weight: 400;
+    line-height: .92;
+    letter-spacing: -.04em;
+  }
+  h1 em { color: var(--text-accent); font-weight: 400; }
+  .hero-intro {
+    max-width: 29ch;
+    margin: clamp(.85rem, 1.6vw, 1.5rem) 0 clamp(1.1rem, 2.2vw, 1.9rem);
+    color: var(--text-secondary);
+    font-size: clamp(.84rem, 1.15vw, 1.02rem);
+    line-height: 1.62;
+  }
+  .hero-links { display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: center; }
+  .hero-shop, .hero-bundles {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: .65rem;
+    font-size: .78rem;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  .hero-shop {
+    justify-content: space-between;
+    border-radius: 999px;
+    padding: .55rem 1.05rem .55rem 1.18rem;
+    background: var(--store-action);
+    color: var(--store-action-text);
+    transition: background var(--transition-fast);
+  }
+  .hero-shop:hover { background: var(--store-action-hover); color: var(--store-action-text); }
+  .hero-shop span { font-size: .98rem; font-weight: 500; }
+  .hero-bundles { color: var(--text-primary); text-underline-offset: .22em; }
+  .hero-bundles:hover { text-decoration: underline; }
+  .hero-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: clamp(365px, 34vw, 470px);
+    object-fit: cover;
+    object-position: center;
+  }
+  .purchase-details {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 1.35rem 0;
+    margin: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    list-style: none;
+  }
+  .purchase-details li { display: grid; justify-items: center; gap: .14rem; text-align: center; }
+  .purchase-details li + li { border-inline-start: 1px solid var(--border-subtle); }
+  .purchase-details strong { color: var(--text-primary); font-size: .8rem; font-weight: 750; }
+  .purchase-details span { color: var(--text-secondary); font-size: .7rem; }
+  @media (max-width: 700px) {
+    .hero-frame { grid-template-columns: 1fr; }
+    .hero-copy { padding: clamp(1.15rem, 5.9vw, 2.4rem); }
+    .hero-origin { margin-bottom: .62rem; font-size: .62rem; }
+    h1 { font-size: clamp(3.25rem, 11.5vw, 5.15rem); }
+    .hero-intro { max-width: 37ch; margin: .72rem 0 .88rem; }
+    .hero-photo { height: auto; min-height: 0; aspect-ratio: 1.85; object-position: 50% 38%; }
+    .purchase-details { padding: .83rem 0; }
+    .purchase-details li { padding-inline: .25rem; }
+    .purchase-details strong { font-size: .68rem; }
+    .purchase-details span { font-size: .62rem; }
+  }
+</style>

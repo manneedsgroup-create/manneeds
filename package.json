@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "engines": {
-    "node": ">=20.0.0"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "astro dev",
@@ -12,8 +12,12 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@firebase/app": "0.16.7",
+    "@firebase/auth": "1.13.11",
     "@supabase/supabase-js": "^2.118.0",
-    "astro": "^7.4.2",
-    "firebase": "^13.4.0"
+    "astro": "7.4.13"
+  },
+  "overrides": {
+    "vite": "8.3.8"
   }
 }

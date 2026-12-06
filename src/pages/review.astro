@@ -17,7 +17,7 @@ const productNames = products.map((p) => cleanProductName(p.name));
           <span class="badge badge-green">Verified Post-Delivery Feedback</span>
           <h1 class="section-title">How Was Your ManNeeds Order?</h1>
           <p class="section-subtitle">
-            Every review on our store comes from real customers 3–4 days after delivery. Your honest rating helps other Indian kitchens choose pure food.
+            Sign in and open a delivered order in My Account to submit a verified review.
           </p>
         </div>
 
@@ -47,8 +47,8 @@ const productNames = products.map((p) => cleanProductName(p.name));
               </select>
             </div>
             <div class="review-field">
-              <label for="rev-order-id">Order ID (Optional)</label>
-              <input type="text" id="rev-order-id" placeholder="e.g. MN-1042" />
+              <label for="rev-order-id">Order reference *</label>
+              <input type="text" id="rev-order-id" readonly required />
             </div>
           </div>
 
@@ -75,6 +75,7 @@ const productNames = products.map((p) => cleanProductName(p.name));
             <textarea
               id="rev-text"
               rows="4"
+              maxlength="2000"
               required
               placeholder="Tell us about the aroma, freshness, taste, and packaging..."
             ></textarea>
@@ -293,33 +294,44 @@ const productNames = products.map((p) => cleanProductName(p.name));
     }
     if (statusMsg) statusMsg.style.display = 'none';
 
-    const res = await submitReview({
-      customer_name: nameInput.value,
-      city: cityInput?.value || '',
-      order_id: orderInput?.value || '',
-      product_name: productSelect.value,
-      rating: Number(ratingInput.value),
-      review_text: textInput.value,
-      source: 'link'
-    });
+    try {
+      const res = await submitReview({
+        customer_name: nameInput.value,
+        city: cityInput?.value || '',
+        order_id: orderInput?.value || '',
+        product_name: productSelect.value,
+        rating: Number(ratingInput.value),
+        review_text: textInput.value,
+        source: 'link'
+      });
 
-    if (statusMsg) {
-      statusMsg.style.display = 'block';
-      statusMsg.className = `rev-status-msg ${res.success ? 'success' : 'error'}`;
-      statusMsg.textContent = res.success
-        ? `${res.message} Redirecting to homepage...`
-        : res.message;
-    }
+      if (statusMsg) {
+        statusMsg.style.display = 'block';
+        statusMsg.className = `rev-status-msg ${res.success ? 'success' : 'error'}`;
+        statusMsg.textContent = res.success
+          ? `${res.message} Redirecting to homepage...`
+          : res.message;
+      }
 
-    if (res.success) {
-      form.reset();
-      paintStars(5);
-      setTimeout(() => {
-        window.location.href = '/#reviews';
-      }, 1600);
-    } else if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Publish Verified Review';
+      if (res.success) {
+        form.reset();
+        paintStars(5);
+        setTimeout(() => {
+          window.location.href = '/#reviews';
+        }, 1600);
+      } else if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Publish Verified Review';
+      }
+    } catch {
+      if (statusMsg) {
+        statusMsg.textContent = 'Could not submit your review. Sign in and try again.';
+        statusMsg.style.display = 'block';
+      }
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Publish Verified Review';
+      }
     }
   });
 </script>

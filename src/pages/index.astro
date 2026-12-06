@@ -1,8 +1,12 @@
 ---
 import MainLayout from '../layouts/MainLayout.astro';
+import PantryHero from '../components/PantryHero.astro';
+import { catalogCategories, categoryLabel, orderCatalog, packDiscount } from '../lib/catalog';
+import '../styles/storefront.css';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getProducts, cleanProductName, getReviews, getReels, getReelEmbedInfo, type Review, type ProductReel } from '../lib/db';
+import { safeMediaUrl } from '../lib/html';
+import { getProducts, cleanProductName, getReviews, getReels, getReelEmbedInfo, type Review } from '../lib/db';
 
 // Helper to scan each product folder for user-uploaded images and videos
 function getLocalMedia(folder?: string): { images: string[]; videos: string[] } {
@@ -39,19 +43,19 @@ function getLocalMedia(folder?: string): { images: string[]; videos: string[] } 
 }
 
 // Fetch dynamically from Supabase database with automatic fallback
-const rawBestsellers = await getProducts();
+const rawBestsellers = orderCatalog(await getProducts());
 const bestsellers = rawBestsellers.map((item) => {
   const localMedia = getLocalMedia(item.folder);
-  const resolvedImages = (item.images && item.images.length > 0)
+  const resolvedImages = (item.images && item.images.length > 0
     ? item.images
-    : localMedia.images;
+    : localMedia.images).map(safeMediaUrl).filter(Boolean);
   const resolvedVideos = (item.videos && item.videos.length > 0)
     ? item.videos
     : localMedia.videos;
 
   return {
     ...item,
-    image: resolvedImages[0] || item.image || item.imageUrl || '',
+    image: resolvedImages[0] || safeMediaUrl(item.image || item.imageUrl),
     images: resolvedImages,
     videos: resolvedVideos
   };
@@ -64,360 +68,148 @@ const avgRating = reviewCount > 0
   : null;
 
 // Fetch promotional & product reels from Supabase
-const initialReels: ProductReel[] = await getReels(8);
+const initialReels = (await getReels(8))
+  .map((reel) => ({ reel, embed: getReelEmbedInfo(reel) }))
+  .filter(({ embed }) => embed.src);
 ---
 
-<MainLayout title="Pure Indian Daily Essentials, Dried Foods, Honey & Healthy Snacks">
-  <!-- Top Flow: Desktop = Hero (Left) + Reels (Right), then Products; Mobile = Compact Hero -> Products -> Reels -->
-  <div class="top-flow">
-    <!-- Hero Section -->
-    <section class="hero-section" id="hero">
-      <div class="container hero-container">
-        <div class="hero-content">
-          <!-- Floating Pill Badge -->
-          <div class="badge badge-green hero-badge">
-            <span class="badge-dot"></span>
-            🌾 100% Pure Indian Farm Harvest • Zero Chemical Fillers
-          </div>
-          
-          <h1 class="hero-title">
-            PURE FOOD, <br />
-            <span class="text-gradient-orange">HONEST HARVEST.</span>
-          </h1>
-          
-          <p class="hero-tagline-sub">
-            ZERO OIL. <span class="text-gradient-green">100% DRIED FOODS.</span> PURE NUTRITION.
-          </p>
-
-          <!-- CTA Action Buttons -->
-          <div class="hero-actions">
-            <a href="#bestsellers" class="btn btn-primary hero-btn-main">
-              <span>Shop Harvest (Up to 15% Off)</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="12 5 19 12 12 19"></polyline>
-              </svg>
-            </a>
-            <a href="#reels" class="btn hero-btn-secondary">
-              <span>▶ Watch Reviews</span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Customer Reviews & Promotional Videos (Right on Desktop, Below Customer Reviews on Mobile) -->
-    <section class="hero-reels-pane" id="reels">
-      <div class="container hero-reels-inner">
-        <div class="hero-reels-header">
-          <span class="badge badge-orange">Reviews &amp; Videos</span>
-          <h2 class="hero-reels-title">Customer Reviews &amp; Videos</h2>
-        </div>
-
-        <div id="reels-container">
-          {initialReels.length > 0 ? (
-            <div class="reels-carousel" id="reels-grid">
-              {initialReels.map((reel) => {
-                const embed = getReelEmbedInfo(reel);
-                const platformLabel = reel.platform === 'facebook' ? 'Facebook' : reel.platform === 'youtube' ? 'YouTube' : reel.platform === 'mp4' ? 'Video' : 'Instagram';
-                return (
-                  <div class="reel-card">
-                    <div class="reel-media-frame">
-                      {embed.type === 'video' ? (
-                        <video src={embed.src} controls playsinline preload="metadata" />
-                      ) : (
-                        <iframe
-                          src={embed.src}
-                          title={reel.title}
-                          loading="lazy"
-                          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                          allowfullscreen
-                        ></iframe>
-                      )}
-                    </div>
-                    <div class="reel-card-footer">
-                      <div class="reel-platform-row">
-                        <span class="reel-platform-pill">{platformLabel}</span>
-                        <a href={reel.reel_url} target="_blank" rel="noopener noreferrer" class="reel-ext-link">Watch Video ↗</a>
-                      </div>
-                      <h3 class="reel-title">{reel.title}</h3>
-                      {reel.product_name && <span class="reel-product-tag">🛍 {reel.product_name}</span>}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div class="reviews-empty-card" id="reels-empty-state">
-              <div class="reviews-empty-icon">🎬</div>
-              <h3>Follow ManNeeds on Instagram</h3>
-              <p>
-                Our latest customer reviews and promotional videos sync here automatically from Instagram.
-              </p>
-              <div class="reviews-empty-actions">
-                <a
-                  href="https://www.instagram.com/manneeds_group/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="btn btn-primary"
-                >
-                  Follow @manneeds_group on Instagram ↗
-                </a>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
+<MainLayout
+  title="ManNeeds | Good food. Honest roots."
+  description="Shop raw honey, oil-free snacks, dried fruit and botanical powders from Indian growers."
+>
+  <div class="storefront">
+    <PantryHero />
 
   <!-- Flagship Bestsellers & Categories Section -->
   <section class="section bestsellers-section" id="bestsellers">
     <div class="container" id="categories">
       <div class="section-header-flex">
         <div>
-          <span class="badge badge-green">Pure Food Catalog</span>
-          <h2 class="section-title">Explore Pure Daily Essentials</h2>
-          <p class="section-subtitle">Real farm-harvested foods with customizable pack sizes (100g, 200g, 250g, 500g). Select your preferred weight below.</p>
+          <h2 class="section-title" data-scroll-scale>Pantry favourites</h2>
+          <p class="section-subtitle">Find something for your snack break, your spice shelf or your morning toast.</p>
         </div>
-        <div class="header-action-badge">
-          <span class="live-status-pill">
-            <span class="pulse-dot"></span>
-            <span id="product-count-label">23 Products Available</span>
-          </span>
-        </div>
+        <span class="catalog-count" id="product-count-label" aria-live="polite">{bestsellers.length} products</span>
       </div>
 
-      <!-- Interactive Catalog Controls (Search & Category Filters) -->
       <div class="category-filters-container">
-        <!-- Live Instant Search Bar -->
-        <div class="catalog-search-box">
-          <svg class="search-box-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input 
-            type="search" 
-            id="catalog-search-input" 
-            placeholder="Instant search by name, flavor, active or pack size..." 
-            aria-label="Filter 23 products live"
-          />
-          <button type="button" class="catalog-search-clear" id="catalog-search-clear" style="display: none;" aria-label="Clear Search Input">✕</button>
+        <div class="category-filters-bar" id="category-filters-bar" role="group" aria-label="Filter products by category">
+          {catalogCategories.map(({ value, label }) => (
+            <button type="button" class:list={['cat-filter-btn', { active: value === 'all' }]} data-cat={value} aria-pressed={String(value === 'all')}>
+              {label}
+            </button>
+          ))}
         </div>
-
-        <div class="category-filters-bar" id="category-filters-bar" role="tablist" aria-label="Filter products by category">
-          <button type="button" class="cat-filter-btn active" data-cat="all" role="tab" aria-selected="true">
-            <span class="cat-icon">✨</span>
-            <span class="cat-name">All Products</span>
-            <span class="cat-count-badge" id="badge-count-all">23</span>
-          </button>
-          <button type="button" class="cat-filter-btn" data-cat="Herbal & Superfood Powders" role="tab" aria-selected="false">
-            <span class="cat-icon">🌿</span>
-            <span class="cat-name">Herbal Powders</span>
-            <span class="cat-count-badge">11</span>
-          </button>
-          <button type="button" class="cat-filter-btn" data-cat="Healthy Snacks" role="tab" aria-selected="false">
-            <span class="cat-icon">🍿</span>
-            <span class="cat-name">Healthy Snacks</span>
-            <span class="cat-count-badge">3</span>
-          </button>
-          <button type="button" class="cat-filter-btn" data-cat="Real Fruit Candies" role="tab" aria-selected="false">
-            <span class="cat-icon">🍬</span>
-            <span class="cat-name">Fruit Candies</span>
-            <span class="cat-count-badge">4</span>
-          </button>
-          <button type="button" class="cat-filter-btn" data-cat="Dried Fruit Chips" role="tab" aria-selected="false">
-            <span class="cat-icon">🥭</span>
-            <span class="cat-name">Fruit Chips</span>
-            <span class="cat-count-badge">3</span>
-          </button>
-          <button type="button" class="cat-filter-btn" data-cat="Raw Honey & Pure Elixirs" role="tab" aria-selected="false">
-            <span class="cat-icon">🍯</span>
-            <span class="cat-name">Pure Honey</span>
-            <span class="cat-count-badge">2</span>
-          </button>
+        <div class="catalog-search-box">
+          <svg class="search-box-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m16 16 5 5"></path>
+          </svg>
+          <input type="search" id="catalog-search-input" placeholder="Search the pantry" aria-label="Search the pantry" />
+          <button type="button" class="catalog-search-clear" id="catalog-search-clear" hidden aria-label="Clear search">×</button>
         </div>
       </div>
 
       <!-- No Products Found Empty State -->
-      <div class="no-products-found" id="no-products-found" style="display: none;">
-        <div class="no-products-icon">🌿</div>
+      <div class="no-products-found" id="no-products-found" hidden>
         <h3>No matching products found</h3>
         <p id="no-products-query-text">Try searching for "Ajwain Honey", "Okra", "Moringa", or "Snack"</p>
-        <button type="button" class="btn btn-secondary reset-filters-btn" id="reset-filters-btn">Clear Filter & View All 23</button>
+        <button type="button" class="btn btn-secondary reset-filters-btn" id="reset-filters-btn">Clear filters</button>
       </div>
 
       <div class="products-grid" id="products-grid">
-        {bestsellers.map((item, cardIdx) => {
-          const masterStock = item.stockQuantity !== undefined && item.stockQuantity !== null ? Number(item.stockQuantity) : 0;
-          const defaultVariant = item.variants && item.variants.length > 0 ? item.variants[0] : null;
-          const currentPrice = defaultVariant ? defaultVariant.price : item.price;
-          const originalPrice = defaultVariant ? (defaultVariant.originalPrice || item.originalPrice) : item.originalPrice;
-          const currentStock = masterStock;
-          const currentWeight = defaultVariant ? defaultVariant.weight : '100g';
-          const icon = item.category.includes('Honey') ? '🍯' : item.category.includes('Snack') ? '🍿' : item.category.includes('Chip') ? '🥭' : item.category.includes('Cand') ? '🍬' : '🌿';
-
+        {bestsellers.map((item, cardIndex) => {
+          const stock = item.inStock === false ? 0 : Number(item.stockQuantity ?? 0);
+          const variants = item.variants || [];
+          const pack = variants.find((option) => Number(option.stock ?? stock) > 0) || variants[0];
+          const name = cleanProductName(item.name);
+          const weight = pack?.weight || '100g';
+          const price = pack?.price || item.price;
+          const original = pack ? pack.originalPrice : item.originalPrice;
+          const discount = packDiscount(price, original);
+          const available = stock > 0 && Number(pack?.stock ?? stock) > 0;
           return (
-            <div 
+            <article
               class="mn-card product-card"
               data-product-id={item.id}
+              data-stock-quantity={stock}
               data-category={item.category}
-              data-product-name={cleanProductName(item.name)}
-              data-selected-weight={currentWeight}
-              data-selected-price={currentPrice}
-              data-variants={JSON.stringify(item.variants || [])}
-              data-img={item.images && item.images.length > 0 ? item.images[0] : (item.image || item.imageUrl || '')}
-              data-discount={item.discount || '20% OFF'}
+              data-product-name={name}
+              data-flavour={item.flavour}
+              data-selected-weight={weight}
+              data-selected-price={price}
+              data-variants={JSON.stringify(variants)}
+              data-img={item.images?.[0] || ''}
             >
-              {/* Product Visual Banner with Auto-scrolling Carousel */}
               <div class="product-visual" data-carousel>
-                {item.badge && (
-                  <div class="product-visual-badges">
-                    <span class="badge-corner" title={item.badge}>{item.badge}</span>
-                  </div>
-                )}
-                
-                <div class="product-illustration">
-                  <div class="product-carousel-track" data-carousel-track>
-                    {item.images && item.images.length > 0 ? (
-                      item.images.map((imgUrl, imgIdx) => (
-                        <div class={`carousel-slide ${imgIdx === 0 ? 'active' : ''}`} data-slide-index={imgIdx}>
-                          <img 
-                            src={imgUrl} 
-                            alt={`${cleanProductName(item.name)} photo ${imgIdx + 1}`} 
-                            class="product-real-img" 
-                            loading={cardIdx < 4 && imgIdx === 0 ? "eager" : "lazy"} 
-                            decoding="async" 
-                          />
-                        </div>
-                      ))
-                    ) : item.image || item.imageUrl ? (
-                      <div class="carousel-slide active" data-slide-index="0">
-                        <img 
-                          src={item.image || item.imageUrl} 
-                          alt={cleanProductName(item.name)} 
-                          class="product-real-img" 
-                          loading="lazy" 
-                        />
-                      </div>
-                    ) : (
-                      <div class="food-pack-emblem">
-                        <span class="emblem-icon">{icon}</span>
-                        <span class="emblem-label">{item.category.includes('Honey') ? 'RAW HONEY' : item.category.includes('Snack') ? 'ROASTED' : item.category.includes('Chip') ? 'CRISP' : item.category.includes('Cand') ? 'REAL FRUIT' : 'BOTANICAL'}</span>
-                      </div>
-                    )}
-                  </div>
+                <div class="product-carousel-track" data-carousel-track>
+                  {item.images?.length ? item.images.map((url, imageIndex) => (
+                    <div class:list={['carousel-slide', { active: imageIndex === 0 }]} data-slide-index={imageIndex}>
+                      <img src={url} alt={`${name}${imageIndex ? ` · view ${imageIndex + 1}` : ''}`} class="product-real-img" loading={cardIndex < 4 && imageIndex === 0 ? 'eager' : 'lazy'} decoding="async" />
+                    </div>
+                  )) : (
+                    <div class="product-image-fallback" aria-hidden="true"><span>{categoryLabel(item.category)}</span><strong>{name}</strong></div>
+                  )}
                 </div>
-
-                {item.images && item.images.length > 1 && (
-                  <div class="carousel-dots" data-carousel-dots aria-label="Image indicators">
-                    {item.images.map((_, dotIdx) => (
-                      <button
-                        type="button"
-                        class={`carousel-dot ${dotIdx === 0 ? 'active' : ''}`}
-                        data-dot-index={dotIdx}
-                        aria-label={`Show image ${dotIdx + 1}`}
-                      ></button>
+                {(item.images?.length || 0) > 1 && (
+                  <div class="carousel-dots" data-carousel-dots aria-label={`${name} photos`}>
+                    {item.images?.map((_, imageIndex) => (
+                      <button type="button" class:list={['carousel-dot', { active: imageIndex === 0 }]} data-dot-index={imageIndex} aria-label={`Show photo ${imageIndex + 1}`} aria-pressed={String(imageIndex === 0)}></button>
                     ))}
                   </div>
                 )}
-
-                <div class="flavour-tag">
-                  <span>Variant: <strong>{item.flavour || 'Natural Harvest'}</strong></span>
-                </div>
+                <button type="button" class="product-preview" data-quick-view aria-label={`Quick view of ${name}`}>Quick view</button>
               </div>
 
-              {/* Product Details */}
               <div class="product-content">
                 <div class="product-header-meta">
-                  <span class="product-cat-name" title={item.category}>{item.category}</span>
-                  <span class={`stock-indicator ${currentStock <= 10 ? 'low-stock' : ''}`} data-stock-target>
-                    {currentStock <= 0 ? 'Out of stock' : currentStock <= 10 ? `🔥 Only ${currentStock} left` : `${currentStock} left`}
-                  </span>
+                  <span class="product-cat-name">{categoryLabel(item.category)}</span>
+                  <span class="stock-indicator" data-stock-target hidden={available}>Sold out</span>
                 </div>
-
-                <h3 class="product-name" title={cleanProductName(item.name)}>{cleanProductName(item.name)}</h3>
-
-                {/* Rating & Review Count (Real Supabase ratings only; 'New' when 0 reviews) */}
-                {Number(item.reviews) > 0 && Number(item.rating) > 0 ? (
-                  <div class="product-rating" aria-label={`Rated ${item.rating} out of 5 stars with ${item.reviews} reviews`}>
-                    <span class="rating-star">★</span>
-                    <span class="rating-score">{item.rating}</span>
-                    <span class="rating-count">({item.reviews})</span>
-                  </div>
-                ) : (
-                  <div class="product-rating product-rating-new" aria-label="New Harvest — awaiting first verified review">
-                    <span class="rating-new-dot">✨</span>
-                    <span class="rating-count">New Harvest</span>
-                  </div>
-                )}
+                <h3 class="product-name"><a href={`/product/${item.id}`}>{name}</a></h3>
                 <p class="product-desc">{item.desc}</p>
-
-                {/* Pack Size Selector Indicator */}
-                {item.variants && item.variants.length > 0 && (
-                  <div 
-                    class="pack-size-selector" 
-                    data-open-weight-picker 
-                    role="button" 
-                    tabindex="0" 
-                    aria-label={`Select pack size for ${cleanProductName(item.name)}`}
-                    title="Click to view all pack sizes"
-                  >
-                    <span class="pack-size-val" data-weight-display>{currentWeight}</span>
-                    {item.variants.length > 1 ? (
-                      <span class="pack-size-arrow">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                        <span class="pack-size-count">{item.variants.length} sizes</span>
-                      </span>
-                    ) : null}
-                  </div>
-                )}
-
-                {/* Price Box */}
-                <div class="product-price-row">
-                  <div class="price-wrap">
-                    <span class="current-price" data-price-target>{currentPrice}</span>
-                    {originalPrice && (
-                      <span class="original-price" data-orig-price-target>{originalPrice}</span>
-                    )}
-                    <span class="discount-tag" data-discount-target>{item.discount || '20% OFF'}</span>
-                  </div>
+                {item.flavour && <p class="product-flavour">{item.flavour}</p>}
+                <div class="product-rating" hidden={!(Number(item.reviews) > 0 && item.rating > 0)} aria-label={`Rated ${item.rating} out of 5`}>
+                  <span class="rating-star" aria-hidden="true">★</span>
+                  <span class="rating-score">{item.rating}</span>
+                  <span class="rating-count">({item.reviews})</span>
                 </div>
-
-                {/* Add to Cart CTA */}
-                <button 
-                  type="button"
-                  class="btn btn-primary add-to-cart-btn"
-                  data-cart-action
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <path d="M16 10a4 4 0 0 1-8 0"></path>
-                  </svg>
-                  <span>Add To Cart</span>
-                  {item.variants && item.variants.length > 1 && (
-                    <span class="btn-chevron">▾</span>
-                  )}
-                </button>
+                <div class="product-purchase">
+                  <div class="product-price-row">
+                    <div class="price-wrap">
+                      <span class="current-price" data-price-target>{price}</span>
+                      <s class="original-price" data-orig-price-target hidden={!discount}>{original}</s>
+                      <span class="product-savings" data-discount-target hidden={!discount}>{discount}% off</span>
+                    </div>
+                    {variants.length > 1 ? (
+                      <button type="button" class="pack-size-selector" data-open-weight-picker aria-label={`Select pack size for ${name}`}>
+                        <span data-weight-display>{weight}</span><span aria-hidden="true">⌄</span>
+                      </button>
+                    ) : (
+                      <span class="product-pack" data-weight-display>{weight}</span>
+                    )}
+                  </div>
+                  <button type="button" class="btn add-to-cart-btn" data-cart-action disabled={!available} aria-label={`Add ${name} to your bag`}>
+                    <span data-add-label>{available ? 'Add to bag' : 'Sold out'}</span><span aria-hidden="true">+</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
     </div>
   </section>
 
-  <!-- Curated Bundle Deals Section -->
+  <!-- Good things go together Section -->
   <section class="section bundle-section" id="bundles">
     <div class="container">
       <div class="section-header" style="text-align:center;margin-bottom:2.5rem;">
-        <span class="badge badge-orange">Save More, Eat Pure</span>
-        <h2 class="section-title">Curated Bundle Deals</h2>
-        <p class="section-subtitle">Handpicked combos for real savings. Order via WhatsApp for instant dispatch.</p>
+        <h2 class="section-title" data-scroll-scale>Good things go together</h2>
+        <p class="section-subtitle">Three pantry bundles to order directly with us on WhatsApp.</p>
       </div>
       <div class="bundle-grid">
         <div class="bundle-card">
-          <div class="bundle-tag">🌿 BESTSELLER</div>
+          <div class="bundle-tag">PANTRY STARTER</div>
           <h3 class="bundle-name">Starter Kitchen Box</h3>
           <p class="bundle-desc">Perfect for first-timers exploring pure Indian pantry essentials.</p>
           <ul class="bundle-items">
@@ -437,9 +229,9 @@ const initialReels: ProductReel[] = await getReels(8);
           </a>
         </div>
         <div class="bundle-card bundle-featured">
-          <div class="bundle-tag featured-tag">⭐ MOST POPULAR</div>
+          <div class="bundle-tag featured-tag">BOTANICALS & HONEY</div>
           <h3 class="bundle-name">Wellness Pantry Pack</h3>
-          <p class="bundle-desc">Your complete herbal pantry upgrade — 5 powerful botanicals in one box.</p>
+          <p class="bundle-desc">Four botanical powders and ajwain honey for your pantry.</p>
           <ul class="bundle-items">
             <li>✓ Moringa Powder — 200g</li>
             <li>✓ Thankuni Leaf Powder — 100g</li>
@@ -458,9 +250,9 @@ const initialReels: ProductReel[] = await getReels(8);
           </a>
         </div>
         <div class="bundle-card">
-          <div class="bundle-tag">🍿 FUN PACK</div>
+          <div class="bundle-tag">SWEET & SAVOURY</div>
           <h3 class="bundle-name">Snack &amp; Sweet Bundle</h3>
-          <p class="bundle-desc">Guilt-free snacking with real fruit candies and roasted treats.</p>
+          <p class="bundle-desc">A mix of fruit candies, banana chips and roasted snacks.</p>
           <ul class="bundle-items">
             <li>✓ Peri Peri Snack — 200g</li>
             <li>✓ Chat Masala Snack — 200g</li>
@@ -482,94 +274,28 @@ const initialReels: ProductReel[] = await getReels(8);
     </div>
   </section>
 
-  <!-- Brand Story / Oil-Free Dried Daily Essentials Section -->
   <section class="section story-section" id="our-story">
     <div class="container">
-      <div class="story-grid">
-        <div class="story-text-col">
-          <span class="badge badge-green">Our Story</span>
-          <h2 class="section-title" style="margin-top:0.75rem;">Pure Dried Foods,<br/>Zero Oil. Daily Essentials.</h2>
-          <p class="story-para">
-            ManNeeds started with one clear goal — making honest, oil-free dried foods and daily essentials accessible without preservatives, palm oil, or hidden fillers. Too many everyday snacks and powders are deep-fried, bleached, or loaded with synthetic additives.
-          </p>
-          <p class="story-para">
-            We partnered directly with Indian growers and forest harvesters to bring you sun-dried and vacuum-dried fruits, botanical powders, oil-free roasted snacks, and raw wild honey — processed without a single drop of oil and NABL lab-tested for purity.
-          </p>
-          <div class="story-stats">
-            <div class="story-stat">
-              <span class="stat-num">23+</span>
-              <span class="stat-label">Daily Essentials</span>
-            </div>
-            <div class="story-stat">
-              <span class="stat-num">0%</span>
-              <span class="stat-label">Oil &amp; Fillers</span>
-            </div>
-            <div class="story-stat">
-              <span class="stat-num">100%</span>
-              <span class="stat-label">Lab Tested Pure</span>
-            </div>
-          </div>
-        </div>
-        <div class="story-visual-col">
-          <div class="story-visual-card">
-            <div class="story-visual-inner">
-              <div class="story-icon-grid">
-                <div class="story-icon-box">🥭<span>Dried Chips</span></div>
-                <div class="story-icon-box">🌿<span>Herbal Powders</span></div>
-                <div class="story-icon-box">🍯<span>Wild Honey</span></div>
-                <div class="story-icon-box">🍬<span>Fruit Candies</span></div>
-              </div>
-              <div class="story-process-steps">
-                <div class="process-step"><span class="step-dot">1</span><span>Farm Harvested</span></div>
-                <div class="process-step"><span class="step-dot">2</span><span>Oil-Free Dried</span></div>
-                <div class="process-step"><span class="step-dot">3</span><span>NABL Tested</span></div>
-                <div class="process-step"><span class="step-dot">4</span><span>Daily Essentials</span></div>
-              </div>
-            </div>
-          </div>
+      <div class="pantry-story">
+        <img src="/images/products/22-premium-honey/images/1000403105-clean.webp" alt="ManNeeds Premium Honey" loading="lazy" decoding="async" />
+        <div>
+          <h2 class="section-title" data-scroll-scale>From the farm to your shelf</h2>
+          <p>We work with Indian growers and harvesters to bring raw honey, dried fruits and botanical powders into everyday kitchens.</p>
+          <a href="#why-manneeds" class="story-shop-link">What goes into our food <span aria-hidden="true">↓</span></a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Why The Food Standard Works -->
-  <section class="section promise-section" id="why-manneeds">
+  <section class="section quality-section" id="why-manneeds" aria-labelledby="quality-title">
     <div class="container">
-      <div class="promise-card">
-        <div class="promise-header">
-          <span class="badge badge-orange">The Quality Standard</span>
-          <h2 class="section-title">Why 50,000+ Conscious Kitchens Choose Our Pure Foods</h2>
-          <p class="section-subtitle">
-            Pure, authentic Indian kitchen staples without adulteration, synthetic chemicals, or shortcuts.
-          </p>
-        </div>
-
-        <div class="promise-grid">
-          <div class="promise-item">
-            <div class="promise-icon-wrap bg-green">🌱</div>
-            <h4>100% Farm Sourced</h4>
-            <p>Direct partnerships with ethical Indian farming clusters, harvested with respect for soil and seasonal cycles.</p>
-          </div>
-
-          <div class="promise-item">
-            <div class="promise-icon-wrap bg-orange">🔬</div>
-            <h4>Zero Adulteration Guarantee</h4>
-            <p>Every single batch undergoes NABL-certified laboratory screening for heavy metals, pesticides, and adulterants.</p>
-          </div>
-
-          <div class="promise-item">
-            <div class="promise-icon-wrap bg-berry">🌾</div>
-            <h4>100% Oil-Free Dried Foods</h4>
-            <p>Carefully dehydrated and vacuum-dried without a single drop of oil to lock in natural colour, fibre, and nutrition.</p>
-          </div>
-
-          <div class="promise-item">
-            <div class="promise-icon-wrap bg-yellow">🛡️</div>
-            <h4>100% Clean Label Food</h4>
-            <p>Zero synthetic colors, zero artificial preservatives, zero palm oil, and zero added refined sugars.</p>
-          </div>
-        </div>
-      </div>
+      <h2 class="section-title" id="quality-title" data-scroll-scale>Know what you’re buying</h2>
+      <ul class="quality-grid">
+        <li><h3>Ingredients and flavours</h3><p>Check the flavour and listed ingredients on each product page before choosing a pack.</p></li>
+        <li><h3>Nutrition and lab reports</h3><p>See nutrition per 100 g and lab report details where they’re available.</p></li>
+        <li><h3>Storage and shelf life</h3><p>Find storage guidance on the product page and check the pack for its best-before date.</p></li>
+      </ul>
+      <a href="#bestsellers" class="story-shop-link">Browse the pantry <span aria-hidden="true">↗</span></a>
     </div>
   </section>
 
@@ -577,10 +303,9 @@ const initialReels: ProductReel[] = await getReels(8);
   <section class="section testimonials-section" id="reviews">
     <div class="container">
       <div class="section-header" style="text-align:center;margin-bottom:2.5rem;">
-        <span class="badge badge-green">Verified Post-Delivery Feedback</span>
-        <h2 class="section-title">Real Customer Reviews</h2>
+        <h2 class="section-title" data-scroll-scale>From verified customers</h2>
         <p class="section-subtitle">
-          Every review is collected 3–4 days after delivery via WhatsApp or our verified feedback link — never fabricated.
+          Customers can review the products in their delivered orders.
         </p>
         <div class="reviews-summary-pill" id="reviews-summary-pill" style={reviewCount > 0 ? '' : 'display: none;'}>
           <span class="reviews-summary-stars">★★★★★</span>
@@ -616,47 +341,69 @@ const initialReels: ProductReel[] = await getReels(8);
               );
             })}
           </div>
-        ) : (
-          <div class="reviews-empty-card" id="reviews-empty-state">
-            <div class="reviews-empty-icon">💬</div>
-            <h3>Verified Reviews Appear Here Automatically</h3>
-            <p>
-              We never publish fake testimonials. 3–4 days after your order is delivered, you can rate your food via WhatsApp or our feedback link and it syncs directly from Supabase.
-            </p>
-            <div class="reviews-empty-actions">
-              <a href="/review" class="btn btn-primary">Leave a Verified Review</a>
-              <a
-                href="https://wa.me/919748973335?text=Hi%20ManNeeds!%20I%20received%20my%20order%20and%20want%20to%20share%20my%20rating%3A%20"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn whatsapp-support-btn"
-                style="margin-top: 0;"
-              >
-                Rate on WhatsApp
-              </a>
-            </div>
-          </div>
-        )}
+        ) : null}
+      </div>
+      <div class="reviews-empty-card" id="reviews-empty-state" hidden={reviewCount > 0}>
+        <h3>Have a delivered order?</h3>
+        <p>Open it in My Account to submit a verified review.</p>
+      </div>
+      <div class="reviews-empty-actions review-actions">
+        <a href="/review" class="btn btn-primary">Leave a verified review</a>
+        <a href="https://wa.me/919748973335?text=Hi%20ManNeeds!%20I%20received%20my%20order%20and%20want%20to%20share%20my%20rating." target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Rate on WhatsApp ↗</a>
       </div>
     </div>
   </section>
-  </div>
+    <section class="section hero-reels-pane" id="reels">
+      <div class="container hero-reels-inner">
+        <div class="hero-reels-header">
+          <h2 class="hero-reels-title" data-scroll-scale>From our kitchen</h2>
+        </div>
 
-  <!-- VIP Promo CTA -->
-  <section class="section promo-cta-section">
-    <div class="container">
-      <div class="promo-box">
-        <span class="badge badge-orange">Exclusive Welcome Offer</span>
-        <h2 class="promo-title">Bring 100% Honest Harvest To Your Kitchen</h2>
-        <p class="promo-desc">
-          Join over 50,000 households choosing 100% oil-free dried botanicals, raw forest honey, and wholesome snacks. New users get 15% OFF with <strong class="promo-code">MANNEEDS15</strong>, and regular customers get 10% OFF with <strong class="promo-code">MANNEEDS10</strong> at checkout.
-        </p>
-        <div class="promo-btn-wrap">
-          <a href="#bestsellers" class="btn btn-primary">Explore Daily Essentials Now</a>
+        <div id="reels-container">
+          {initialReels.length > 0 ? (
+            <div class="reels-carousel" id="reels-grid">
+              {initialReels.map(({ reel, embed }) => {
+                const platformLabel = reel.platform === 'facebook' ? 'Facebook' : reel.platform === 'youtube' ? 'YouTube' : reel.platform === 'mp4' ? 'Video' : 'Instagram';
+                return (
+                  <div class="reel-card">
+                    <div class="reel-media-frame">
+                      {embed.type === 'video' ? (
+                        <video src={embed.src} controls playsinline preload="metadata" />
+                      ) : (
+                        <iframe
+                          src={embed.src}
+                          title={reel.title}
+                          loading="lazy"
+                          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                          allowfullscreen
+                        ></iframe>
+                      )}
+                    </div>
+                    <div class="reel-card-footer">
+                      <div class="reel-platform-row">
+                        <span class="reel-platform-pill">{platformLabel}</span>
+                        <a href={safeMediaUrl(reel.reel_url) || undefined} target="_blank" rel="noopener noreferrer" class="reel-ext-link">Watch Video ↗</a>
+                      </div>
+                      <h3 class="reel-title">{reel.title}</h3>
+                      {reel.product_name && <span class="reel-product-tag">🛍 {reel.product_name}</span>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+        <div class="reviews-empty-card" id="reels-empty-state" hidden={initialReels.length > 0}>
+          <h3>See what’s in the pantry</h3>
+          <p>Find serving ideas and product videos on Instagram.</p>
+          <div class="reviews-empty-actions">
+            <a href="https://www.instagram.com/manneeds_group/" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              Follow @manneeds_group on Instagram ↗
+            </a>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
   <!-- FAQ Section -->
   <section class="section faq-section" id="faq">
@@ -664,7 +411,7 @@ const initialReels: ProductReel[] = await getReels(8);
       <div class="faq-layout">
         <div class="faq-header-col">
           <span class="badge badge-orange">Got Questions?</span>
-          <h2 class="section-title">Frequently Asked Questions</h2>
+          <h2 class="section-title" data-scroll-scale>Frequently Asked Questions</h2>
           <p class="section-subtitle">Can't find the answer? Reach us on WhatsApp for instant support.</p>
           <a href="https://wa.me/919748973335?text=Hi%20ManNeeds!%20I%20have%20a%20question." target="_blank" rel="noopener noreferrer" class="btn whatsapp-support-btn">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"></path><path d="M11.999 2.003C6.477 2.003 2 6.479 2 12.001c0 1.761.457 3.413 1.253 4.853L2 22.003l5.291-1.237A9.957 9.957 0 0 0 12 22c5.522 0 10-4.477 10-9.999 0-5.523-4.478-10-10.001-10zM12 20c-1.584 0-3.063-.421-4.337-1.157l-.311-.182-3.14.735.782-3.052-.201-.323C3.934 14.746 3.5 13.42 3.5 12 3.5 7.313 7.313 3.5 12 3.5c4.686 0 8.5 3.813 8.5 8.5 0 4.686-3.814 8.5-8.5 8.5z"></path></svg>
@@ -675,7 +422,7 @@ const initialReels: ProductReel[] = await getReels(8);
           <details class="faq-item">
             <summary class="faq-question">What makes ManNeeds different from market spice brands?</summary>
             <div class="faq-answer">
-              <p>Most market brands mix products with cheap fillers like starch or artificial color to increase volume and shelf life. ManNeeds sources directly from farming clusters and runs every batch through NABL-certified lab testing. What you get is exactly what the label says — nothing more, nothing less.</p>
+              <p>ManNeeds works with Indian growers. Check the ingredients on each product page and look for nutrition and lab report details where available.</p>
             </div>
           </details>
           <details class="faq-item">
@@ -714,7 +461,7 @@ const initialReels: ProductReel[] = await getReels(8);
   </section>
 
   <!-- Weight Selection Modal / Bottom Sheet (Quick-commerce style) -->
-  <div id="weight-picker-modal" class="weight-modal-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="weight-modal-title">
+  <div id="weight-picker-modal" class="weight-modal-overlay" aria-hidden="true" inert role="dialog" aria-modal="true" aria-labelledby="weight-modal-title">
     <div class="weight-modal-backdrop" data-close-weight-modal></div>
     <div class="weight-modal-sheet">
       <div class="weight-modal-handle" aria-hidden="true"></div>
@@ -742,24 +489,25 @@ const initialReels: ProductReel[] = await getReels(8);
   </div>
 
   <!-- Product Quick-View Popup (Swiggy Instamart Style) -->
-  <div id="product-detail-modal" class="pd-modal-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="pd-modal-title">
+  <div id="product-detail-modal" class="pd-modal-overlay" aria-hidden="true" inert role="dialog" aria-modal="true" aria-labelledby="pd-modal-title">
     <div class="pd-modal-backdrop" data-close-pd-modal></div>
     <div class="pd-modal-card">
       <div class="pd-modal-handle" aria-hidden="true"></div>
       <button type="button" class="pd-modal-close" data-close-pd-modal aria-label="Close product details">✕</button>
       <div class="pd-modal-body">
-        <a id="pd-modal-img-link" href="/product/1" target="_blank" rel="noopener noreferrer" class="pd-modal-img-wrap" title="Open full product page">
-          <img id="pd-modal-img" src="" alt="" />
+        <a id="pd-modal-img-link" href="/product/1" class="pd-modal-img-wrap" title="Open full product page">
+          <img id="pd-modal-img" alt="" />
         </a>
         <div class="pd-modal-info">
           <div class="pd-modal-meta-row">
             <span class="pd-modal-cat" id="pd-modal-cat">Category</span>
             <span class="pd-modal-stock" id="pd-modal-stock">In stock</span>
           </div>
-          <a id="pd-modal-title-link" href="/product/1" target="_blank" rel="noopener noreferrer" class="pd-modal-title-link">
+          <a id="pd-modal-title-link" href="/product/1" class="pd-modal-title-link">
             <h3 id="pd-modal-title">Product Name</h3>
           </a>
-          <div class="pd-modal-rating" id="pd-modal-rating">✨ New Harvest</div>
+          <div class="pd-modal-rating" id="pd-modal-rating" hidden></div>
+          <p class="product-flavour" id="pd-modal-flavour" hidden></p>
           <p class="pd-modal-desc" id="pd-modal-desc"></p>
 
           <div class="pd-modal-variants-wrap">
@@ -770,572 +518,25 @@ const initialReels: ProductReel[] = await getReels(8);
           <div class="pd-modal-price-row">
             <strong id="pd-modal-price">₹149</strong>
             <span class="pd-modal-orig" id="pd-modal-orig"></span>
-            <span class="pd-modal-off" id="pd-modal-off">20% OFF</span>
+            <span class="pd-modal-off" id="pd-modal-off" hidden></span>
           </div>
 
           <div class="pd-modal-actions">
             <button type="button" class="btn btn-primary pd-modal-add-btn" id="pd-modal-add-btn">
               Add to Cart
             </button>
-            <a id="pd-modal-full-link" href="/product/1" target="_blank" rel="noopener noreferrer" class="btn btn-secondary pdp-open-full-btn">
-              View Full Page ↗
+            <a id="pd-modal-full-link" href="/product/1" class="btn btn-secondary pdp-open-full-btn">
+              View product →
             </a>
           </div>
         </div>
       </div>
     </div>
   </div>
+  </div>
 </MainLayout>
 
 <style is:global>
-  /* Hero */
-  .hero-section {
-    padding-top: 3.75rem;
-    padding-bottom: 2.75rem;
-    background: radial-gradient(circle at 50% 10%, rgba(217, 107, 39, 0.06) 0%, transparent 60%),
-                radial-gradient(circle at 80% 40%, rgba(30, 70, 32, 0.06) 0%, transparent 50%),
-                var(--bg-base);
-  }
-
-  /* Responsive Top Flow: Mobile = Compact Hero -> Products -> Reels; Desktop = Hero (Left) + Reels (Right) -> Products */
-  .top-flow {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .top-flow > #hero {
-    order: 1;
-  }
-
-  .top-flow > #bestsellers {
-    order: 2;
-  }
-
-  .top-flow > #bundles {
-    order: 3;
-  }
-
-  .top-flow > #our-story {
-    order: 4;
-  }
-
-  .top-flow > #why-manneeds {
-    order: 5;
-  }
-
-  .top-flow > #reviews {
-    order: 6;
-  }
-
-  .top-flow > #reels {
-    order: 7;
-    padding: 0 0 3rem;
-    background: var(--bg-surface);
-  }
-
-  .hero-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 1.5rem;
-  }
-
-  .hero-content {
-    width: 100%;
-    max-width: 720px;
-  }
-
-  .hero-reels-pane {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .hero-reels-header {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.45rem;
-    margin-bottom: 1.15rem;
-    text-align: center;
-  }
-
-  .hero-reels-title {
-    font-size: 1.35rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    margin: 0;
-  }
-
-  @media (min-width: 1024px) {
-    .top-flow {
-      display: grid;
-      grid-template-columns: minmax(1.5rem, 1fr) minmax(0, calc(var(--max-width) * 0.45)) minmax(0, calc(var(--max-width) * 0.55)) minmax(1.5rem, 1fr);
-      align-items: center;
-      background: radial-gradient(circle at 30% 15%, rgba(217, 107, 39, 0.06) 0%, transparent 55%),
-                  radial-gradient(circle at 80% 35%, rgba(30, 70, 32, 0.06) 0%, transparent 50%),
-                  var(--bg-base);
-    }
-
-    .top-flow > #hero {
-      grid-column: 2;
-      grid-row: 1;
-      order: unset;
-      background: transparent;
-      padding: 2.75rem 1.5rem 2.75rem 0;
-    }
-
-    .top-flow > #reels {
-      grid-column: 3;
-      grid-row: 1;
-      order: unset;
-      background: transparent;
-      padding: 2.75rem 0 2.75rem 1.5rem;
-    }
-
-    .top-flow > #bestsellers,
-    .top-flow > #bundles,
-    .top-flow > #our-story,
-    .top-flow > #why-manneeds,
-    .top-flow > #reviews {
-      grid-column: 1 / -1;
-      order: unset;
-    }
-
-    .top-flow > #bestsellers {
-      grid-row: 2;
-      background: var(--bg-base);
-    }
-
-    .hero-container {
-      padding-left: 0;
-      padding-right: 0;
-      align-items: flex-start;
-      text-align: left;
-    }
-
-    .hero-reels-inner {
-      padding-left: 0;
-      padding-right: 0;
-    }
-
-    .hero-content {
-      max-width: none;
-    }
-
-    .hero-actions {
-      justify-content: flex-start !important;
-    }
-
-    .hero-reels-header {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-      text-align: left;
-      margin-bottom: 0.9rem;
-    }
-
-    .hero-reels-pane .reels-carousel {
-      display: flex;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      gap: 1rem;
-      padding-bottom: 0.5rem;
-    }
-
-    .hero-reels-pane .reel-card {
-      flex: 0 0 245px;
-      scroll-snap-align: start;
-    }
-  }
-
-  .hero-badge {
-    margin-bottom: 1.5rem;
-  }
-
-  .badge-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--mn-cta);
-    display: inline-block;
-  }
-
-  .hero-title {
-    font-size: clamp(2.8rem, 6.5vw, 4.8rem);
-    font-weight: 900;
-    line-height: 1.05;
-    margin-bottom: 0.75rem;
-    letter-spacing: -0.035em;
-    color: var(--mn-primary);
-  }
-
-  .hero-tagline-sub {
-    font-family: var(--font-heading);
-    font-size: clamp(1.2rem, 3vw, 1.8rem);
-    font-weight: 800;
-    color: var(--text-secondary);
-    letter-spacing: 0.12em;
-    margin-bottom: 1.25rem;
-  }
-
-  .hero-description {
-    font-size: clamp(1.05rem, 2vw, 1.2rem);
-    color: var(--text-secondary);
-    line-height: 1.6;
-    margin-bottom: 2.25rem;
-    max-width: 680px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  .hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 1rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .hero-btn-main {
-    padding: 0.95rem 1.85rem;
-    font-size: 1.05rem;
-  }
-
-  .hero-btn-secondary {
-    padding: 0.95rem 1.65rem;
-    font-size: 1rem;
-    font-weight: 700;
-    border-radius: 999px;
-    border: 1px solid var(--border-color, rgba(234, 88, 12, 0.35));
-    background: rgba(234, 88, 12, 0.08);
-    color: var(--text-primary);
-    transition: all 0.2s ease;
-  }
-
-  .hero-btn-secondary:hover {
-    background: rgba(234, 88, 12, 0.16);
-    border-color: rgba(234, 88, 12, 0.6);
-    transform: translateY(-2px);
-  }
-
-
-  /* Section Styles */
-  .section {
-    padding-top: 4.5rem;
-    padding-bottom: 4.5rem;
-  }
-
-  .section-header {
-    text-align: center;
-    max-width: 650px;
-    margin-left: auto;
-    margin-right: auto;
-    margin-bottom: 3.5rem;
-  }
-
-  .section-header-flex {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    margin-bottom: 2.75rem;
-  }
-
-  @media (min-width: 768px) {
-    .section-header-flex {
-      flex-direction: row;
-      align-items: flex-end;
-      justify-content: space-between;
-    }
-  }
-
-  .section-title {
-    font-size: clamp(1.85rem, 4vw, 2.75rem);
-    margin-top: 0.75rem;
-    margin-bottom: 0.75rem;
-    letter-spacing: -0.03em;
-  }
-
-  .section-subtitle {
-    color: var(--text-secondary);
-    font-size: 1.02rem;
-    line-height: 1.6;
-  }
-
-  /* Header action pill */
-  .header-action-badge {
-    display: flex;
-    align-items: center;
-  }
-
-  .live-status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.45rem 1rem;
-    border-radius: var(--radius-full);
-    background: #ECFDF5;
-    border: 1px solid #A7F3D0;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: #065F46;
-  }
-
-  .pulse-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #10B981;
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-    animation: pulse-ring 2s infinite;
-  }
-
-  @keyframes pulse-ring {
-    0% {
-      transform: scale(0.95);
-      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-    }
-    70% {
-      transform: scale(1);
-      box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
-    }
-    100% {
-      transform: scale(0.95);
-      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-    }
-  }
-
-  /* Category Filters Bar & Search Controls */
-  .category-filters-container {
-    margin-bottom: 2.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
-  .catalog-search-box {
-    position: relative;
-    max-width: 480px;
-    display: flex;
-    align-items: center;
-  }
-
-  .search-box-icon {
-    position: absolute;
-    left: 1.15rem;
-    color: var(--text-muted);
-    pointer-events: none;
-  }
-
-  #catalog-search-input {
-    width: 100%;
-    padding: 0.75rem 2.5rem 0.75rem 2.9rem;
-    border: 1.5px solid var(--border-subtle);
-    border-radius: var(--radius-full);
-    background: var(--bg-surface);
-    font-size: 0.92rem;
-    color: var(--text-primary);
-    outline: none;
-    transition: all var(--transition-fast);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
-  }
-
-  #catalog-search-input::placeholder {
-    color: var(--text-muted);
-  }
-
-  #catalog-search-input:focus {
-    border-color: var(--mn-cta);
-    box-shadow: 0 0 0 3px rgba(222, 110, 53, 0.16);
-  }
-
-  .catalog-search-clear {
-    position: absolute;
-    right: 0.85rem;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--radius-full);
-    border: none;
-    background: #E5E7EB;
-    color: #4B5563;
-    font-size: 0.75rem;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background var(--transition-fast);
-  }
-
-  .catalog-search-clear:hover {
-    background: #D1D5DB;
-    color: #111827;
-  }
-
-  .category-filters-bar {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    overflow-x: auto;
-    padding-bottom: 0.4rem;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    min-width: 0;
-  }
-  .category-filters-bar::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* No Products Empty State */
-  .no-products-found {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3.5rem 1.5rem;
-    text-align: center;
-    background: #FAFAFA;
-    border: 1.5px dashed var(--border-subtle);
-    border-radius: var(--radius-lg);
-    margin: 1rem 0 2.5rem;
-  }
-
-  .no-products-icon {
-    font-size: 2.5rem;
-    margin-bottom: 0.85rem;
-  }
-
-  .no-products-found h3 {
-    font-family: var(--font-heading);
-    font-size: 1.35rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    margin-bottom: 0.4rem;
-  }
-
-  .no-products-found p {
-    color: var(--text-secondary);
-    font-size: 0.92rem;
-    margin-bottom: 1.25rem;
-    max-width: 360px;
-  }
-
-  .reset-filters-btn {
-    padding: 0.65rem 1.4rem;
-    font-size: 0.88rem;
-  }
-
-  .cat-filter-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.6rem 1.15rem;
-    background: var(--bg-surface);
-    border: 1.5px solid var(--border-subtle);
-    border-radius: var(--radius-full);
-    font-family: var(--font-heading);
-    font-weight: 700;
-    font-size: 0.88rem;
-    color: var(--text-secondary);
-    cursor: pointer;
-    white-space: nowrap;
-    flex-shrink: 0;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  }
-
-  .cat-filter-btn:hover {
-    border-color: var(--mn-cta);
-    color: var(--mn-cta);
-    background: var(--bg-subtle);
-    transform: translateY(-1px);
-  }
-
-  .cat-filter-btn.active {
-    background: var(--gradient-primary);
-    color: #FFFFFF;
-    border-color: var(--mn-cta);
-    box-shadow: 0 4px 14px rgba(222, 110, 53, 0.25);
-  }
-
-  .cat-icon {
-    font-size: 1.1rem;
-    line-height: 1;
-  }
-
-  .cat-name {
-    letter-spacing: -0.01em;
-  }
-
-  .cat-count-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.72rem;
-    font-weight: 800;
-    padding: 0.15rem 0.5rem;
-    border-radius: var(--radius-full);
-    background: var(--bg-subtle);
-    color: var(--text-muted);
-  }
-
-  .cat-filter-btn.active .cat-count-badge {
-    background: rgba(255, 255, 255, 0.25);
-    color: #FFFFFF;
-  }
-
-  /* Pack Size Indicator on Card */
-  .pack-size-selector {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.22rem 0.55rem;
-    background: var(--bg-subtle);
-    border: 1.2px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition: all 0.15s ease-in-out;
-    margin-top: 0.25rem;
-    margin-bottom: 0.5rem;
-    width: fit-content;
-    user-select: none;
-  }
-
-  .pack-size-selector:hover {
-    border-color: var(--mn-cta);
-    color: var(--mn-cta);
-    background: var(--bg-tint-orange);
-    transform: translateY(-1px);
-  }
-
-  .pack-size-val {
-    font-weight: 800;
-    color: inherit;
-  }
-
-  .pack-size-arrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    color: var(--text-muted);
-    font-size: 0.68rem;
-    font-weight: 600;
-  }
-
-  .pack-size-selector:hover .pack-size-arrow {
-    color: var(--mn-cta);
-  }
-
-  .btn-chevron {
-    font-size: 0.85rem;
-    line-height: 1;
-    margin-left: 2px;
-    opacity: 0.9;
-    font-weight: 800;
-  }
-
   /* Weight Selection Modal / Bottom Sheet (Quick-commerce style) */
   .weight-modal-overlay {
     position: fixed;
@@ -1630,913 +831,7 @@ const initialReels: ProductReel[] = await getReels(8);
     transform: scale(1.05);
   }
 
-  /* Fallback legacy weight pill styles */
-  .weight-variants-box {
-    display: none;
-  }
-
-  .product-card.hidden-category {
-    display: none !important;
-  }
-
-  /* Products Grid */
-  .products-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.75rem;
-  }
-
-  @media (min-width: 640px) {
-    .products-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .products-grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
-  }
-
-  .product-card {
-    display: flex;
-    flex-direction: column;
-    padding: 0.85rem;
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
-    transition: all var(--transition-smooth);
-  }
-
-  .product-card:hover {
-    border-color: rgba(222, 110, 53, 0.35);
-    box-shadow: var(--shadow-md);
-    transform: translateY(-3px);
-  }
-
-  /* 2X LARGER PRODUCT VISUAL & CAROUSEL (310px vs 190px) */
-  .product-visual {
-    position: relative;
-    height: 310px;
-    border-radius: var(--radius-md);
-    background: linear-gradient(180deg, #FBF8F3 0%, #F5EFE6 100%);
-    border: 1px solid var(--border-subtle);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 0.65rem;
-    overflow: hidden;
-    flex-shrink: 0;
-  }
-
-  .product-visual-badges {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    right: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    z-index: 2;
-    pointer-events: none;
-    width: calc(100% - 20px);
-  }
-
-  .discount-badge {
-    background: var(--mn-cta);
-    color: #FFFFFF;
-    font-size: 0.68rem;
-    font-weight: 800;
-    padding: 0.2rem 0.55rem;
-    border-radius: var(--radius-sm);
-    box-shadow: 0 2px 6px rgba(222, 110, 53, 0.25);
-    white-space: nowrap;
-    flex-shrink: 0;
-    line-height: 1.2;
-  }
-
-  .badge-corner {
-    background: var(--bg-surface);
-    color: var(--text-secondary);
-    border: 1px solid var(--border-subtle);
-    font-size: 0.65rem;
-    font-weight: 700;
-    padding: 0.2rem 0.55rem;
-    border-radius: var(--radius-full);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 62%;
-    flex-shrink: 1;
-    line-height: 1.2;
-  }
-
-  .product-illustration {
-    width: 100%;
-    height: 100%;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-
-  .product-carousel-track {
-    width: 100%;
-    height: 100%;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .carousel-slide {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.4s ease, transform 0.4s ease;
-    transform: scale(0.96);
-    pointer-events: none;
-  }
-
-  .carousel-slide.active {
-    opacity: 1;
-    visibility: visible;
-    transform: scale(1);
-    pointer-events: auto;
-  }
-
-  .product-real-img {
-    width: 100%;
-    height: 100%;
-    max-height: 285px;
-    object-fit: contain;
-    padding: 0.4rem;
-    transition: transform var(--transition-bounce);
-    user-select: none;
-    -webkit-user-drag: none;
-  }
-
-  .product-card:hover .carousel-slide.active .product-real-img {
-    transform: translateY(-4px) scale(1.05);
-  }
-
-  .carousel-dots {
-    position: absolute;
-    bottom: 6px;
-    left: 0;
-    right: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    z-index: 3;
-    pointer-events: auto;
-  }
-
-  .carousel-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.22);
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .carousel-dot:hover {
-    background: rgba(0, 0, 0, 0.45);
-  }
-
-  .carousel-dot.active {
-    width: 14px;
-    height: 5px;
-    border-radius: 4px;
-    background: var(--mn-primary);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  }
-
-  html[data-theme="dark"] .carousel-dot {
-    background: rgba(255, 255, 255, 0.28);
-  }
-
-  html[data-theme="dark"] .carousel-dot:hover {
-    background: rgba(255, 255, 255, 0.55);
-  }
-
-  html[data-theme="dark"] .carousel-dot.active {
-    background: #E87A38;
-  }
-
-  .food-pack-emblem {
-    width: 120px;
-    height: 120px;
-    border-radius: var(--radius-full);
-    background: var(--bg-card);
-    border: 1.5px solid var(--border-subtle);
-    box-shadow: 0 6px 18px rgba(30, 70, 32, 0.08);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    transition: transform var(--transition-bounce), box-shadow var(--transition-smooth), border-color var(--transition-smooth);
-  }
-
-  .product-card:hover .food-pack-emblem {
-    transform: translateY(-3px) scale(1.05);
-    border-color: var(--mn-cta);
-    box-shadow: 0 8px 22px rgba(217, 107, 39, 0.2);
-  }
-
-  .emblem-icon {
-    font-size: 3rem;
-    line-height: 1;
-    margin-bottom: 3px;
-  }
-
-  .emblem-label {
-    font-size: 0.65rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    color: var(--mn-primary);
-  }
-
-  .flavour-tag {
-    position: absolute;
-    bottom: 22px;
-    font-size: 0.68rem;
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid var(--border-subtle);
-    padding: 0.15rem 0.55rem;
-    border-radius: var(--radius-full);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    z-index: 2;
-  }
-
-  html.dark .flavour-tag,
-  [data-theme="dark"] .flavour-tag {
-    background: rgba(21, 25, 31, 0.92);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border-color: rgba(255, 255, 255, 0.14);
-    color: #EEF2F6;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-  }
-
-  /* SMALLER, COMPACT DETAILS */
-  .product-content {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    justify-content: space-between;
-  }
-
-  .product-header-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.35rem;
-    width: 100%;
-    min-width: 0;
-    margin-bottom: 0.22rem;
-    height: 18px;
-  }
-
-  .product-cat-name {
-    font-size: 0.64rem;
-    font-weight: 700;
-    color: var(--mn-primary);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-    flex: 1;
-    line-height: 1.2;
-  }
-
-  .stock-indicator {
-    font-size: 0.6rem;
-    font-weight: 700;
-    color: #16A34A;
-    background: rgba(22, 163, 74, 0.08);
-    border: 1px solid rgba(22, 163, 74, 0.22);
-    padding: 0.1rem 0.45rem;
-    border-radius: var(--radius-full);
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    line-height: 1.2;
-  }
-
-  .stock-indicator.low-stock {
-    color: #DC2626;
-    background: rgba(239, 68, 68, 0.1);
-    border-color: rgba(239, 68, 68, 0.25);
-  }
-
-  .product-rating {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    background: rgba(22, 163, 74, 0.08);
-    border: 1px solid rgba(22, 163, 74, 0.2);
-    padding: 0.1rem 0.38rem;
-    border-radius: var(--radius-full);
-    width: fit-content;
-    margin-bottom: 0.28rem;
-    line-height: 1;
-  }
-
-  .rating-star {
-    color: #F59E0B;
-    font-size: 0.68rem;
-    line-height: 1;
-  }
-
-  .rating-score {
-    font-size: 0.68rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    line-height: 1;
-  }
-
-  .rating-count {
-    font-size: 0.6rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    line-height: 1;
-  }
-
-  .product-name {
-    font-size: 0.92rem;
-    margin-bottom: 0.3rem;
-    line-height: 1.25;
-    min-height: 2.3rem;
-    height: 2.3rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    font-weight: 700;
-  }
-
-  .product-desc {
-    font-size: 0.76rem;
-    color: var(--text-secondary);
-    line-height: 1.35;
-    margin-bottom: 0.45rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    min-height: 2.05rem;
-  }
-
-  .weight-variants-box {
-    margin-bottom: 0.45rem;
-  }
-
-  .product-price-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.55rem;
-    padding-top: 0.45rem;
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  .price-wrap {
-    display: flex;
-    align-items: baseline;
-    gap: 0.4rem;
-    flex-wrap: nowrap;
-  }
-
-  .current-price {
-    font-family: var(--font-heading);
-    font-size: 1.05rem;
-    font-weight: 800;
-    color: var(--text-primary);
-  }
-
-  .original-price {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    text-decoration: line-through;
-  }
-
-  /* High-contrast, crystal clear discount tag to the right of MRP */
-  .discount-tag {
-    font-size: 0.68rem;
-    font-weight: 800;
-    color: #15803d;
-    background: #ecfdf5;
-    border: 1px solid #bbf7d0;
-    padding: 0.08rem 0.38rem;
-    border-radius: 4px;
-    white-space: nowrap;
-    line-height: 1.1;
-    display: inline-flex;
-    align-items: center;
-    letter-spacing: 0.02em;
-  }
-
-  html.dark .discount-tag,
-  [data-theme="dark"] .discount-tag {
-    color: #4ade80;
-    background: rgba(34, 197, 94, 0.14);
-    border: 1px solid rgba(74, 222, 128, 0.28);
-  }
-
-  .save-tag {
-    display: none;
-  }
-
-  .add-to-cart-btn {
-    width: 100%;
-    height: 38px;
-    padding: 0 0.75rem;
-    font-size: 0.82rem;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: var(--gradient-primary);
-    box-shadow: var(--shadow-cta);
-  }
-
-  /* Promise Section */
-  .promise-card {
-    background: #FFFFFF;
-    border-radius: var(--radius-xl);
-    padding: 4rem 2.5rem;
-    box-shadow: var(--shadow-sm);
-    border: 1px solid var(--border-subtle);
-  }
-
-  .promise-header {
-    text-align: center;
-    max-width: 600px;
-    margin: 0 auto 3rem auto;
-  }
-
-  .promise-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 2.5rem;
-  }
-
-  @media (min-width: 640px) {
-    .promise-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .promise-grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
-  }
-
-  .promise-item {
-    text-align: center;
-  }
-
-  .promise-icon-wrap {
-    width: 60px;
-    height: 60px;
-    border-radius: var(--radius-lg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.8rem;
-    margin: 0 auto 1.25rem auto;
-  }
-
-  .promise-item h4 {
-    font-size: 1.15rem;
-    margin-bottom: 0.6rem;
-  }
-
-  .promise-item p {
-    font-size: 0.88rem;
-    color: var(--text-secondary);
-    line-height: 1.6;
-  }
-
-
-  /* Promo Box */
-  .promo-box {
-    background: linear-gradient(135deg, #FDF7F0 0%, #F8EDE0 100%);
-    border: 1px solid rgba(217, 107, 39, 0.3);
-    border-radius: var(--radius-xl);
-    padding: 4rem 2rem;
-    text-align: center;
-  }
-
-  .promo-title {
-    font-size: clamp(1.8rem, 4.5vw, 2.8rem);
-    margin-top: 1rem;
-    margin-bottom: 1rem;
-    color: #5C2708;
-  }
-
-  .promo-desc {
-    color: #7D3710;
-    font-size: 1.05rem;
-    max-width: 620px;
-    margin: 0 auto 2.25rem auto;
-    line-height: 1.6;
-  }
-
-  .promo-code {
-    background: #FFFFFF;
-    color: var(--mn-cta);
-    padding: 0.2rem 0.6rem;
-    border-radius: 6px;
-    border: 1px dashed var(--mn-cta);
-    font-weight: 800;
-  }
-
-  /* Dark mode contrast fixes for Hero, Status Pill, Promo Box */
-  html.dark .hero-title,
-  [data-theme="dark"] .hero-title {
-    color: var(--text-primary);
-  }
-
-  html.dark .live-status-pill,
-  [data-theme="dark"] .live-status-pill {
-    background: rgba(16, 185, 129, 0.12);
-    border-color: rgba(16, 185, 129, 0.3);
-    color: #6EE7B7;
-  }
-
-  html.dark .promo-box,
-  [data-theme="dark"] .promo-box {
-    background: linear-gradient(135deg, #1E1612 0%, #171310 100%);
-    border-color: rgba(222, 110, 53, 0.35);
-  }
-
-  html.dark .promo-title,
-  [data-theme="dark"] .promo-title {
-    color: #F8FAFC;
-  }
-
-  html.dark .promo-desc,
-  [data-theme="dark"] .promo-desc {
-    color: #CBD5E1;
-  }
-
-  html.dark .promo-code,
-  [data-theme="dark"] .promo-code {
-    background: rgba(222, 110, 53, 0.18);
-    color: #FFAA7D;
-  }
-
-  /* ========================================================= */
-  /* PLIX-INSPIRED COMPACT MOBILE OPTIMIZATIONS (< 768px) */
-  /* ========================================================= */
   @media (max-width: 768px) {
-    /* Tighten section padding: reduces dead space by ~60% */
-    .section {
-      padding-top: 1.5rem !important;
-      padding-bottom: 1.5rem !important;
-    }
-
-    /* Hero compacting so Products appear immediately at the top on mobile */
-    .hero-section {
-      padding-top: 0.95rem !important;
-      padding-bottom: 0.65rem !important;
-    }
-
-    .hero-badge {
-      font-size: 0.68rem !important;
-      padding: 0.22rem 0.6rem !important;
-      margin-bottom: 0.45rem !important;
-    }
-
-    .hero-title {
-      font-size: 1.65rem !important;
-      line-height: 1.08 !important;
-      margin-bottom: 0.25rem !important;
-    }
-
-    .hero-tagline-sub {
-      font-size: 0.78rem !important;
-      margin-bottom: 0.65rem !important;
-    }
-
-    .hero-description {
-      font-size: 0.88rem !important;
-      line-height: 1.45 !important;
-      margin-bottom: 1.25rem !important;
-      max-width: 100% !important;
-    }
-
-    .hero-actions {
-      gap: 0.5rem !important;
-      margin-bottom: 0.35rem !important;
-    }
-
-    .hero-btn-main,
-    .hero-btn-secondary {
-      width: auto !important;
-      max-width: none !important;
-      padding: 0.58rem 0.95rem !important;
-      font-size: 0.84rem !important;
-      justify-content: center;
-    }
-
-    #bestsellers.section {
-      padding-top: 1.1rem !important;
-    }
-
-    /* Catalog Section Header */
-    .section-header-flex {
-      margin-bottom: 1rem !important;
-      gap: 0.5rem !important;
-    }
-
-    .section-title {
-      font-size: 1.45rem !important;
-      margin-top: 0.25rem !important;
-      margin-bottom: 0.35rem !important;
-    }
-
-    .section-subtitle {
-      font-size: 0.82rem !important;
-      line-height: 1.4 !important;
-    }
-
-    .header-action-badge {
-      display: none !important;
-    }
-
-    .category-filters-container {
-      margin-bottom: 1.25rem !important;
-    }
-
-    .catalog-search-box {
-      padding: 0.55rem 0.85rem !important;
-      margin-bottom: 0.75rem !important;
-      font-size: 0.85rem !important;
-    }
-
-    .category-filters-bar {
-      gap: 0.45rem !important;
-      padding-bottom: 0.35rem !important;
-    }
-
-    .cat-filter-btn {
-      padding: 0.4rem 0.75rem !important;
-      font-size: 0.78rem !important;
-    }
-
-    /* 2-COLUMN MOBILE PRODUCT GRID (Readable, Tap-Friendly D2C Layout) */
-    .products-section .container {
-      padding-left: 0.75rem !important;
-      padding-right: 0.75rem !important;
-      max-width: 100% !important;
-      box-sizing: border-box !important;
-    }
-
-    .products-grid {
-      grid-template-columns: repeat(2, 1fr) !important;
-      gap: 0.65rem !important;
-      width: 100% !important;
-      box-sizing: border-box !important;
-    }
-
-    .product-card {
-      padding: 0.6rem !important;
-      border-radius: 12px !important;
-      display: flex !important;
-      flex-direction: column !important;
-      justify-content: space-between !important;
-      height: 100% !important;
-      box-sizing: border-box !important;
-      min-width: 0 !important;
-      overflow: hidden !important;
-    }
-
-    .product-visual {
-      height: 150px !important;
-      margin-bottom: 0.5rem !important;
-      border-radius: 9px !important;
-      flex-shrink: 0 !important;
-      position: relative !important;
-    }
-
-    .food-pack-emblem {
-      width: 78px !important;
-      height: 78px !important;
-    }
-
-    .emblem-icon {
-      font-size: 2rem !important;
-      line-height: 1 !important;
-    }
-
-    .emblem-label {
-      font-size: 0.54rem !important;
-      letter-spacing: 0.04em !important;
-    }
-
-    .product-real-img {
-      max-height: 142px !important;
-      padding: 0.2rem !important;
-    }
-
-    .carousel-dots {
-      bottom: 5px !important;
-      gap: 3px !important;
-    }
-
-    .carousel-dot {
-      width: 4px !important;
-      height: 4px !important;
-    }
-
-    .carousel-dot.active {
-      width: 11px !important;
-      height: 4px !important;
-      border-radius: 3px !important;
-    }
-
-    .product-visual-badges {
-      top: 5px !important;
-      left: 5px !important;
-      right: 5px !important;
-      width: calc(100% - 10px) !important;
-      gap: 3px !important;
-    }
-
-    .discount-badge {
-      font-size: 0.6rem !important;
-      padding: 2px 5px !important;
-      border-radius: 4px !important;
-      white-space: nowrap !important;
-      flex-shrink: 0 !important;
-      line-height: 1.1 !important;
-    }
-
-    .badge-corner {
-      display: none !important;
-    }
-
-    .flavour-tag {
-      display: none !important;
-    }
-
-    .product-content {
-      display: flex !important;
-      flex-direction: column !important;
-      flex: 1 !important;
-      justify-content: space-between !important;
-      min-width: 0 !important;
-    }
-
-    .product-header-meta {
-      margin-bottom: 0.25rem !important;
-      height: 16px !important;
-      gap: 4px !important;
-      width: 100% !important;
-      min-width: 0 !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-    }
-
-    .product-cat-name {
-      font-size: 0.58rem !important;
-      white-space: nowrap !important;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
-      min-width: 0 !important;
-      flex: 1 1 auto !important;
-      line-height: 1 !important;
-    }
-
-    .stock-indicator {
-      font-size: 0.58rem !important;
-      padding: 0 5px !important;
-      white-space: nowrap !important;
-      flex-shrink: 0 !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      line-height: 1 !important;
-      height: 16px !important;
-      border-radius: 4px !important;
-      box-sizing: border-box !important;
-      font-weight: 700 !important;
-    }
-
-    .product-name {
-      font-size: 0.84rem !important;
-      line-height: 1.25 !important;
-      min-height: 2.1rem !important;
-      max-height: 2.1rem !important;
-      height: 2.1rem !important;
-      margin-bottom: 0.25rem !important;
-      display: -webkit-box !important;
-      -webkit-line-clamp: 2 !important;
-      -webkit-box-orient: vertical !important;
-      overflow: hidden !important;
-      font-weight: 700 !important;
-    }
-
-    .product-rating {
-      height: 17px !important;
-      padding: 0 5px !important;
-      margin-bottom: 0.3rem !important;
-      gap: 2.5px !important;
-      border-radius: 4px !important;
-      line-height: 1 !important;
-      width: fit-content !important;
-      display: inline-flex !important;
-      align-items: center !important;
-    }
-
-    .rating-star {
-      font-size: 0.62rem !important;
-      line-height: 1 !important;
-    }
-
-    .rating-score {
-      font-size: 0.64rem !important;
-      line-height: 1 !important;
-    }
-
-    .rating-count {
-      font-size: 0.58rem !important;
-      line-height: 1 !important;
-    }
-
-    .product-desc {
-      display: none !important;
-    }
-
-    .pack-size-selector {
-      margin-top: 0 !important;
-      margin-bottom: 0.35rem !important;
-      padding: 0 7px !important;
-      height: 22px !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      gap: 4px !important;
-      font-size: 0.68rem !important;
-      border-radius: 5px !important;
-      background: var(--bg-subtle) !important;
-      border: 1px solid var(--border-subtle) !important;
-      color: var(--text-secondary) !important;
-      width: fit-content !important;
-      cursor: pointer !important;
-    }
-
-    .pack-size-arrow {
-      display: inline-flex !important;
-      align-items: center !important;
-      gap: 2px !important;
-    }
-
-    .pack-size-arrow svg {
-      width: 9px !important;
-      height: 9px !important;
-    }
-
-    .pack-size-count {
-      display: inline !important;
-      font-size: 0.62rem !important;
-    }
-
-    .weight-variants-box {
-      display: none !important;
-    }
-
-    .btn-chevron {
-      font-size: 0.62rem !important;
-      margin-left: 1px !important;
-    }
-
     /* Mobile Bottom Sheet Modal */
     .weight-modal-overlay {
       align-items: flex-end !important;
@@ -2573,254 +868,75 @@ const initialReels: ProductReel[] = await getReels(8);
       padding: 0.6rem 0.75rem !important;
     }
 
-    .product-price-row {
-      margin-bottom: 0.4rem !important;
-      padding-top: 0.25rem !important;
-      height: auto !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: flex-start !important;
-    }
-
-    .price-wrap {
-      display: flex !important;
-      align-items: baseline !important;
-      gap: 5px !important;
-      flex-wrap: wrap !important;
-      width: 100% !important;
-    }
-
-    .current-price {
-      font-size: 0.95rem !important;
-      line-height: 1.1 !important;
-      font-weight: 800 !important;
-    }
-
-    .original-price {
-      font-size: 0.68rem !important;
-      line-height: 1 !important;
-      text-decoration: line-through !important;
-    }
-
-    .discount-tag {
-      font-size: 0.58rem !important;
-      font-weight: 800 !important;
-      padding: 1.5px 4px !important;
-      border-radius: 3px !important;
-      line-height: 1.1 !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      white-space: nowrap !important;
-    }
-
-    .save-tag {
-      display: none !important;
-    }
-
-    .add-to-cart-btn {
-      height: 34px !important;
-      padding: 0 8px !important;
-      font-size: 0.76rem !important;
-      border-radius: 7px !important;
-      gap: 5px !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      margin-top: auto !important;
-      white-space: nowrap !important;
-      width: 100% !important;
-      font-weight: 700 !important;
-    }
-
-    .add-to-cart-btn svg {
-      width: 14px !important;
-      height: 14px !important;
-    }
-
-    /* Promise / Standard Section */
-    .promise-card {
-      padding: 1.5rem 1rem !important;
-      border-radius: 14px !important;
-    }
-
-    .promise-header {
-      margin-bottom: 1.25rem !important;
-    }
-
-    .promise-grid {
-      grid-template-columns: repeat(2, 1fr) !important;
-      gap: 0.75rem !important;
-    }
-
-    .promise-item {
-      padding: 0.75rem 0.5rem !important;
-    }
-
-    .promise-icon-wrap {
-      width: 38px !important;
-      height: 38px !important;
-      font-size: 1.25rem !important;
-      margin-bottom: 0.4rem !important;
-    }
-
-    .promise-item h4 {
-      font-size: 0.82rem !important;
-      margin-bottom: 0.2rem !important;
-    }
-
-    .promise-item p {
-      font-size: 0.7rem !important;
-      line-height: 1.35 !important;
-      display: -webkit-box !important;
-      -webkit-line-clamp: 2 !important;
-      -webkit-box-orient: vertical !important;
-      overflow: hidden !important;
-    }
-
-    /* VIP Promo Box */
-    .promo-box {
-      padding: 1.5rem 1rem !important;
-      border-radius: 14px !important;
-    }
-
-    .promo-title {
-      font-size: 1.35rem !important;
-      margin-top: 0.5rem !important;
-      margin-bottom: 0.5rem !important;
-    }
-
-    .promo-desc {
-      font-size: 0.82rem !important;
-      line-height: 1.4 !important;
-      margin-bottom: 1rem !important;
-    }
-
-    .promo-btn-wrap .btn {
-      width: 100% !important;
-      padding: 0.75rem 1rem !important;
-      font-size: 0.88rem !important;
-    }
   }
-
 </style>
 
 <script>
   import { getProducts, cleanProductName, getReviews, getReels, getReelEmbedInfo, type Review, type ProductReel } from '../lib/db';
-  import { supabase, isSupabaseConfigured } from '../lib/supabase';
+  import { supabase, isSupabaseConfigured, type Product, type ProductVariant } from '../lib/supabase';
+  import { catalogCategories, categoryLabel, orderCatalog, packDiscount } from '../lib/catalog';
+  import { escapeHtml, safeMediaUrl } from '../lib/html';
 
   const productsGrid = document.getElementById('products-grid');
   const countLabel = document.getElementById('product-count-label');
   let currentActiveCategory = 'all';
 
-  // Helper to get category icon
-  function getCategoryIcon(cat: string): string {
-    if (cat.includes('Honey')) return '🍯';
-    if (cat.includes('Snack')) return '🍿';
-    if (cat.includes('Chip')) return '🥭';
-    if (cat.includes('Cand')) return '🍬';
-    return '🌿';
+  function readVariants(card: HTMLElement): ProductVariant[] {
+    return JSON.parse(card.dataset.variants || '[]');
   }
 
-  // Auto-scrolling Product Image Carousels (Transitions every 2.5 seconds)
-  let carouselTimers: number[] = [];
-  let carouselObserver: IntersectionObserver | null = null;
+  function packAvailable(card: HTMLElement, pack?: ProductVariant) {
+    const stock = Number(card.dataset.stockQuantity || 0);
+    return Number(pack?.stock ?? stock) > 0 && stock > 0;
+  }
 
-  function initProductCarousels() {
-    // Clear any existing intervals
-    carouselTimers.forEach((timer) => clearInterval(timer));
-    carouselTimers = [];
-
-    if (carouselObserver) {
-      carouselObserver.disconnect();
-      carouselObserver = null;
+  function setPack(card: HTMLElement, pack: ProductVariant) {
+    const available = packAvailable(card, pack);
+    card.dataset.selectedWeight = pack.weight;
+    card.dataset.selectedPrice = pack.price;
+    const price = card.querySelector('[data-price-target]');
+    const original = card.querySelector<HTMLElement>('[data-orig-price-target]');
+    const savings = card.querySelector<HTMLElement>('[data-discount-target]');
+    const availability = card.querySelector<HTMLElement>('[data-stock-target]');
+    const weight = card.querySelector('[data-weight-display]');
+    const add = card.querySelector<HTMLButtonElement>('[data-cart-action]');
+    const label = add?.querySelector('[data-add-label]');
+    const discount = packDiscount(pack.price, pack.originalPrice);
+    if (price) price.textContent = pack.price;
+    if (original) {
+      original.textContent = pack.originalPrice || '';
+      original.hidden = !discount;
     }
+    if (savings) {
+      savings.textContent = `${discount}% off`;
+      savings.hidden = !discount;
+    }
+    if (availability) availability.hidden = available;
+    if (weight) weight.textContent = pack.weight;
+    if (add) add.disabled = !available;
+    if (label) label.textContent = available ? 'Add to bag' : 'Sold out';
+  }
 
-    const visualCarousels = document.querySelectorAll('.product-visual[data-carousel]');
-    if (!visualCarousels || visualCarousels.length === 0) return;
+  function addSelectedPack(card: HTMLElement) {
+    const { productId, productName, selectedWeight, selectedPrice, category, img } = card.dataset;
+    const pack = readVariants(card).find(({ weight }) => weight === selectedWeight);
+    if (!productId || !productName || !selectedWeight || !selectedPrice || !packAvailable(card, pack)) return;
+    (window as any).manneedsCart?.add({
+      id: productId,
+      name: productName,
+      weight: selectedWeight,
+      price: selectedPrice,
+      originalPrice: pack?.originalPrice || card.querySelector('[data-orig-price-target]')?.textContent || undefined,
+      category,
+      image: img
+    });
+  }
 
-    const isObserverSupported = typeof window !== 'undefined' && 'IntersectionObserver' in window;
-
-    visualCarousels.forEach((visualEl) => {
-      const slides = visualEl.querySelectorAll('.carousel-slide');
-      if (slides.length <= 1) return;
-
-      const dots = visualEl.querySelectorAll('.carousel-dot');
-      let currentIndex = 0;
-      let timerId: number | null = null;
-      let isPaused = false;
-
-      function goToSlide(newIndex: number) {
-        if (newIndex === currentIndex || newIndex < 0 || newIndex >= slides.length) return;
-        slides[currentIndex]?.classList.remove('active');
-        dots[currentIndex]?.classList.remove('active');
-
-        currentIndex = newIndex;
-
-        slides[currentIndex]?.classList.add('active');
-        dots[currentIndex]?.classList.add('active');
-      }
-
-      function nextSlide() {
-        if (isPaused) return;
-        const nextIndex = (currentIndex + 1) % slides.length;
-        goToSlide(nextIndex);
-      }
-
-      function startTimer() {
-        if (timerId !== null) return;
-        timerId = window.setInterval(nextSlide, 2500); // Auto-rotate every 2.5 seconds
-        carouselTimers.push(timerId);
-      }
-
-      function stopTimer() {
-        if (timerId !== null) {
-          clearInterval(timerId);
-          carouselTimers = carouselTimers.filter((t) => t !== timerId);
-          timerId = null;
-        }
-      }
-
-      // Manual dot navigation
-      dots.forEach((dot) => {
-        dot.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const targetIdx = parseInt((dot as HTMLElement).getAttribute('data-dot-index') || '0', 10);
-          goToSlide(targetIdx);
-          stopTimer();
-          startTimer();
-        });
-      });
-
-      // Pause on hover or touch
-      visualEl.addEventListener('mouseenter', () => { isPaused = true; });
-      visualEl.addEventListener('mouseleave', () => { isPaused = false; });
-      visualEl.addEventListener('touchstart', () => { isPaused = true; }, { passive: true });
-      visualEl.addEventListener('touchend', () => {
-        setTimeout(() => { isPaused = false; }, 2000);
-      }, { passive: true });
-
-      // Only run auto-scroll when visible in viewport
-      if (isObserverSupported) {
-        if (!carouselObserver) {
-          carouselObserver = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-              const target = entry.target as HTMLElement;
-              const startFn = (target as any)._startCarousel;
-              const stopFn = (target as any)._stopCarousel;
-              if (entry.isIntersecting) {
-                if (startFn) startFn();
-              } else {
-                if (stopFn) stopFn();
-              }
-            });
-          }, { threshold: 0.1 });
-        }
-        (visualEl as any)._startCarousel = startTimer;
-        (visualEl as any)._stopCarousel = stopTimer;
-        carouselObserver.observe(visualEl);
-      } else {
-        startTimer();
-      }
+  function setPhoto(card: HTMLElement, index: number) {
+    card.querySelectorAll('.carousel-slide').forEach((slide, i) => slide.classList.toggle('active', i === index));
+    card.querySelectorAll('.carousel-dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i === index);
+      dot.setAttribute('aria-pressed', String(i === index));
     });
   }
 
@@ -2832,192 +948,74 @@ const initialReels: ProductReel[] = await getReels(8);
   const weightModalThumb = document.getElementById('weight-modal-thumb');
   const weightModalOptionsCount = document.getElementById('weight-modal-options-count');
 
-  let activeModalCard: HTMLElement | null = null;
+  let weightPickerTrigger: HTMLElement | null = null;
 
   function closeWeightPicker() {
     if (!weightModal) return;
     weightModal.classList.remove('open');
+    weightModal.inert = true;
     weightModal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
-    activeModalCard = null;
+    weightPickerTrigger?.focus();
+    weightPickerTrigger = null;
   }
 
-  // Setup modal close listeners once
-  document.querySelectorAll('[data-close-weight-modal]').forEach((el) => {
-    el.addEventListener('click', closeWeightPicker);
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && weightModal?.classList.contains('open')) {
-      closeWeightPicker();
-    }
+  document.querySelectorAll('[data-close-weight-modal]').forEach((element) => {
+    element.addEventListener('click', () => closeWeightPicker());
   });
 
-  function openWeightPicker(card: HTMLElement) {
+  function openWeightPicker(card: HTMLElement, trigger: HTMLElement) {
     if (!weightModal || !weightModalList) return;
-    activeModalCard = card;
-
-    const id = card.getAttribute('data-product-id') || 'product';
-    const name = card.getAttribute('data-product-name') || 'Product';
-    const category = card.getAttribute('data-category') || '';
-    const selectedWeight = card.getAttribute('data-selected-weight') || '';
-    const discount = card.getAttribute('data-discount') || '20% OFF';
-    const imgUrl = card.getAttribute('data-img') || card.querySelector('.product-real-img')?.getAttribute('src') || '';
-    const icon = card.querySelector('.emblem-icon')?.textContent || '🌿';
-
-    let variants: any[] = [];
-    try {
-      const rawVariants = card.getAttribute('data-variants');
-      if (rawVariants) variants = JSON.parse(rawVariants);
-    } catch {}
-
-    if (!variants || variants.length === 0) {
-      const currentPrice = card.getAttribute('data-selected-price') || '₹149';
-      const origPrice = card.querySelector('[data-orig-price-target]')?.textContent || '';
-      variants = [{ weight: selectedWeight || '100g', price: currentPrice, originalPrice: origPrice }];
-    }
-
+    weightPickerTrigger = trigger;
+    const name = card.dataset.productName || '';
+    const image = safeMediaUrl(card.dataset.img);
+    const variants = readVariants(card);
     if (weightModalTitle) weightModalTitle.textContent = name;
-    if (weightModalCat) weightModalCat.textContent = category;
-    if (weightModalOptionsCount) {
-      weightModalOptionsCount.textContent = `${variants.length} ${variants.length === 1 ? 'pack size' : 'pack sizes'} available`;
-    }
-
+    if (weightModalCat) weightModalCat.textContent = categoryLabel(card.dataset.category || '');
+    if (weightModalOptionsCount) weightModalOptionsCount.textContent = `${variants.length} pack sizes`;
     if (weightModalThumb) {
-      if (imgUrl) {
-        weightModalThumb.innerHTML = `<img src="${imgUrl}" alt="${name}" class="weight-modal-thumb-img" />`;
-      } else {
-        weightModalThumb.innerHTML = `<span class="weight-modal-thumb-icon">${icon}</span>`;
-      }
+      weightModalThumb.hidden = !image;
+      weightModalThumb.innerHTML = image ? `<img src="${escapeHtml(image)}" alt="" class="weight-modal-thumb-img" />` : '';
     }
 
-    // Populate variant rows
-    const cardStock = parseInt(card.querySelector('[data-stock-target]')?.textContent?.replace(/\D/g, '') || '30', 10);
-    weightModalList.innerHTML = variants.map((v: any, vIdx: number) => {
-      const isSelected = v.weight === selectedWeight;
-      const vStock = vIdx === 0 ? cardStock : (v.stock !== undefined && v.stock !== null ? Number(v.stock) : Math.max(1, Math.floor(cardStock / 2)));
-      const vOrigPrice = v.originalPrice || v.original_price || '';
-      
+    weightModalList.innerHTML = variants.map((pack, index) => {
+      const available = packAvailable(card, pack);
+      const selected = pack.weight === card.dataset.selectedWeight;
+      const discount = packDiscount(pack.price, pack.originalPrice);
       return `
-        <div 
-          class="weight-modal-row ${isSelected ? 'is-selected' : ''}" 
-          data-variant-weight="${v.weight}"
-          data-variant-price="${v.price}"
-          data-variant-orig-price="${vOrigPrice}"
-          data-variant-stock="${vStock}"
-          role="button"
-          tabindex="0"
-        >
+        <div class="weight-modal-row ${selected ? 'is-selected' : ''}">
           <div class="weight-modal-row-left">
             <div class="weight-modal-weight-row">
-              <span class="weight-modal-weight-badge">${v.weight}</span>
-              ${discount ? `<span class="weight-modal-disc-tag">${discount}</span>` : ''}
-              ${isSelected ? `<span class="weight-modal-cur-pill">Current</span>` : ''}
+              <span class="weight-modal-weight-badge">${escapeHtml(pack.weight)}</span>
+              ${selected ? '<span class="weight-modal-cur-pill">Selected</span>' : ''}
             </div>
             <div class="weight-modal-price-row">
-              <span class="weight-modal-price">${v.price}</span>
-              ${vOrigPrice ? `<span class="weight-modal-orig-price">${vOrigPrice}</span>` : ''}
+              <span class="weight-modal-price">${escapeHtml(pack.price)}</span>
+              ${discount
+                ? `<s class="weight-modal-orig-price">${escapeHtml(pack.originalPrice)}</s><span class="product-savings">${discount}% off</span>` : ''}
             </div>
-            <div class="weight-modal-stock ${vStock <= 10 ? 'low' : ''}">
-              ${vStock <= 0 ? 'Out of stock' : vStock <= 10 ? `🔥 Only ${vStock} left` : `In Stock (${vStock} units left)`}
-            </div>
+            <span class="product-flavour">${available ? 'In stock' : 'Sold out'}</span>
           </div>
-          <div class="weight-modal-row-right">
-            <button 
-              type="button" 
-              class="weight-modal-add-btn" 
-              data-modal-add-variant 
-              aria-label="Add ${name} ${v.weight} to cart"
-            >
-              <span class="btn-label">+ ADD</span>
-            </button>
-          </div>
-        </div>
-      `;
+          <button type="button" ${available ? '' : 'disabled'} class="weight-modal-add-btn" data-pack-index="${index}"
+            aria-label="Add ${escapeHtml(name)} ${escapeHtml(pack.weight)} to your bag">${available ? 'Add to bag' : 'Sold out'}</button>
+        </div>`;
     }).join('');
 
-    // Attach click events on the variant rows
-    weightModalList.querySelectorAll('.weight-modal-row').forEach((row) => {
-      const chooseVariant = (targetBtn?: HTMLElement) => {
-        const weight = row.getAttribute('data-variant-weight') || '100g';
-        const price = row.getAttribute('data-variant-price') || '';
-        const origPrice = row.getAttribute('data-variant-orig-price') || '';
-        const stock = parseInt(row.getAttribute('data-variant-stock') || '30', 10);
-
-        const btn = targetBtn || row.querySelector('[data-modal-add-variant]') as HTMLElement;
-        if (btn) {
-          btn.classList.add('added');
-          btn.innerHTML = `<span>✓ Added</span>`;
-        }
-
-        // Add to cart
-        if ((window as any).manneedsCart?.add) {
-          (window as any).manneedsCart.add({
-            id,
-            name,
-            weight,
-            price,
-            originalPrice: origPrice || undefined,
-            category
-          });
-        }
-
-        // Update card in page
-        if (activeModalCard) {
-          activeModalCard.setAttribute('data-selected-weight', weight);
-          activeModalCard.setAttribute('data-selected-price', price);
-
-          const weightDisplay = activeModalCard.querySelector('[data-weight-display]');
-          if (weightDisplay) weightDisplay.textContent = weight;
-
-          const priceEl = activeModalCard.querySelector('[data-price-target]');
-          if (priceEl && price) priceEl.textContent = price;
-
-          const origPriceEl = activeModalCard.querySelector('[data-orig-price-target]');
-          if (origPriceEl) {
-            if (origPrice) {
-              origPriceEl.textContent = origPrice;
-              (origPriceEl as HTMLElement).style.display = '';
-            } else {
-              (origPriceEl as HTMLElement).style.display = 'none';
-            }
-          }
-
-          const stockEl = activeModalCard.querySelector('[data-stock-target]');
-          if (stockEl) {
-            stockEl.className = `stock-indicator ${stock <= 10 ? 'low-stock' : ''}`;
-            stockEl.textContent = stock <= 0 ? 'Out of stock' : stock <= 10 ? `🔥 Only ${stock} left` : `${stock} left`;
-          }
-
-          // Update discount tag right of MRP
-          const discEl = activeModalCard.querySelector('[data-discount-target]');
-          if (discEl) {
-            let discText = activeModalCard.getAttribute('data-discount') || '20% OFF';
-            if (price && origPrice) {
-              const p = parseFloat(price.replace(/[^\d.]/g, ''));
-              const o = parseFloat(origPrice.replace(/[^\d.]/g, ''));
-              if (o > p && o > 0) {
-                const pct = Math.round(((o - p) / o) * 100);
-                if (pct > 0) discText = `${pct}% OFF`;
-              }
-            }
-            discEl.textContent = discText;
-          }
-        }
-
-        setTimeout(() => {
-          closeWeightPicker();
-        }, 320);
-      };
-
-      row.addEventListener('click', (e) => {
-        const targetBtn = (e.target as HTMLElement).closest('[data-modal-add-variant]') as HTMLElement | null;
-        chooseVariant(targetBtn || undefined);
+    weightModalList.querySelectorAll<HTMLButtonElement>('[data-pack-index]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const pack = variants[Number(button.dataset.packIndex)];
+        if (!packAvailable(card, pack)) return;
+        setPack(card, pack);
+        closeWeightPicker();
+        addSelectedPack(card);
       });
     });
 
+    weightModal.inert = false;
     weightModal.classList.add('open');
     weightModal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    weightModal.querySelector<HTMLButtonElement>('button[data-close-weight-modal]')?.focus();
   }
 
   // --- Product Quick-View Popup Logic ---
@@ -3030,6 +1028,7 @@ const initialReels: ProductReel[] = await getReels(8);
   const pdStock = document.getElementById('pd-modal-stock');
   const pdTitle = document.getElementById('pd-modal-title');
   const pdRating = document.getElementById('pd-modal-rating');
+  const pdFlavour = document.getElementById('pd-modal-flavour');
   const pdDesc = document.getElementById('pd-modal-desc');
   const pdVariantsEl = document.getElementById('pd-modal-variants');
   const pdPrice = document.getElementById('pd-modal-price');
@@ -3037,650 +1036,322 @@ const initialReels: ProductReel[] = await getReels(8);
   const pdOff = document.getElementById('pd-modal-off');
   const pdAddBtn = document.getElementById('pd-modal-add-btn') as HTMLButtonElement | null;
 
-  let activeQuickViewItem: { id: string; name: string; weight: string; price: string; originalPrice?: string; category: string } | null = null;
+  let quickViewSelection: { card: HTMLElement; pack: ProductVariant; trigger: HTMLElement } | null = null;
 
   function closeProductQuickView() {
     if (!pdModal) return;
     pdModal.classList.remove('open');
+    pdModal.inert = true;
     pdModal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    quickViewSelection?.trigger.focus();
+    quickViewSelection = null;
   }
 
-  document.querySelectorAll('[data-close-pd-modal]').forEach((el) => {
-    el.addEventListener('click', closeProductQuickView);
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && pdModal?.classList.contains('open')) {
-      closeProductQuickView();
-    }
+  document.querySelectorAll('[data-close-pd-modal]').forEach((element) => {
+    element.addEventListener('click', () => closeProductQuickView());
   });
 
-  function openProductQuickView(card: HTMLElement) {
+  function openProductQuickView(card: HTMLElement, trigger: HTMLElement) {
     if (!pdModal) return;
-    const id = card.getAttribute('data-product-id') || '1';
-    const name = card.getAttribute('data-product-name') || 'Product';
-    const category = card.getAttribute('data-category') || '';
-    const imgUrl = card.getAttribute('data-img') || card.querySelector('.product-real-img')?.getAttribute('src') || '';
-    const stockText = card.querySelector('[data-stock-target]')?.textContent?.trim() || 'In stock';
-    const ratingScore = card.querySelector('.rating-score')?.textContent?.trim() || '';
-    const ratingCount = card.querySelector('.rating-count')?.textContent?.trim() || '';
-    const desc = card.querySelector('.product-desc')?.textContent?.trim() || '';
-    const selectedWeight = card.getAttribute('data-selected-weight') || '100g';
-    const selectedPrice = card.getAttribute('data-selected-price') || '₹149';
-    const origPrice = card.querySelector('[data-orig-price-target]')?.textContent?.trim() || '';
-    const discount = card.getAttribute('data-discount') || '20% OFF';
-
-    let variants: any[] = [];
-    try {
-      const raw = card.getAttribute('data-variants');
-      if (raw) variants = JSON.parse(raw);
-    } catch {}
-    if (!variants.length) {
-      variants = [{ weight: selectedWeight, price: selectedPrice, originalPrice: origPrice }];
-    }
-
-    const pageUrl = `/product/${id}`;
-    if (pdImgLink) pdImgLink.href = pageUrl;
-    if (pdTitleLink) pdTitleLink.href = pageUrl;
-    if (pdFullLink) pdFullLink.href = pageUrl;
+    const { productId, productName, category, flavour, img, selectedWeight, selectedPrice } = card.dataset;
+    const image = safeMediaUrl(img);
+    const variants = readVariants(card);
+    if (!variants.length) variants.push({
+      weight: selectedWeight || '100g',
+      price: selectedPrice || '',
+      originalPrice: card.querySelector('[data-orig-price-target]')?.textContent || undefined
+    });
+    const pageUrl = `/product/${productId}`;
+    [pdImgLink, pdTitleLink, pdFullLink].forEach((link) => { if (link) link.href = pageUrl; });
     if (pdImg) {
-      pdImg.src = imgUrl;
-      pdImg.alt = name;
-      pdImg.style.display = imgUrl ? 'block' : 'none';
+      if (image) pdImg.src = image;
+      pdImg.alt = productName || '';
+      pdImg.hidden = !image;
     }
-    if (pdCat) pdCat.textContent = category;
-    if (pdStock) {
-      pdStock.textContent = stockText;
-      pdStock.className = `pd-modal-stock ${stockText.includes('Only') || stockText.includes('Out') ? 'low' : ''}`;
+    if (pdImgLink) pdImgLink.hidden = !image;
+    if (pdCat) pdCat.textContent = categoryLabel(category || '');
+    if (pdTitle) pdTitle.textContent = productName || '';
+    if (pdFlavour) {
+      pdFlavour.textContent = flavour || '';
+      pdFlavour.hidden = !flavour;
     }
-    if (pdTitle) pdTitle.textContent = name;
-    if (pdRating) pdRating.textContent = ratingScore ? `★ ${ratingScore} ${ratingCount}` : '✨ New Harvest · Verified reviews coming soon';
-    if (pdDesc) pdDesc.textContent = desc;
+    if (pdRating) {
+      const source = card.querySelector<HTMLElement>('.product-rating');
+      pdRating.hidden = !source || source.hidden;
+      pdRating.textContent = source?.textContent?.trim() || '';
+    }
+    if (pdDesc) pdDesc.textContent = card.querySelector('.product-desc')?.textContent?.trim() || '';
 
-    function selectQuickVariant(v: any) {
-      activeQuickViewItem = {
-        id,
-        name,
-        weight: v.weight || selectedWeight,
-        price: v.price || selectedPrice,
-        originalPrice: v.originalPrice || undefined,
-        category
-      };
-      if (pdPrice) pdPrice.textContent = activeQuickViewItem.price;
+    function choosePack(pack: ProductVariant) {
+      quickViewSelection = { card, pack, trigger };
+      const available = packAvailable(card, pack);
+      const discount = packDiscount(pack.price, pack.originalPrice);
+      if (pdPrice) pdPrice.textContent = pack.price;
       if (pdOrig) {
-        pdOrig.textContent = activeQuickViewItem.originalPrice || '';
-        pdOrig.style.display = activeQuickViewItem.originalPrice ? '' : 'none';
+        pdOrig.textContent = pack.originalPrice || '';
+        pdOrig.hidden = !discount;
       }
       if (pdOff) {
-        let pctText = discount;
-        if (activeQuickViewItem.price && activeQuickViewItem.originalPrice) {
-          const p = parseFloat(activeQuickViewItem.price.replace(/[^\d.]/g, ''));
-          const o = parseFloat(activeQuickViewItem.originalPrice.replace(/[^\d.]/g, ''));
-          if (o > p && o > 0) pctText = `${Math.round(((o - p) / o) * 100)}% OFF`;
-        }
-        pdOff.textContent = pctText;
+        pdOff.textContent = `${discount}% off`;
+        pdOff.hidden = !discount;
       }
+      if (pdStock) pdStock.textContent = available ? 'In stock' : 'Sold out';
+      if (pdAddBtn) {
+        pdAddBtn.disabled = !available;
+        pdAddBtn.textContent = available ? 'Add to bag' : 'Sold out';
+      }
+      pdVariantsEl?.querySelectorAll('button').forEach((option) => {
+        const selected = variants[Number(option.dataset.packIndex)] === pack;
+        option.classList.toggle('active', selected);
+        option.setAttribute('aria-pressed', String(selected));
+      });
     }
 
     if (pdVariantsEl) {
-      pdVariantsEl.innerHTML = variants.map((v, idx) => `
-        <button type="button" class="pd-var-pill ${v.weight === selectedWeight || (idx === 0 && !variants.some(x => x.weight === selectedWeight)) ? 'active' : ''}" data-pd-var-idx="${idx}">
-          <span>${v.weight}</span> · <strong>${v.price}</strong>
-        </button>
+      pdVariantsEl.innerHTML = variants.map((variant, index) => `
+        <button type="button" class="pd-var-pill" data-pack-index="${index}">${escapeHtml(variant.weight)} · ${escapeHtml(variant.price)}</button>
       `).join('');
-      const initialV = variants.find((v) => v.weight === selectedWeight) || variants[0];
-      selectQuickVariant(initialV);
-      pdVariantsEl.querySelectorAll('.pd-var-pill').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          pdVariantsEl.querySelectorAll('.pd-var-pill').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          const idx = Number((btn as HTMLElement).getAttribute('data-pd-var-idx') || 0);
-          selectQuickVariant(variants[idx]);
-        });
+      pdVariantsEl.querySelectorAll<HTMLButtonElement>('button').forEach((button) => {
+        button.addEventListener('click', () => choosePack(variants[Number(button.dataset.packIndex)]));
       });
     }
-
+    choosePack(variants.find(({ weight }) => weight === selectedWeight) || variants[0]);
+    pdModal.inert = false;
     pdModal.classList.add('open');
     pdModal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    pdModal.querySelector<HTMLButtonElement>('button[data-close-pd-modal]')?.focus();
   }
 
   pdAddBtn?.addEventListener('click', () => {
-    if (activeQuickViewItem && (window as any).manneedsCart?.add) {
-      (window as any).manneedsCart.add(activeQuickViewItem);
-      const prev = pdAddBtn.textContent;
-      pdAddBtn.textContent = '✓ Added to Cart';
-      setTimeout(() => {
-        pdAddBtn.textContent = prev || 'Add to Cart';
-        closeProductQuickView();
-      }, 450);
+    if (!quickViewSelection) return;
+    const { card, pack } = quickViewSelection;
+    setPack(card, pack);
+    closeProductQuickView();
+    addSelectedPack(card);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    const active = weightModal?.classList.contains('open') ? weightModal : pdModal?.classList.contains('open') ? pdModal : null;
+    if (!active) return;
+    if (event.key === 'Escape') {
+      if (active === weightModal) closeWeightPicker();
+      else closeProductQuickView();
+    }
+    if (event.key !== 'Tab') return;
+    const controls = Array.from(active.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]'))
+      .filter((control) => control.getClientRects().length > 0);
+    const first = controls[0];
+    const last = controls.at(-1);
+    if (event.shiftKey && document.activeElement === first && last) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last && first) {
+      event.preventDefault();
+      first.focus();
     }
   });
 
-  // Bind interactive weight selection and add-to-cart clicks
-  function bindProductInteractions() {
-    if (!productsGrid) return;
+  productsGrid?.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const action = event.target.closest<HTMLButtonElement>('button');
+    const card = action?.closest<HTMLElement>('.product-card');
+    if (!action || !card) return;
+    if (action.hasAttribute('data-quick-view')) openProductQuickView(card, action);
+    else if (action.hasAttribute('data-open-weight-picker')) openWeightPicker(card, action);
+    else if (action.hasAttribute('data-cart-action')) addSelectedPack(card);
+    else if (action.hasAttribute('data-dot-index')) setPhoto(card, Number(action.dataset.dotIndex));
+  });
 
-    // Clicking card opens Product Quick-View Popup
-    productsGrid.querySelectorAll('.product-card').forEach((card) => {
-      if ((card as any)._pdBound) return;
-      (card as any)._pdBound = true;
-      card.addEventListener('click', (e) => {
-        const target = e.target as HTMLElement;
-        if (target.closest('[data-cart-action], [data-open-weight-picker], [data-carousel-dots]')) return;
-        openProductQuickView(card as HTMLElement);
-      });
-    });
-
-    // Pack size selector click on cards opens popup
-    productsGrid.querySelectorAll('[data-open-weight-picker]').forEach((trigger) => {
-      trigger.replaceWith(trigger.cloneNode(true));
-    });
-    productsGrid.querySelectorAll('[data-open-weight-picker]').forEach((trigger) => {
-      trigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const card = (e.currentTarget as HTMLElement).closest('.product-card') as HTMLElement;
-        if (card) openWeightPicker(card);
-      });
-    });
-
-    // Add to cart buttons
-    productsGrid.querySelectorAll('[data-cart-action]').forEach((btn) => {
-      btn.replaceWith(btn.cloneNode(true));
-    });
-
-    productsGrid.querySelectorAll('[data-cart-action]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const card = (e.currentTarget as HTMLElement).closest('.product-card') as HTMLElement;
-        if (!card) return;
-
-        let variants: any[] = [];
-        try {
-          const raw = card.getAttribute('data-variants');
-          if (raw) variants = JSON.parse(raw);
-        } catch {}
-
-        // If product has multiple variants, open weight picker popup!
-        if (variants && variants.length > 1) {
-          openWeightPicker(card);
-          return;
-        }
-
-        // If single variant or none, add directly to cart
-        const id = card.getAttribute('data-product-id') || 'product';
-        const name = card.getAttribute('data-product-name') || 'Product';
-        const weight = card.getAttribute('data-selected-weight') || '100g';
-        const price = card.getAttribute('data-selected-price') || '';
-        const originalPrice = card.querySelector('[data-orig-price-target]')?.textContent || undefined;
-        const category = card.getAttribute('data-category') || '';
-
-        if ((window as any).manneedsCart?.add) {
-          (window as any).manneedsCart.add({
-            id,
-            name,
-            weight,
-            price,
-            originalPrice,
-            category
-          });
-        }
-      });
-    });
-  }
-
-  // Filter products by category & live search query
-  let currentSearchQuery = '';
+  const catalogParams = new URLSearchParams(window.location.search);
+  let currentSearchQuery = catalogParams.get('q') || '';
   const catalogSearchInput = document.getElementById('catalog-search-input') as HTMLInputElement | null;
-  const catalogSearchClear = document.getElementById('catalog-search-clear') as HTMLButtonElement | null;
+  const catalogSearchClear = document.getElementById('catalog-search-clear');
   const emptyState = document.getElementById('no-products-found');
   const emptyStateQueryText = document.getElementById('no-products-query-text');
-  const resetFiltersBtn = document.getElementById('reset-filters-btn');
+  const filterButtons = document.querySelectorAll<HTMLButtonElement>('.cat-filter-btn');
 
   function applyFilters() {
+    const query = currentSearchQuery.trim().toLowerCase();
+    let matchCount = 0;
+    productsGrid?.querySelectorAll<HTMLElement>('.product-card').forEach((card) => {
+      const { category, productName, flavour } = card.dataset;
+      const weights = readVariants(card).map(({ weight }) => weight).join(' ');
+      const text = [productName, category, flavour, weights, card.querySelector('.product-desc')?.textContent].join(' ').toLowerCase();
+      const matches = (currentActiveCategory === 'all' || category === currentActiveCategory)
+        && query.split(/\s+/).every((term) => text.includes(term));
+      if (matches) matchCount++;
+      card.hidden = !matches;
+    });
+    if (countLabel) countLabel.textContent = `${matchCount} ${matchCount === 1 ? 'product' : 'products'}`;
+    if (emptyState) emptyState.hidden = matchCount > 0;
+    if (emptyStateQueryText) emptyStateQueryText.textContent = query
+      ? `No products match “${currentSearchQuery.trim()}”.` : 'There are no products in this category.';
+    if (catalogSearchClear) catalogSearchClear.hidden = !currentSearchQuery;
+  }
+
+  function selectCategory(category: string) {
+    currentActiveCategory = category;
+    filterButtons.forEach((button) => {
+      const selected = button.dataset.cat === category;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    applyFilters();
+  }
+
+  filterButtons.forEach((button) => button.addEventListener('click', () => selectCategory(button.dataset.cat || 'all')));
+  catalogSearchInput?.addEventListener('input', () => {
+    currentSearchQuery = catalogSearchInput.value;
+    applyFilters();
+  });
+  function syncSearch(query: string) {
+    currentSearchQuery = query;
+    if (catalogSearchInput) catalogSearchInput.value = query;
+    applyFilters();
+  }
+  catalogSearchClear?.addEventListener('click', () => {
+    syncSearch('');
+    catalogSearchInput?.focus();
+  });
+  document.getElementById('reset-filters-btn')?.addEventListener('click', () => {
+    syncSearch('');
+    selectCategory('all');
+    filterButtons[0]?.focus();
+  });
+  window.addEventListener('manneeds-search', (event) => {
+    syncSearch((event as CustomEvent<{ query: string }>).detail.query);
+    selectCategory('all');
+  });
+  if (catalogSearchInput) catalogSearchInput.value = currentSearchQuery;
+  selectCategory(catalogCategories.find(({ value }) => value === catalogParams.get('category'))?.value || 'all');
+
+  function renderProducts(items: Product[]) {
     if (!productsGrid) return;
-
-    const cards = productsGrid.querySelectorAll('.product-card');
-    let visibleCount = 0;
-    const q = currentSearchQuery.toLowerCase().trim();
-
-    cards.forEach((card) => {
-      const cardCat = (card.getAttribute('data-category') || '').trim();
-      const cardName = (card.getAttribute('data-product-name') || '').toLowerCase();
-      const cardDesc = (card.querySelector('.product-desc')?.textContent || '').toLowerCase();
-      const cardFlavour = (card.querySelector('.flavour-tag strong')?.textContent || '').toLowerCase();
-      const cardWeight = (card.getAttribute('data-selected-weight') || '').toLowerCase();
-
-      // Check category
-      let matchesCat = false;
-      if (currentActiveCategory === 'all') {
-        matchesCat = true;
-      } else if (currentActiveCategory === 'Herbal & Superfood Powders') {
-        matchesCat = cardCat === 'Herbal & Superfood Powders' || cardCat.includes('Powder');
-      } else if (currentActiveCategory === 'Healthy Snacks') {
-        matchesCat = cardCat === 'Healthy Snacks' || cardCat.includes('Snack');
-      } else if (currentActiveCategory === 'Real Fruit Candies') {
-        matchesCat = cardCat === 'Real Fruit Candies' || cardCat.includes('Cand');
-      } else if (currentActiveCategory === 'Dried Fruit Chips') {
-        matchesCat = cardCat === 'Dried Fruit Chips' || cardCat.includes('Chip');
-      } else if (currentActiveCategory === 'Raw Honey & Pure Elixirs') {
-        matchesCat = cardCat === 'Raw Honey & Pure Elixirs' || cardCat.includes('Honey') || cardCat.includes('Elixir');
-      } else {
-        matchesCat = cardCat.toLowerCase().includes(currentActiveCategory.toLowerCase());
-      }
-
-      // Check search
-      let matchesSearch = true;
-      if (q) {
-        matchesSearch = cardName.includes(q) ||
-          cardDesc.includes(q) ||
-          cardFlavour.includes(q) ||
-          cardCat.toLowerCase().includes(q) ||
-          cardWeight.includes(q);
-      }
-
-      const isVisible = matchesCat && matchesSearch;
-      const cardEl = card as HTMLElement;
-      if (isVisible) {
-        cardEl.style.display = '';
-        cardEl.classList.remove('hidden-category');
-        visibleCount++;
-      } else {
-        cardEl.style.display = 'none';
-        cardEl.classList.add('hidden-category');
-      }
-    });
-
-    if (countLabel) {
-      countLabel.textContent = `${visibleCount} Products Available`;
-    }
-
-    if (emptyState) {
-      if (visibleCount === 0) {
-        emptyState.style.display = 'flex';
-        if (emptyStateQueryText) {
-          emptyStateQueryText.textContent = q
-            ? `No products found matching "${currentSearchQuery}". Try clearing search or selecting All Products.`
-            : `No products currently available in this category.`;
-        }
-      } else {
-        emptyState.style.display = 'none';
-      }
-    }
-  }
-
-  // Backward-compatible category filter helper
-  function applyCategoryFilter(cat: string) {
-    currentActiveCategory = cat;
-    applyFilters();
-  }
-  (window as any).applyCategoryFilter = applyCategoryFilter;
-
-  // Setup category filter tabs
-  const filterButtons = document.querySelectorAll('.cat-filter-btn');
-  filterButtons.forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      const targetBtn = e.currentTarget as HTMLElement;
-      filterButtons.forEach((b) => {
-        b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
-      });
-      targetBtn.classList.add('active');
-      targetBtn.setAttribute('aria-selected', 'true');
-
-      const cat = targetBtn.getAttribute('data-cat') || 'all';
-      currentActiveCategory = cat;
-      applyFilters();
-    });
-  });
-
-  // Setup live search input & clear
-  if (catalogSearchInput) {
-    catalogSearchInput.addEventListener('input', () => {
-      currentSearchQuery = catalogSearchInput.value;
-      if (catalogSearchClear) {
-        catalogSearchClear.style.display = currentSearchQuery ? 'flex' : 'none';
-      }
-      applyFilters();
-    });
-  }
-
-  if (catalogSearchClear) {
-    catalogSearchClear.addEventListener('click', () => {
-      currentSearchQuery = '';
-      if (catalogSearchInput) catalogSearchInput.value = '';
-      catalogSearchClear.style.display = 'none';
-      applyFilters();
-      catalogSearchInput?.focus();
-    });
-  }
-
-  // Reset filters button in empty state
-  if (resetFiltersBtn) {
-    resetFiltersBtn.addEventListener('click', () => {
-      currentActiveCategory = 'all';
-      currentSearchQuery = '';
-      if (catalogSearchInput) catalogSearchInput.value = '';
-      if (catalogSearchClear) catalogSearchClear.style.display = 'none';
-      filterButtons.forEach((b) => {
-        const isAll = b.getAttribute('data-cat') === 'all';
-        b.classList.toggle('active', isAll);
-        b.setAttribute('aria-selected', String(isAll));
-      });
-      applyFilters();
-    });
-  }
-
-  // Listen for search dispatched from top header navbar
-  window.addEventListener('manneeds-search', (e: any) => {
-    const q = e.detail?.query || '';
-    currentSearchQuery = q;
-    if (catalogSearchInput) {
-      catalogSearchInput.value = q;
-      if (catalogSearchClear) {
-        catalogSearchClear.style.display = q ? 'flex' : 'none';
-      }
-    }
-    applyFilters();
-  });
-
-  // Apply ?q= query parameter if user searched from another page
-  try {
-    const urlQ = new URLSearchParams(window.location.search).get('q');
-    if (urlQ) {
-      currentSearchQuery = urlQ;
-      if (catalogSearchInput) {
-        catalogSearchInput.value = urlQ;
-        if (catalogSearchClear) catalogSearchClear.style.display = 'flex';
-      }
-      applyFilters();
-    }
-  } catch {}
-
-  // Also hook up category showcase cards to filter
-  document.querySelectorAll('.category-card').forEach((card) => {
-    card.addEventListener('click', (e) => {
-      e.preventDefault();
-      const title = card.querySelector('.cat-title')?.textContent || '';
-      let targetCat = 'all';
-      if (title.includes('Powder')) targetCat = 'Herbal & Superfood Powders';
-      else if (title.includes('Snack')) targetCat = 'Healthy Snacks';
-      else if (title.includes('Cand')) targetCat = 'Real Fruit Candies';
-      else if (title.includes('Chip')) targetCat = 'Dried Fruit Chips';
-      else if (title.includes('Honey')) targetCat = 'Raw Honey & Pure Elixirs';
-
-      filterButtons.forEach((b) => {
-        const matches = b.getAttribute('data-cat') === targetCat;
-        b.classList.toggle('active', matches);
-        b.setAttribute('aria-selected', String(matches));
-      });
-
-      currentActiveCategory = targetCat;
-      applyFilters();
-      document.getElementById('bestsellers')?.scrollIntoView({ behavior: 'smooth' });
-    });
-  });
-
-  // Render products when updated dynamically from Supabase
-  function renderProducts(items: any[]) {
-    if (!productsGrid || !items || items.length === 0) return;
-
     productsGrid.innerHTML = items.map((item) => {
-      const masterStock = item.stockQuantity !== undefined && item.stockQuantity !== null
-        ? Number(item.stockQuantity)
-        : (item.stock_quantity !== undefined && item.stock_quantity !== null ? Number(item.stock_quantity) : 0);
-
-      const variants = item.variants && item.variants.length > 0 ? item.variants : [
-        { weight: '100g', price: item.price, originalPrice: item.originalPrice, stock: masterStock },
-        { weight: '200g', price: item.price, originalPrice: item.originalPrice, stock: Math.max(1, Math.floor(masterStock / 2)) }
-      ];
-
-      const defaultVariant = variants[0];
-      const currentPrice = defaultVariant ? defaultVariant.price : item.price;
-      const originalPrice = defaultVariant ? (defaultVariant.originalPrice || defaultVariant.original_price || item.originalPrice) : item.originalPrice;
-      const currentStock = masterStock;
-      const currentWeight = defaultVariant ? defaultVariant.weight : '100g';
-      const icon = getCategoryIcon(item.category || '');
-      const itemImages: string[] = item.images && Array.isArray(item.images) && item.images.length > 0
-        ? item.images
-        : (item.image || item.imageUrl ? [item.image || item.imageUrl] : []);
-
+      const stock = item.inStock === false ? 0 : Number(item.stockQuantity ?? 0);
+      const variants = item.variants || [];
+      const pack = variants.find((option) => Number(option.stock ?? stock) > 0) || variants[0];
+      const name = cleanProductName(item.name);
+      const weight = pack?.weight || '100g';
+      const price = pack?.price || item.price;
+      const original = pack ? pack.originalPrice : item.originalPrice;
+      const available = stock > 0 && Number(pack?.stock ?? stock) > 0;
+      const images = (item.images || []).map(safeMediaUrl).filter(Boolean);
+      const discount = packDiscount(price, original);
+      const rating = Number(item.rating) || 0;
+      const reviews = Number(item.reviews) || 0;
       return `
-        <div 
-          class="mn-card product-card"
-          data-product-id="${item.id}"
-          data-category="${item.category}"
-          data-product-name="${cleanProductName(item.name).replace(/"/g, '&quot;')}"
-          data-selected-weight="${currentWeight}"
-          data-selected-price="${currentPrice}"
-          data-variants="${JSON.stringify(variants).replace(/"/g, '&quot;')}"
-          data-img="${itemImages[0] || ''}"
-          data-discount="${item.discount || '20% OFF'}"
-        >
+        <article class="mn-card product-card" data-product-id="${Number(item.id)}" data-stock-quantity="${stock}"
+          data-category="${escapeHtml(item.category)}" data-product-name="${escapeHtml(name)}" data-flavour="${escapeHtml(item.flavour)}"
+          data-selected-weight="${escapeHtml(weight)}" data-selected-price="${escapeHtml(price)}"
+          data-variants="${escapeHtml(JSON.stringify(variants))}" data-img="${escapeHtml(images[0])}">
           <div class="product-visual" data-carousel>
-            ${item.badge ? `
-              <div class="product-visual-badges">
-                <span class="badge-corner" title="${item.badge}">${item.badge}</span>
-              </div>
-            ` : ''}
-            <div class="product-illustration">
-              <div class="product-carousel-track" data-carousel-track>
-                ${itemImages.length > 0 ? itemImages.map((imgUrl: string, imgIdx: number) => `
-                  <div class="carousel-slide ${imgIdx === 0 ? 'active' : ''}" data-slide-index="${imgIdx}">
-                    <img src="${imgUrl}" alt="${cleanProductName(item.name).replace(/"/g, '&quot;')} photo ${imgIdx + 1}" class="product-real-img" loading="${imgIdx === 0 ? 'eager' : 'lazy'}" />
-                  </div>
-                `).join('') : `
-                  <div class="food-pack-emblem">
-                    <span class="emblem-icon">${icon}</span>
-                    <span class="emblem-label">${(item.category || '').includes('Honey') ? 'RAW HONEY' : (item.category || '').includes('Snack') ? 'ROASTED' : (item.category || '').includes('Chip') ? 'CRISP' : (item.category || '').includes('Cand') ? 'REAL FRUIT' : 'BOTANICAL'}</span>
-                  </div>
-                `}
-              </div>
+            <div class="product-carousel-track" data-carousel-track">
+              ${images.length ? images.map((src, index) => `<div class="carousel-slide ${index === 0 ? 'active' : ''}" data-slide-index="${index}">
+                <img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" class="product-real-img" loading="lazy" decoding="async">
+              </div>`).join('') : `<div class="product-image-fallback" aria-hidden="true"><span>${escapeHtml(categoryLabel(item.category))}</span><strong>${escapeHtml(name)}</strong></div>`}
             </div>
-            ${itemImages.length > 1 ? `
-              <div class="carousel-dots" data-carousel-dots aria-label="Image indicators">
-                ${itemImages.map((_: any, dotIdx: number) => `
-                  <button type="button" class="carousel-dot ${dotIdx === 0 ? 'active' : ''}" data-dot-index="${dotIdx}" aria-label="Show image ${dotIdx + 1}"></button>
-                `).join('')}
-              </div>
-            ` : ''}
-            <div class="flavour-tag">
-              <span>Variant: <strong>${item.flavour || 'Natural Harvest'}</strong></span>
-            </div>
+            ${images.length > 1 ? `<div class="carousel-dots" data-carousel-dots aria-label="${escapeHtml(name)} photos">
+              ${images.map((_, index) => `<button type="button" class="carousel-dot ${index === 0 ? 'active' : ''}" data-dot-index="${index}"
+                aria-label="Show photo ${index + 1}" aria-pressed="${index === 0}"></button>`).join('')}
+            </div>` : ''}
+            <button type="button" class="product-preview" data-quick-view aria-label="Quick view of ${escapeHtml(name)}">Quick view</button>
           </div>
           <div class="product-content">
-            <div class="product-header-meta">
-              <span class="product-cat-name" title="${item.category || ''}">${item.category}</span>
-              <span class="stock-indicator ${currentStock <= 10 ? 'low-stock' : ''}" data-stock-target>
-                ${currentStock <= 0 ? 'Out of stock' : currentStock <= 10 ? `🔥 Only ${currentStock} left` : `${currentStock} left`}
-              </span>
+            <div class="product-header-meta"><span class="product-cat-name">${escapeHtml(categoryLabel(item.category))}</span>
+              <span class="stock-indicator" data-stock-target ${available ? 'hidden' : ''}>Sold out</span></div>
+            <h3 class="product-name"><a href="/product/${Number(item.id)}">${escapeHtml(name)}</a></h3>
+            <p class="product-desc">${escapeHtml(item.desc)}</p>
+            ${item.flavour ? `<p class="product-flavour">${escapeHtml(item.flavour)}</p>` : ''}
+            <div class="product-rating" ${reviews > 0 && rating > 0 ? '' : 'hidden'} aria-label="Rated ${rating} out of 5">
+              <span class="rating-star" aria-hidden="true">★</span><span class="rating-score">${rating}</span><span class="rating-count">(${reviews})</span>
             </div>
-            <h3 class="product-name" title="${cleanProductName(item.name)}">${cleanProductName(item.name)}</h3>
-            ${Number(item.reviews) > 0 && Number(item.rating) > 0 ? `
-              <div class="product-rating" aria-label="Rated ${item.rating} out of 5 stars with ${item.reviews} reviews">
-                <span class="rating-star">★</span>
-                <span class="rating-score">${item.rating}</span>
-                <span class="rating-count">(${item.reviews})</span>
+            <div class="product-purchase">
+              <div class="product-price-row">
+                <div class="price-wrap"><span class="current-price" data-price-target>${escapeHtml(price)}</span>
+                  <s class="original-price" data-orig-price-target ${discount ? '' : 'hidden'}>${escapeHtml(original)}</s>
+                  <span class="product-savings" data-discount-target ${discount ? '' : 'hidden'}>${discount}% off</span></div>
+                ${variants.length > 1 ? `<button type="button" class="pack-size-selector" data-open-weight-picker aria-label="Select pack size for ${escapeHtml(name)}">
+                  <span data-weight-display>${escapeHtml(weight)}</span><span aria-hidden="true">⌄</span></button>`
+                  : `<span class="product-pack" data-weight-display>${escapeHtml(weight)}</span>`}
               </div>
-            ` : `
-              <div class="product-rating product-rating-new" aria-label="New Harvest">
-                <span class="rating-new-dot">✨</span>
-                <span class="rating-count">New Harvest</span>
-              </div>
-            `}
-            <p class="product-desc">${item.desc || item.description || ''}</p>
-
-            ${variants && variants.length > 0 ? `
-              <div 
-                class="pack-size-selector" 
-                data-open-weight-picker 
-                role="button" 
-                tabindex="0" 
-                aria-label="Select pack size"
-                title="Click to view all pack sizes"
-              >
-                <span class="pack-size-val" data-weight-display>${currentWeight}</span>
-                ${variants.length > 1 ? `
-                  <span class="pack-size-arrow">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                    <span class="pack-size-count">${variants.length} sizes</span>
-                  </span>
-                ` : ''}
-              </div>
-            ` : ''}
-
-            <div class="product-price-row">
-              <div class="price-wrap">
-                <span class="current-price" data-price-target>${currentPrice}</span>
-                ${originalPrice ? `<span class="original-price" data-orig-price-target>${originalPrice}</span>` : ''}
-                <span class="discount-tag" data-discount-target>${item.discount || '20% OFF'}</span>
-              </div>
+              <button type="button" class="btn add-to-cart-btn" data-cart-action ${available ? '' : 'disabled'} aria-label="Add ${escapeHtml(name)} to your bag">
+                <span data-add-label>${available ? 'Add to bag' : 'Sold out'}</span><span aria-hidden="true">+</span>
+              </button>
             </div>
-
-            <button 
-              type="button" 
-              class="btn btn-primary add-to-cart-btn"
-              data-cart-action
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <path d="M16 10a4 4 0 0 1-8 0"></path>
-              </svg>
-              <span>Add To Cart</span>
-              ${variants.length > 1 ? `<span class="btn-chevron">▾</span>` : ''}
-            </button>
           </div>
-        </div>
-      `;
+        </article>`;
     }).join('');
-
-    bindProductInteractions();
-    initProductCarousels();
     applyFilters();
   }
 
-  // Initialize interactive handlers on server-rendered cards
-  bindProductInteractions();
-  initProductCarousels();
-
-  function syncCardFromProduct(card: Element, p: { stockQuantity?: number; rating?: number; reviews?: string | number; price?: string; originalPrice?: string; discount?: string }) {
-    const masterStock = Number(p.stockQuantity ?? 0);
-    const stockEl = card.querySelector('[data-stock-target]');
-    if (stockEl) {
-      stockEl.className = `stock-indicator ${masterStock <= 10 ? 'low-stock' : ''}`;
-      stockEl.textContent = masterStock <= 0 ? 'Out of stock' : masterStock <= 10 ? `🔥 Only ${masterStock} left` : `${masterStock} left`;
+  function syncCardFromProduct(card: HTMLElement, product: Product) {
+    const stock = product.inStock === false ? 0 : Number(product.stockQuantity ?? 0);
+    const variants = product.variants || [];
+    card.dataset.stockQuantity = String(stock);
+    card.dataset.variants = JSON.stringify(variants);
+    const pack = variants.find(({ weight }) => weight === card.dataset.selectedWeight)
+      || variants.find((option) => packAvailable(card, option))
+      || variants[0];
+    setPack(card, pack || { weight: '100g', price: product.price, originalPrice: product.originalPrice });
+    const rating = card.querySelector<HTMLElement>('.product-rating');
+    const score = rating?.querySelector('.rating-score');
+    const count = rating?.querySelector('.rating-count');
+    if (rating) {
+      rating.hidden = !(Number(product.reviews) > 0 && Number(product.rating) > 0);
+      rating.setAttribute('aria-label', `Rated ${product.rating} out of 5`);
     }
-
-    if (p.price) {
-      const priceEl = card.querySelector('[data-price-target]');
-      if (priceEl) priceEl.textContent = p.price;
-      card.setAttribute('data-selected-price', p.price);
-    }
-    if (p.originalPrice !== undefined) {
-      const origEl = card.querySelector('[data-orig-price-target]') as HTMLElement | null;
-      if (origEl) {
-        origEl.textContent = p.originalPrice || '';
-        origEl.style.display = p.originalPrice ? '' : 'none';
-      }
-    }
-    if (p.discount) {
-      card.setAttribute('data-discount', p.discount);
-    }
-
-    const ratingVal = Number(p.rating ?? 0);
-    const reviewsVal = Number(p.reviews ?? 0);
-    const ratingEl = card.querySelector('.product-rating');
-    if (ratingEl) {
-      if (reviewsVal > 0 && ratingVal > 0) {
-        ratingEl.className = 'product-rating';
-        ratingEl.setAttribute('aria-label', `Rated ${ratingVal} out of 5 stars with ${p.reviews} reviews`);
-        ratingEl.innerHTML = `<span class="rating-star">★</span><span class="rating-score">${ratingVal}</span><span class="rating-count">(${p.reviews})</span>`;
-      } else {
-        ratingEl.className = 'product-rating product-rating-new';
-        ratingEl.setAttribute('aria-label', 'New Harvest — awaiting first verified review');
-        ratingEl.innerHTML = `<span class="rating-new-dot">✨</span><span class="rating-count">New Harvest</span>`;
-      }
-    }
-
-    try {
-      const rawVars = card.getAttribute('data-variants');
-      if (rawVars) {
-        const vars = JSON.parse(rawVars);
-        if (vars && vars[0]) {
-          vars[0].stock = masterStock;
-          card.setAttribute('data-variants', JSON.stringify(vars));
-        }
-      }
-    } catch {}
+    if (score) score.textContent = String(product.rating);
+    if (count) count.textContent = `(${product.reviews})`;
   }
 
   // Live Auto-Sync with Supabase
   if (isSupabaseConfigured) {
-    // Check if live products on page load have any difference before updating DOM
-    getProducts().then((latest) => {
-      if (latest && latest.length > 0) {
-        const existingCards = productsGrid?.querySelectorAll('.product-card');
-        if (!existingCards || existingCards.length !== latest.length) {
-          renderProducts(latest);
-        } else {
-          // Update stock, ratings, and variant stock in place without re-rendering entire grid
-          latest.forEach((p) => {
-            const card = productsGrid?.querySelector(`[data-product-id="${p.id}"]`);
-            if (card) syncCardFromProduct(card, p);
-          });
-        }
+    async function refreshCatalog() {
+      const latest = orderCatalog(await getProducts());
+      const existingCards = productsGrid?.querySelectorAll('.product-card');
+      const existingIds = new Set(Array.from(existingCards || []).map((card) => card.getAttribute('data-product-id')));
+      if (existingIds.size !== latest.length || latest.some((product) => !existingIds.has(String(product.id)))) {
+        const renderedImages = new Map(Array.from(existingCards || []).map((card) => [
+          card.getAttribute('data-product-id'),
+          Array.from(card.querySelectorAll<HTMLImageElement>('img.product-real-img')).map((image) => image.getAttribute('src') || '')
+        ]));
+        renderProducts(latest.map((product) => ({
+          ...product,
+          images: product.images?.length ? product.images : renderedImages.get(String(product.id))
+        })));
+      } else {
+        latest.forEach((product) => {
+          const card = productsGrid?.querySelector<HTMLElement>(`[data-product-id="${Number(product.id)}"]`);
+          if (card) syncCardFromProduct(card, product);
+        });
       }
-    });
+    }
 
-    // Realtime subscription: updates DOM automatically when any row in Supabase changes
-    supabase
-      .channel('realtime:products')
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'products' }, (payload: any) => {
-        const row = payload.new;
-        if (!row || !row.id) return;
-        const card = productsGrid?.querySelector(`[data-product-id="${row.id}"]`);
-        if (card) {
-          const masterStock = row.stock_quantity !== undefined && row.stock_quantity !== null
-            ? Number(row.stock_quantity)
-            : Number(row.stock || 0);
-          syncCardFromProduct(card, {
-            stockQuantity: masterStock,
-            rating: row.rating !== undefined && row.rating !== null ? Number(row.rating) : 0,
-            reviews: row.reviews !== undefined && row.reviews !== null ? String(row.reviews) : '0'
-          });
-        } else {
-          getProducts().then((refreshed) => renderProducts(refreshed));
-        }
-      })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'products' }, async () => {
-        const refreshed = await getProducts();
-        renderProducts(refreshed);
-      })
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'products' }, async () => {
-        const refreshed = await getProducts();
-        renderProducts(refreshed);
+    refreshCatalog();
+    let catalogRefreshTimer: ReturnType<typeof setTimeout>;
+    supabase.channel('realtime:products')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+        clearTimeout(catalogRefreshTimer);
+        catalogRefreshTimer = setTimeout(refreshCatalog, 150);
       })
       .subscribe();
 
     // Live Sync & Realtime for Verified Customer Reviews
-    function escHtml(str: string): string {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
     function renderLiveReviews(reviews: Review[]) {
       const container = document.getElementById('reviews-container');
       const pill = document.getElementById('reviews-summary-pill');
       const avgEl = document.getElementById('reviews-avg-score');
       const countEl = document.getElementById('reviews-total-count');
+      const fallback = document.getElementById('reviews-empty-state');
       if (!container) return;
 
+      if (fallback) fallback.hidden = reviews.length > 0;
       if (!reviews || reviews.length === 0) {
         if (pill) pill.style.display = 'none';
+        container.replaceChildren();
         return;
       }
 
@@ -3692,20 +1363,20 @@ const initialReels: ProductReel[] = await getReels(8);
       const cardsHtml = reviews.map((rev) => {
         const rating = Math.min(5, Math.max(1, Number(rev.rating) || 5));
         const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
-        const initial = escHtml((rev.customer_name || 'C').trim().charAt(0).toUpperCase());
+        const initial = escapeHtml((rev.customer_name || 'C').trim().charAt(0).toUpperCase());
         const sourceLabel = rev.source === 'whatsapp' ? 'WhatsApp Verified' : 'Verified Buyer';
-        const metaParts = [rev.city, rev.product_name].filter(Boolean).map(escHtml).join(' · ');
+        const metaParts = [rev.city, rev.product_name].filter(Boolean).map(escapeHtml).join(' · ');
         return `
           <div class="testimonial-card">
             <div class="review-card-top">
               <div class="testimonial-stars" aria-label="${rating} out of 5 stars">${stars}</div>
               <span class="review-source-tag">✓ ${sourceLabel}</span>
             </div>
-            <p class="testimonial-text">"${escHtml(rev.review_text)}"</p>
+            <p class="testimonial-text">"${escapeHtml(rev.review_text)}"</p>
             <div class="testimonial-author">
               <div class="author-avatar">${initial}</div>
               <div>
-                <strong>${escHtml(rev.customer_name)}</strong>
+                <strong>${escapeHtml(rev.customer_name)}</strong>
                 <span>${metaParts}</span>
               </div>
             </div>
@@ -3717,7 +1388,7 @@ const initialReels: ProductReel[] = await getReels(8);
     }
 
     getReviews(12).then((liveReviews) => {
-      if (liveReviews.length > 0) renderLiveReviews(liveReviews);
+      if (liveReviews.length > 0 || document.getElementById('reviews-grid')) renderLiveReviews(liveReviews);
     });
 
     supabase
@@ -3728,100 +1399,91 @@ const initialReels: ProductReel[] = await getReels(8);
       })
       .subscribe();
 
-    // Live Sync & Realtime for Instagram / Facebook Product Reels
-    function renderLiveReels(reels: ProductReel[]) {
-      const container = document.getElementById('reels-container');
-      if (!container || !reels || reels.length === 0) return;
+  }
 
-      const cardsHtml = reels.map((reel: any) => {
-        const isImg = reel.media_type === 'IMAGE' && reel.media_url;
-        const embed = reel.media_url
-          ? { type: isImg ? 'image' : 'video', src: reel.media_url }
-          : getReelEmbedInfo(reel);
-        const platformLabel = reel.platform === 'facebook' ? 'Facebook' : reel.platform === 'youtube' ? 'YouTube' : reel.platform === 'mp4' ? 'Video' : 'Instagram';
-        const posterAttr = reel.thumbnail_url ? ` poster="${escHtml(reel.thumbnail_url)}"` : '';
-        const mediaHtml = embed.type === 'image'
-          ? `<img src="${escHtml(embed.src)}" alt="${escHtml(reel.title)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;" />`
-          : embed.type === 'video'
-            ? `<video src="${escHtml(embed.src)}"${posterAttr} controls playsinline preload="metadata"></video>`
-            : `<iframe src="${escHtml(embed.src)}" title="${escHtml(reel.title)}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>`;
-        return `
-          <div class="reel-card">
-            <div class="reel-media-frame">${mediaHtml}</div>
-            <div class="reel-card-footer">
-              <div class="reel-platform-row">
-                <span class="reel-platform-pill">${platformLabel}</span>
-                <a href="${escHtml(reel.reel_url)}" target="_blank" rel="noopener noreferrer" class="reel-ext-link">Watch Video ↗</a>
-              </div>
-              <h3 class="reel-title">${escHtml(reel.title)}</h3>
-              ${reel.product_name ? `<span class="reel-product-tag">🛍 ${escHtml(reel.product_name)}</span>` : ''}
+  type FeedReel = ProductReel & { media_url?: string; thumbnail_url?: string; media_type?: string };
+
+  function renderLiveReels(reels: FeedReel[]) {
+    const container = document.getElementById('reels-container');
+    const fallback = document.getElementById('reels-empty-state');
+    if (!container) return false;
+
+    const cardsHtml = reels.map((reel) => {
+      if (!reel || typeof reel.title !== 'string') return '';
+      const directMedia = safeMediaUrl(reel.media_url);
+      const link = safeMediaUrl(reel.reel_url);
+      const isImg = reel.media_type === 'IMAGE' && directMedia;
+      const embed = directMedia
+        ? { type: isImg ? 'image' : 'video', src: directMedia }
+        : getReelEmbedInfo(reel);
+      if (!embed.src) return '';
+      const platformLabel = reel.platform === 'facebook' ? 'Facebook' : reel.platform === 'youtube' ? 'YouTube' : reel.platform === 'mp4' ? 'Video' : 'Instagram';
+      const poster = safeMediaUrl(reel.thumbnail_url);
+      const posterAttr = poster ? ` poster="${escapeHtml(poster)}"` : '';
+      const mediaHtml = embed.type === 'image'
+        ? `<img src="${escapeHtml(embed.src)}" alt="${escapeHtml(reel.title)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;" />`
+        : embed.type === 'video'
+          ? `<video src="${escapeHtml(embed.src)}"${posterAttr} controls playsinline preload="metadata"></video>`
+          : `<iframe src="${escapeHtml(embed.src)}" title="${escapeHtml(reel.title)}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>`;
+      return `
+        <div class="reel-card">
+          <div class="reel-media-frame">${mediaHtml}</div>
+          <div class="reel-card-footer">
+            <div class="reel-platform-row">
+              <span class="reel-platform-pill">${platformLabel}</span>
+              ${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="reel-ext-link">Watch Video ↗</a>` : ''}
             </div>
+            <h3 class="reel-title">${escapeHtml(reel.title)}</h3>
+            ${reel.product_name ? `<span class="reel-product-tag">🛍 ${escapeHtml(reel.product_name)}</span>` : ''}
           </div>
-        `;
-      }).join('');
+        </div>
+      `;
+    }).join('');
 
-      container.innerHTML = `<div class="reels-carousel" id="reels-grid">${cardsHtml}</div>`;
-    }
+    if (!cardsHtml) return false;
+    container.innerHTML = `<div class="reels-carousel" id="reels-grid">${cardsHtml}</div>`;
+    if (fallback) fallback.hidden = true;
+    return true;
+  }
 
-    // 1. Try automatic Instagram page feed (/api/instagram-reels), then Behold direct, then Supabase reels
-    function mapBeholdPosts(json: any): any[] {
-      const posts = Array.isArray(json?.posts) ? json.posts : Array.isArray(json) ? json : [];
-      const videoPosts = posts.filter((p: any) => p.mediaType === 'VIDEO' || p.isReel || p.permalink?.includes('/reel/'));
-      const chosen = videoPosts.length > 0 ? videoPosts : posts;
-      return chosen.slice(0, 8).map((p: any) => ({
-        id: p.id,
-        title: (p.caption || 'ManNeeds Pure Harvest').split('\n')[0].slice(0, 72),
-        platform: 'instagram',
-        media_type: p.mediaType === 'VIDEO' || p.isReel || p.permalink?.includes('/reel/') ? 'VIDEO' : 'IMAGE',
-        reel_url: p.permalink,
-        media_url: p.mediaUrl || p.sizes?.large?.mediaUrl || p.sizes?.medium?.mediaUrl || '',
-        thumbnail_url: p.thumbnailUrl || p.sizes?.medium?.mediaUrl || '',
-        created_at: p.timestamp
-      }));
-    }
+  function mapBeholdPosts(json: any): FeedReel[] {
+    const posts = Array.isArray(json?.posts) ? json.posts : Array.isArray(json) ? json : [];
+    const videoPosts = posts.filter((p: any) => p.mediaType === 'VIDEO' || p.isReel || p.permalink?.includes('/reel/'));
+    const chosen = videoPosts.length > 0 ? videoPosts : posts;
+    return chosen.slice(0, 8).map((p: any) => ({
+      id: p.id,
+      title: (p.caption || 'ManNeeds Pure Harvest').split('\n')[0].slice(0, 72),
+      platform: 'instagram',
+      media_type: p.mediaType === 'VIDEO' || p.isReel || p.permalink?.includes('/reel/') ? 'VIDEO' : 'IMAGE',
+      reel_url: p.permalink,
+      media_url: p.mediaUrl || p.sizes?.large?.mediaUrl || p.sizes?.medium?.mediaUrl || '',
+      thumbnail_url: p.thumbnailUrl || p.sizes?.medium?.mediaUrl || '',
+      created_at: p.timestamp
+    }));
+  }
 
-    fetch('/api/instagram-reels')
-      .then((r) => r.ok ? r.json() : null)
-      .then(async (data) => {
-        if (data?.reels && data.reels.length > 0) {
-          renderLiveReels(data.reels);
-          return;
-        }
-        try {
-          const directRes = await fetch('https://feeds.behold.so/2OBN1aB0Fb3QMdLs2bGG');
-          if (directRes.ok) {
-            const directJson = await directRes.json();
-            const directReels = mapBeholdPosts(directJson);
-            if (directReels.length > 0) {
-              renderLiveReels(directReels);
-              return;
-            }
-          }
-        } catch {}
-        const liveReels = await getReels(8);
-        if (liveReels.length > 0) renderLiveReels(liveReels);
-      })
-      .catch(async () => {
-        try {
-          const directRes = await fetch('https://feeds.behold.so/2OBN1aB0Fb3QMdLs2bGG');
-          if (directRes.ok) {
-            const directReels = mapBeholdPosts(await directRes.json());
-            if (directReels.length > 0) {
-              renderLiveReels(directReels);
-              return;
-            }
-          }
-        } catch {}
-        const liveReels = await getReels(8);
-        if (liveReels.length > 0) renderLiveReels(liveReels);
-      });
+  async function loadReels() {
+    try {
+      const response = await fetch('/api/instagram-reels');
+      const data = response.ok ? await response.json() : null;
+      if (Array.isArray(data?.reels) && renderLiveReels(data.reels)) return;
+    } catch {}
 
-    supabase
-      .channel('realtime:reels')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'reels' }, async () => {
-        const liveReels = await getReels(8);
-        renderLiveReels(liveReels);
-      })
+    try {
+      const response = await fetch('https://feeds.behold.so/2OBN1aB0Fb3QMdLs2bGG');
+      if (response.ok && renderLiveReels(mapBeholdPosts(await response.json()))) return;
+    } catch {}
+
+    if (renderLiveReels(await getReels(8))) return;
+    document.getElementById('reels-container')?.replaceChildren();
+    const fallback = document.getElementById('reels-empty-state');
+    if (fallback) fallback.hidden = false;
+  }
+
+  loadReels();
+  if (isSupabaseConfigured) {
+    supabase.channel('realtime:reels')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reels' }, loadReels)
       .subscribe();
   }
 </script>

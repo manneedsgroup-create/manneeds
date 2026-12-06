@@ -92,6 +92,7 @@ import MainLayout from '../layouts/MainLayout.astro';
               <p class="profile-contact" id="dash-contact">—</p>
             </div>
           </div>
+          <a href="/inventory" id="staff-inventory-link" class="btn btn-secondary" hidden>Inventory</a>
           <button type="button" id="btn-signout" class="btn btn-secondary">Sign Out</button>
         </div>
 
@@ -128,6 +129,7 @@ import MainLayout from '../layouts/MainLayout.astro';
             </div>
           </div>
           <div class="membership-cta-col">
+            <button type="button" id="btn-check-membership" class="btn btn-secondary" hidden>Check payment</button>
             <button type="button" id="btn-join-membership" class="btn btn-primary membership-join-btn">
               Join Harvest Club · ₹99 / 1 Year
             </button>
@@ -238,6 +240,7 @@ import MainLayout from '../layouts/MainLayout.astro';
 </MainLayout>
 
 <style>
+  [hidden] { display: none !important; }
   .membership-card {
     background: linear-gradient(135deg, rgba(217, 107, 39, 0.12) 0%, rgba(30, 70, 32, 0.12) 100%);
     border: 1.5px solid rgba(217, 107, 39, 0.35);
@@ -660,6 +663,9 @@ import MainLayout from '../layouts/MainLayout.astro';
 <script>
   import { supabase, isSupabaseConfigured } from '../lib/supabase';
   import { getCustomerProfile, updateCustomerProfile, getCustomerOrders } from '../lib/db';
+  import { getPendingCheckout, orderReference, placeCheckout, verifyCheckout, clearPendingCheckout } from '../lib/checkout';
+  import { escapeHtml, safeMediaUrl } from '../lib/html';
+  import { getAccountSession } from '../lib/accountSession';
   import {
     firebaseAuth,
     GoogleAuthProvider,
@@ -814,6 +820,14 @@ import MainLayout from '../layouts/MainLayout.astro';
   });
 
   btnSignOut?.addEventListener('click', async () => {
+    try {
+      const user = firebaseAuth.currentUser;
+      if (user) localStorage.removeItem(`manneeds_fb_profile_${user.uid}`);
+      const phone = user?.phoneNumber?.replace(/\D/g, '').slice(-10);
+      if (phone) localStorage.removeItem(`manneeds_phone_profile_${phone}`);
+      localStorage.removeItem('manneeds_membership_v1');
+      localStorage.removeItem('manneeds_has_ordered');
+    } catch {}
     await Promise.allSettled([supabase.auth.signOut(), fbSignOut(firebaseAuth)]);
     window.location.reload();
   });
@@ -839,6 +853,30 @@ import MainLayout from '../layouts/MainLayout.astro';
       profStatusMsg.style.display = 'block';
       profStatusMsg.className = `auth-status-box ${res.success ? 'success' : 'error'}`;
       profStatusMsg.textContent = res.message;
+    }
+  });
+
+  const checkMembershipPayment = document.getElementById('btn-check-membership') as HTMLButtonElement | null;
+  if (checkMembershipPayment) checkMembershipPayment.hidden = !getPendingCheckout('membership');
+  checkMembershipPayment?.addEventListener('click', async () => {
+    const pending = getPendingCheckout('membership');
+    if (!pending) return;
+    checkMembershipPayment.disabled = true;
+    try {
+      const order = await verifyCheckout(pending);
+      if (order.status === 'expired') {
+        clearPendingCheckout('membership');
+        checkMembershipPayment.hidden = true;
+        throw new Error('This payment session expired. Start a new membership checkout.');
+      }
+      if (order.status !== 'confirmed') throw new Error('Payment is still awaiting confirmation.');
+      clearPendingCheckout('membership');
+      checkMembershipPayment.hidden = true;
+      await loadAccountSession();
+    } catch (error) {
+      if (memExpiryNote) memExpiryNote.textContent = (error as Error).message;
+    } finally {
+      checkMembershipPayment.disabled = false;
     }
   });
 
@@ -909,51 +947,19 @@ import MainLayout from '../layouts/MainLayout.astro';
     memJoinBtn.disabled = true;
     memJoinBtn.textContent = `Starting ₹${selectedMemPlan.amount} Checkout...`;
     try {
-      const memOrderId = `MN_CLUB_${Date.now()}`;
-      const res = await fetch('/api/cashfree-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          order_id: memOrderId,
-          amount: selectedMemPlan.amount,
-          customer_name: profName?.value || 'ManNeeds Member',
-          customer_phone: phoneDigits,
-          customer_email: profEmail?.value || `${phoneDigits}@manneeds.in`
-        })
+      const order = await placeCheckout({
+        items: [],
+        payment_method: 'online_upi',
+        expected_total: selectedMemPlan.amount,
+        membership_plan: selectedMemPlan.tier,
+        customer_name: profName?.value || 'ManNeeds Member',
+        customer_phone: phoneDigits,
+        customer_email: profEmail?.value || undefined
       });
-      const data = await res.json();
-      if (!data?.configured || !data?.payment_session_id) {
-        throw new Error(data?.error || 'Payment gateway unavailable.');
+      if (order.status !== 'confirmed') {
+        throw new Error('Payment confirmation is pending. Check your payment before trying again.');
       }
-
-      if (!(window as any).Cashfree) {
-        await new Promise<void>((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
-          s.onload = () => resolve();
-          s.onerror = () => reject(new Error('Could not load Cashfree SDK.'));
-          document.head.appendChild(s);
-        });
-      }
-
-      const cashfree = (window as any).Cashfree({ mode: data.env === 'sandbox' ? 'sandbox' : 'production' });
-      const result = await cashfree.checkout({
-        paymentSessionId: data.payment_session_id,
-        redirectTarget: '_modal'
-      });
-      if (result?.error) throw new Error(result.error.message || 'Payment cancelled.');
-
-      const verifyRes = await fetch(`/api/cashfree-verify?order_id=${encodeURIComponent(data.order_id)}`);
-      const verifyData = await verifyRes.json();
-      if (!verifyData?.paid) throw new Error(`Payment not completed (${verifyData?.order_status || 'PENDING'}).`);
-
-      const expiresAt = new Date(Date.now() + selectedMemPlan.days * 24 * 60 * 60 * 1000).toISOString();
-      await updateCustomerProfile({
-        membership_tier: selectedMemPlan.tier,
-        membership_expires_at: expiresAt,
-        membership_payment_id: data.order_id
-      });
-      renderMembershipUI({ membership_tier: selectedMemPlan.tier, membership_expires_at: expiresAt });
+      await loadAccountSession();
     } catch (err: any) {
       if (memExpiryNote) {
         memExpiryNote.textContent = err?.message || 'Could not activate membership.';
@@ -961,6 +967,8 @@ import MainLayout from '../layouts/MainLayout.astro';
       }
       memJoinBtn.disabled = false;
       memJoinBtn.textContent = `Join Harvest Club · ₹${selectedMemPlan.amount} / ${selectedMemPlan.label}`;
+    } finally {
+      if (checkMembershipPayment) checkMembershipPayment.hidden = !getPendingCheckout('membership');
     }
   });
 
@@ -970,6 +978,8 @@ import MainLayout from '../layouts/MainLayout.astro';
     const user = session?.user;
     const fbUser = firebaseAuth.currentUser;
 
+    const staffLink = document.getElementById('staff-inventory-link');
+    if (staffLink) staffLink.hidden = true;
     if (!user && !fbUser) {
       if (authView) authView.style.display = 'block';
       if (dashboardView) dashboardView.style.display = 'none';
@@ -980,6 +990,13 @@ import MainLayout from '../layouts/MainLayout.astro';
     if (dashboardView) dashboardView.style.display = 'block';
 
     const profile = await getCustomerProfile();
+    if (staffLink) {
+      getAccountSession().then(async (account) => {
+        if (!account) return;
+        const { data } = await account.client.rpc('is_inventory_staff');
+        staffLink.hidden = data !== true;
+      }).catch(() => {});
+    }
     const displayName =
       profile?.full_name ||
       fbUser?.displayName ||
@@ -997,9 +1014,12 @@ import MainLayout from '../layouts/MainLayout.astro';
     if (dashProvider) dashProvider.textContent = providerLabel;
     if (dashContact) dashContact.textContent = fbUser?.email || user?.email || fbUser?.phoneNumber || user?.phone || profile?.phone || 'Verified Account';
     if (dashAvatar) {
-      const avatarUrl = profile?.avatar_url || fbUser?.photoURL || user?.user_metadata?.avatar_url;
+      const avatarUrl = safeMediaUrl(profile?.avatar_url || fbUser?.photoURL || user?.user_metadata?.avatar_url);
       if (avatarUrl) {
-        dashAvatar.innerHTML = `<img src="${avatarUrl}" alt="${displayName}" />`;
+        const image = document.createElement('img');
+        image.src = avatarUrl;
+        image.alt = displayName;
+        dashAvatar.replaceChildren(image);
       } else {
         dashAvatar.textContent = displayName.charAt(0).toUpperCase();
       }
@@ -1027,18 +1047,20 @@ import MainLayout from '../layouts/MainLayout.astro';
       } else {
         ordersList.innerHTML = orders.map((o) => {
           const dateStr = o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-          const firstItem = Array.isArray(o.items) && o.items[0]?.name ? o.items[0].name : '';
-          const reviewUrl = `/review?order=${encodeURIComponent(o.id || '')}&name=${encodeURIComponent(displayName)}&product=${encodeURIComponent(firstItem)}`;
+          const firstItem = Array.isArray(o.items) ? o.items.find((item) => /^\d+$/.test(String(item.id))) : undefined;
+          const reviewUrl = o.status === 'delivered' && firstItem
+            ? `/review?order=${encodeURIComponent(o.id || '')}&product=${encodeURIComponent(firstItem.name)}`
+            : '';
           return `
             <div class="order-history-item">
               <div class="order-history-top">
-                <span class="order-history-id">Order #${String(o.id || '').slice(0, 8).toUpperCase()}</span>
-                <span class="order-history-status">${o.status || 'confirmed'}</span>
+                <span class="order-history-id">Order #${escapeHtml(orderReference(o.id || ''))}</span>
+                <span class="order-history-status">${escapeHtml((o.status || 'confirmed').replaceAll('_', ' '))}</span>
               </div>
-              <div class="order-history-meta">${dateStr} · ${Array.isArray(o.items) ? o.items.length : 0} item(s) · <strong>₹${o.total_amount}</strong></div>
+              <div class="order-history-meta">${dateStr} · ${Array.isArray(o.items) ? o.items.length : 0} item(s) · <strong>₹${escapeHtml(o.total_amount)}</strong></div>
               <div class="order-history-actions">
-                <span class="order-history-meta">${o.city || ''} ${o.pincode || ''}</span>
-                <a href="${reviewUrl}" class="order-review-link">Rate &amp; Review →</a>
+                <span class="order-history-meta">${escapeHtml(o.city)} ${escapeHtml(o.pincode)}</span>
+                ${reviewUrl ? `<a href="${escapeHtml(reviewUrl)}" class="order-review-link">Rate &amp; Review →</a>` : ''}
               </div>
             </div>
           `;
@@ -1047,6 +1069,10 @@ import MainLayout from '../layouts/MainLayout.astro';
     }
   }
 
+  const returnedPayment = new URLSearchParams(window.location.search).get('cf_order_id');
+  if (returnedPayment && returnedPayment === getPendingCheckout('membership')?.gateway_order_id) {
+    checkMembershipPayment?.click();
+  }
   loadAccountSession();
   supabase.auth.onAuthStateChange(() => {
     loadAccountSession();

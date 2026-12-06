@@ -1,6 +1,8 @@
 ---
 import Navbar from '../components/Navbar.astro';
 import CartDrawer from '../components/CartDrawer.astro';
+import StorefrontLoader from '../components/StorefrontLoader.astro';
+import { catalogCategories } from '../lib/catalog';
 import '../styles/global.css';
 
 interface Props {
@@ -51,86 +53,8 @@ const {
     </script>
   </head>
   <body>
-    <!-- Cybernetic Harvest Preloader (Warm Orange, Simpler HUD) -->
-    <div id="cyber-preloader" class="cyber-preloader" aria-hidden="true">
-      <div class="cyber-hud-corner tl"></div>
-      <div class="cyber-hud-corner tr"></div>
-      <div class="cyber-hud-corner bl"></div>
-      <div class="cyber-hud-corner br"></div>
-      <div class="cyber-core-wrap">
-        <div class="cyber-ring cyber-ring-outer"></div>
-        <div class="cyber-core-emblem">MN</div>
-      </div>
-      <div class="cyber-brand-title">MAN<span>NEEDS</span></div>
-      <div class="cyber-telemetry" id="cyber-telemetry">LOADING PURE HARVEST...</div>
-      <div class="cyber-progress-track">
-        <div class="cyber-progress-fill" id="cyber-progress-fill"></div>
-      </div>
-    </div>
-    <script is:inline>
-      (function() {
-        try {
-          var preloader = document.getElementById('cyber-preloader');
-          if (!preloader) return;
-          var navEntries = performance.getEntriesByType ? performance.getEntriesByType('navigation') : [];
-          var navType = navEntries && navEntries[0] ? navEntries[0].type : '';
-          if (navType !== 'reload' && sessionStorage.getItem('mn_cyber_booted') === '1') {
-            preloader.style.display = 'none';
-            return;
-          }
-          var startTime = Date.now();
-          var telemetry = document.getElementById('cyber-telemetry');
-          var progressFill = document.getElementById('cyber-progress-fill');
-          var dismissed = false;
-
-          if (progressFill) {
-            requestAnimationFrame(function() {
-              progressFill.style.transform = 'scaleX(0.72)';
-            });
-          }
-
-          var t1 = setTimeout(function() {
-            if (telemetry && !dismissed) telemetry.textContent = 'PREPARING STOREFRONT...';
-            if (progressFill && !dismissed) progressFill.style.transform = 'scaleX(0.9)';
-          }, 420);
-
-          function finishBoot() {
-            if (dismissed) return;
-            var elapsed = Date.now() - startTime;
-            var wait = Math.max(0, 950 - elapsed);
-            setTimeout(function() {
-              if (dismissed) return;
-              dismissed = true;
-              clearTimeout(t1);
-              if (telemetry) telemetry.textContent = 'READY // 100%';
-              if (progressFill) progressFill.style.transform = 'scaleX(1)';
-              try { sessionStorage.setItem('mn_cyber_booted', '1'); } catch (e) {}
-              setTimeout(function() {
-                preloader.classList.add('is-hidden');
-                setTimeout(function() {
-                  preloader.style.display = 'none';
-                }, 420);
-              }, 180);
-            }, wait);
-          }
-
-          if (document.readyState === 'complete') {
-            finishBoot();
-          } else {
-            window.addEventListener('load', finishBoot, { once: true });
-          }
-          // Hard failsafe cap so slow third-party resources never block entry
-          setTimeout(finishBoot, 2600);
-        } catch (e) {
-          var el = document.getElementById('cyber-preloader');
-          if (el) el.style.display = 'none';
-        }
-      })();
-    </script>
-
-    <!-- Top Scroll Progress Bar -->
-    <div class="fable-scroll-progress" id="fable-scroll-progress" aria-hidden="true"></div>
-
+    <StorefrontLoader />
+    <a href="#main-content" class="skip-link">Skip to content</a>
     <!-- Navbar Component -->
     <Navbar />
 
@@ -138,40 +62,6 @@ const {
     <main id="main-content">
       <slot />
     </main>
-
-    <!-- ManNeeds Trust Badges Strip -->
-    <section class="trust-banner">
-      <div class="container trust-container">
-        <div class="trust-item">
-          <div class="trust-icon-box bg-green">🌿</div>
-          <div>
-            <strong>100% Pure & Clean</strong>
-            <span>Zero adulteration or fillers</span>
-          </div>
-        </div>
-        <div class="trust-item">
-          <div class="trust-icon-box bg-orange">🌾</div>
-          <div>
-            <strong>Direct Farm Harvest</strong>
-            <span>From honest Indian growers</span>
-          </div>
-        </div>
-        <div class="trust-item">
-          <div class="trust-icon-box bg-berry">🔬</div>
-          <div>
-            <strong>Lab Tested Purity</strong>
-            <span>Zero synthetic dyes or preservatives</span>
-          </div>
-        </div>
-        <div class="trust-item">
-          <div class="trust-icon-box bg-yellow">⭐</div>
-          <div>
-            <strong>50,000+ Happy Kitchens</strong>
-            <span>Delivered across 500+ Indian cities</span>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- ManNeeds Footer -->
     <footer class="site-footer">
@@ -187,14 +77,8 @@ const {
               <strong>100% dried foods, processed without any oil.</strong> We bring pure, unadulterated daily essentials, raw honey, dried botanicals, and wholesome snacks directly to conscious homes.
             </p>
             <div class="social-links">
-              <a href="#" aria-label="Instagram" class="social-btn">
+              <a href="https://www.instagram.com/manneeds_group/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="social-btn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
-              </a>
-              <a href="#" aria-label="YouTube" class="social-btn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>
-              </a>
-              <a href="#" aria-label="Twitter / X" class="social-btn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l11.733 16h4.267l-11.733 -16z"></path><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"></path></svg>
               </a>
             </div>
           </div>
@@ -203,11 +87,11 @@ const {
           <div class="footer-links-col">
             <h4 class="footer-heading">Shop Essentials</h4>
             <ul class="footer-list">
-              <li><a href="#bestsellers">All 23 Pure Essentials</a></li>
-              <li><a href="#bundles">Value Combo Bundles</a></li>
-              <li><a href="#categories">Herbal & Botanical Powders</a></li>
-              <li><a href="#categories">Healthy Roasted Snacks</a></li>
-              <li><a href="#categories">Raw Honey & Pure Elixirs</a></li>
+              <li><a href="/#bestsellers">Shop all products</a></li>
+              <li><a href="/#bundles">Pantry bundles</a></li>
+              {catalogCategories.filter(({ value }) => value !== 'all').map(({ value, label }) => (
+                <li><a href={`/?category=${encodeURIComponent(value)}#bestsellers`}>{label}</a></li>
+              ))}
             </ul>
           </div>
 
@@ -217,18 +101,18 @@ const {
             <ul class="footer-list">
               <li><a href="/#our-story">Our Farm-to-Kitchen Story</a></li>
               <li><a href="/#reviews">Customer Reviews</a></li>
+              <li><a href="/#reels">Product videos</a></li>
               <li><a href="/#faq">Frequently Asked Questions</a></li>
               <li><a href="/refunds">Returns &amp; Refund Policy</a></li>
-              <li><a href="/contact">Contact Us</a></li>
-              <li><a href="/inventory">Live Stock &amp; Inventory Ledger</a></li>
+              <li><a href="https://wa.me/919748973335" target="_blank" rel="noopener noreferrer">Chat on WhatsApp ↗</a></li>
             </ul>
           </div>
 
           <!-- Newsletter Column -->
           <div class="footer-newsletter-col">
-            <h4 class="footer-heading">Join The Family</h4>
+            <h4 class="footer-heading">Stay in the loop</h4>
             <p class="newsletter-desc">
-              Get harvest updates, pure kitchen recipes, and an instant <strong>Flat 15% OFF</strong> voucher on your first box.
+              Get product updates and our first-order offer by joining the mailing list.
             </p>
             <form class="newsletter-form" id="newsletter-form">
               <input 
@@ -240,7 +124,7 @@ const {
                 aria-label="Email for Natural Food Family"
               />
               <button type="submit" class="btn btn-primary newsletter-btn" id="newsletter-submit-btn">
-                Claim 15%
+                Subscribe
               </button>
             </form>
           </div>
@@ -268,21 +152,6 @@ const {
     <!-- Cashfree PG v3 Drop-in Checkout SDK -->
     <script is:inline src="https://sdk.cashfree.com/js/v3/cashfree.js" defer></script>
 
-    <!-- WhatsApp Floating Action Button — update phone number below -->
-    <a
-      href="https://wa.me/919748973335?text=Hi%20ManNeeds!%20I%27d%20like%20to%20place%20an%20order."
-      class="whatsapp-fab"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Order via WhatsApp"
-      title="Chat with us on WhatsApp"
-    >
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
-        <path d="M11.999 2.003C6.477 2.003 2 6.479 2 12.001c0 1.761.457 3.413 1.253 4.853L2 22.003l5.291-1.237A9.957 9.957 0 0 0 12 22c5.522 0 10-4.477 10-9.999 0-5.523-4.478-10-10.001-10zM12 20c-1.584 0-3.063-.421-4.337-1.157l-.311-.182-3.14.735.782-3.052-.201-.323C3.934 14.746 3.5 13.42 3.5 12 3.5 7.313 7.313 3.5 12 3.5c4.686 0 8.5 3.813 8.5 8.5 0 4.686-3.814 8.5-8.5 8.5z"/>
-      </svg>
-      <span class="fab-label">Order on WhatsApp</span>
-    </a>
   </body>
 </html>
 
@@ -291,83 +160,8 @@ const {
     flex: 1;
   }
 
-  /* Trust Banner */
-  .trust-banner {
-    background: var(--bg-surface);
-    border-top: 1px solid var(--border-subtle);
-    border-bottom: 1px solid var(--border-subtle);
-    padding: 2.25rem 0;
-  }
-
-  .trust-container {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
-
-  @media (min-width: 640px) {
-    .trust-container {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .trust-container {
-      grid-template-columns: repeat(4, 1fr);
-    }
-  }
-
-  .trust-item {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-  }
-
-  .trust-icon-box {
-    width: 48px;
-    height: 48px;
-    border-radius: var(--radius-md);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.4rem;
-    flex-shrink: 0;
-  }
-
-  .bg-green { background: var(--bg-tint-green); }
-  .bg-orange { background: var(--bg-tint-orange); }
-  .bg-berry { background: var(--bg-tint-berry); }
-  .bg-yellow { background: var(--bg-tint-gold); }
-
-  :global(html.dark) .trust-banner {
-    background: var(--bg-surface);
-  }
-
-  :global(html.dark) .trust-icon-box {
-    background: var(--bg-subtle) !important;
-    border: 1px solid var(--border-subtle);
-  }
-
-  :global(html.dark) .site-footer,
-  :global([data-theme="dark"]) .site-footer {
-    background: #0E1115;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  .trust-item strong {
-    display: block;
-    font-size: 0.95rem;
-    color: var(--text-primary);
-  }
-
-  .trust-item span {
-    font-size: 0.82rem;
-    color: var(--text-secondary);
-  }
-
-  /* Site Footer */
   .site-footer {
-    background: #153417;
+    background: var(--store-footer);
     color: #F9FAFB;
     padding-top: 4.5rem;
     padding-bottom: 2.5rem;
@@ -554,33 +348,6 @@ const {
 
   /* Mobile compact optimization (< 640px) */
   @media (max-width: 639px) {
-    .trust-banner {
-      padding: 1.25rem 0 !important;
-    }
-
-    .trust-container {
-      grid-template-columns: repeat(2, 1fr) !important;
-      gap: 0.75rem !important;
-    }
-
-    .trust-item {
-      gap: 0.5rem !important;
-    }
-
-    .trust-icon-box {
-      width: 36px !important;
-      height: 36px !important;
-      font-size: 1.1rem !important;
-    }
-
-    .trust-item strong {
-      font-size: 0.78rem !important;
-    }
-
-    .trust-item span {
-      font-size: 0.68rem !important;
-    }
-
     .site-footer {
       padding-top: 2rem !important;
       padding-bottom: 1.5rem !important;
@@ -637,6 +404,20 @@ const {
 <script>
   import { addSubscriber } from '../lib/db';
 
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches
+    && !CSS.supports('(animation-timeline: view()) and (animation-range: entry 0% cover 30%)')
+    && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('scroll-scale-entered');
+        observer.unobserve(entry.target);
+      }
+    }, { rootMargin: '0px 0px -12% 0px' });
+
+    document.querySelectorAll('[data-scroll-scale]').forEach((heading) => observer.observe(heading));
+  }
+
   const form = document.getElementById('newsletter-form') as HTMLFormElement;
   const input = document.getElementById('newsletter-email') as HTMLInputElement;
   const btn = document.getElementById('newsletter-submit-btn') as HTMLButtonElement;
@@ -659,138 +440,11 @@ const {
       }
 
       btn.disabled = false;
-      btn.textContent = originalText || 'Claim 15%';
+      btn.textContent = originalText || 'Subscribe';
       if (res.success) {
         input.value = '';
       }
     });
   }
 
-  // Fable Editorial Scroll Reveals + Scroll Progress Fallback (Mobile-Optimized, Zero-CLS)
-  (() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-
-    // Fallback scroll progress bar only if native CSS animation-timeline: scroll() is unsupported
-    if (!CSS.supports('animation-timeline: scroll()')) {
-      let ticking = false;
-      const updateProgress = () => {
-        const doc = document.documentElement;
-        const max = doc.scrollHeight - window.innerHeight;
-        const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-        doc.style.setProperty('--scroll-progress', ratio.toFixed(4));
-        ticking = false;
-      };
-      window.addEventListener('scroll', () => {
-        if (!ticking) {
-          ticking = true;
-          requestAnimationFrame(updateProgress);
-        }
-      }, { passive: true });
-      updateProgress();
-    }
-
-    const isMobile = window.innerWidth < 768;
-    const SCROLL_SELECTOR = [
-      '.hero-title',
-      '.hero-tagline-sub',
-      '.hero-actions',
-      '.section-header',
-      '.section-header-flex',
-      '.story-text',
-      '.promo-box',
-      '.product-card',
-      '.bundle-card',
-      '.promise-card',
-      '.story-visual-card',
-      '.testimonial-card',
-      '.reel-card',
-      '.trust-item',
-      '.faq-item',
-      '.membership-card',
-      '.dashboard-card',
-      '.pdp-acc-item',
-      '.pdp-hl-item'
-    ].join(',');
-
-    let elements: HTMLElement[] = [];
-    const collectElements = () => {
-      elements = Array.from(document.querySelectorAll<HTMLElement>(SCROLL_SELECTOR));
-      for (const el of elements) {
-        if (!el.hasAttribute('data-fable-scroll')) {
-          el.setAttribute('data-fable-scroll', '1');
-        }
-      }
-    };
-
-    let rafId = 0;
-    const applyScrollScale = () => {
-      rafId = 0;
-      const vh = window.innerHeight || 800;
-      const sy = window.scrollY;
-      // Batch DOM reads first to prevent layout thrashing
-      const rects = elements.map((el) => el.getBoundingClientRect());
-
-      for (let i = 0; i < elements.length; i++) {
-        const el = elements[i];
-        const r = rects[i];
-        if (r.height === 0 && r.width === 0) continue;
-
-        let targetScale = 1;
-        let targetOpacity = 1;
-
-        // Top exit zone: only shrink/fade once the element's bottom edge is actually leaving near the navbar
-        const isCard = el.classList.contains('product-card') || el.classList.contains('bundle-card') || el.classList.contains('reel-card');
-        const exitThreshold = isCard ? vh * 0.22 : vh * 0.34;
-        if (sy > 16 && r.bottom < exitThreshold && r.height < vh * 0.85) {
-          const exitProgress = Math.min(1, Math.max(0, (exitThreshold - r.bottom) / Math.max(120, exitThreshold)));
-          targetScale = 1 - exitProgress * (isCard ? 0.1 : 0.16);
-          targetOpacity = 1 - exitProgress * (isCard ? 0.55 : 0.72);
-        }
-        // Bottom entry zone: items entering from below grow larger with a smooth bouncy overshoot
-        else {
-          const enterStart = isMobile ? vh * 0.74 : vh * 0.66;
-          const enterSpan = isMobile ? vh * 0.31 : vh * 0.39;
-          if (r.top > enterStart) {
-            const enterRatio = Math.min(1, Math.max(0, (vh * 1.05 - r.top) / enterSpan));
-            const bounceBoost = enterRatio > 0.55 ? Math.sin(((enterRatio - 0.55) / 0.45) * Math.PI) * 0.028 : 0;
-            targetScale = (isMobile ? 0.86 : 0.85) + enterRatio * (isMobile ? 0.14 : 0.15) + bounceBoost;
-            targetOpacity = 0.42 + enterRatio * 0.58;
-          }
-        }
-
-        el.style.scale = targetScale.toFixed(3);
-        el.style.opacity = targetOpacity.toFixed(2);
-      }
-    };
-
-    const scheduleUpdate = () => {
-      if (!rafId) rafId = requestAnimationFrame(applyScrollScale);
-    };
-
-    const initScrollEngine = () => {
-      collectElements();
-      applyScrollScale();
-    };
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initScrollEngine);
-    } else {
-      initScrollEngine();
-    }
-
-    window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate, { passive: true });
-
-    // Re-collect when #products-grid, #reviews-container, or #reels-container updates live
-    ['products-grid', 'reviews-container', 'reels-container'].forEach((id) => {
-      const host = document.getElementById(id);
-      if (host && 'MutationObserver' in window) {
-        new MutationObserver(() => {
-          collectElements();
-          scheduleUpdate();
-        }).observe(host, { childList: true });
-      }
-    });
-  })();
 </script>

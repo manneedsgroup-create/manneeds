@@ -1,86 +1,32 @@
-// Vercel Serverless Function: Creates a Cashfree PG v3 Order & payment_session_id
-// Required Vercel Environment Variables:
-//   CASHFREE_APP_ID
-//   CASHFREE_SECRET_KEY
-//   CASHFREE_ENV = "production" (or "sandbox" for testing)
+import {
+  CheckoutError, cashfreeSettings, checkRateLimit, checkoutRequest, createGatewayOrder, database, errorResponse, getBody,
+  getIdentity, orderResponse, uuid
+} from '../server/checkout.js';
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  const appId = process.env.CASHFREE_APP_ID;
-  const secretKey = process.env.CASHFREE_SECRET_KEY;
-  const envMode = (process.env.CASHFREE_ENV || 'production').toLowerCase() === 'sandbox' ? 'sandbox' : 'production';
-
-  if (!appId || !secretKey) {
-    return res.status(200).json({
-      configured: false,
-      error: 'Cashfree API keys (CASHFREE_APP_ID & CASHFREE_SECRET_KEY) are not configured in Vercel yet.'
-    });
-  }
-
-  const baseUrl = envMode === 'sandbox'
-    ? 'https://sandbox.cashfree.com/pg/orders'
-    : 'https://api.cashfree.com/pg/orders';
-
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
-    const amount = Number(body.amount);
-    const customerName = String(body.customer_name || 'ManNeeds Customer').trim();
-    const customerPhone = String(body.customer_phone || '').replace(/\D/g, '').slice(-10);
-    const customerEmail = String(body.customer_email || `${customerPhone || 'guest'}@manneeds.in`).trim();
-    const orderId = String(body.order_id || `MN_${Date.now()}`).replace(/[^A-Za-z0-9_-]/g, '');
-
-    if (!amount || amount <= 0 || !customerPhone) {
-      return res.status(400).json({ configured: true, error: 'Valid amount and 10-digit phone number are required.' });
+    const body = getBody(req);
+    const db = database();
+    await checkRateLimit(db, req, 'create');
+    const key = uuid(body.checkout_key);
+    const request = checkoutRequest(body, await getIdentity(req));
+    const gateway = request.payment_method === 'online_upi' ? cashfreeSettings() : null;
+    const { data: order, error } = await db.rpc('prepare_checkout', { p_key: key, p_request: request });
+    if (error?.code === 'P0004') {
+      return res.status(409).json({ error: error.message, revised_total: Number(error.details) });
     }
+    if (error?.code === '22023') throw new CheckoutError(409, error.message);
+    if (error || !order) throw error || new CheckoutError(503, 'Checkout is temporarily unavailable.');
 
-    const origin = req.headers.origin || `https://${req.headers.host || 'manneeds.in'}`;
-
-    const cfRes = await fetch(baseUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-version': '2023-08-01',
-        'x-client-id': appId,
-        'x-client-secret': secretKey
-      },
-      body: JSON.stringify({
-        order_id: orderId,
-        order_amount: Number(amount.toFixed(2)),
-        order_currency: 'INR',
-        customer_details: {
-          customer_id: `cust_${customerPhone}`,
-          customer_name: customerName,
-          customer_email: customerEmail,
-          customer_phone: customerPhone
-        },
-        order_meta: {
-          return_url: `${origin}/?cf_order_id={order_id}`
-        },
-        order_note: 'ManNeeds Pure Daily Essentials Order'
-      })
-    });
-
-    const data = await cfRes.json();
-    if (!cfRes.ok || !data.payment_session_id) {
-      return res.status(200).json({
-        configured: true,
-        error: data.message || 'Could not create Cashfree payment session.'
-      });
+    const response = orderResponse(order);
+    if (gateway && order.status === 'pending_payment') {
+      response.env = gateway.env;
+      response.payment_session_id = await createGatewayOrder(order, gateway);
     }
-
-    return res.status(200).json({
-      configured: true,
-      env: envMode,
-      order_id: data.order_id,
-      payment_session_id: data.payment_session_id
-    });
-  } catch (err) {
-    return res.status(500).json({
-      configured: true,
-      error: err?.message || 'Cashfree server error'
-    });
+    return res.status(200).json(response);
+  } catch (error) {
+    return errorResponse(res, error);
   }
 }
