@@ -36,8 +36,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
   SELECT role FROM public.store_staff_accounts
   WHERE (
-    (auth.uid() IS NOT NULL AND supabase_user_id = auth.uid())
-    OR (coalesce(auth.jwt()->>'sub', '') <> '' AND firebase_uid = auth.jwt()->>'sub')
+    (coalesce(auth.jwt()->>'sub', '') <> '' AND (supabase_user_id::text = auth.jwt()->>'sub' OR firebase_uid = auth.jwt()->>'sub'))
     OR (coalesce(auth.jwt()->>'email', '') <> '' AND lower(email) = lower(auth.jwt()->>'email'))
   )
   LIMIT 1;
