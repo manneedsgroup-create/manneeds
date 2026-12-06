@@ -812,6 +812,13 @@ const navLinks: { label: string; href: string; badge?: string }[] = [
         bestsellersSection.scrollIntoView({ behavior: 'smooth' });
       }
     });
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !document.getElementById('bestsellers')) {
+        e.preventDefault();
+        const q = searchInput.value.trim();
+        window.location.href = q ? `/?q=${encodeURIComponent(q)}#bestsellers` : '/#bestsellers';
+      }
+    });
   }
 
   document.addEventListener('keydown', (e) => {

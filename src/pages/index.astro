@@ -3384,6 +3384,19 @@ const initialReels: ProductReel[] = await getReels(8);
     applyFilters();
   });
 
+  // Apply ?q= query parameter if user searched from another page
+  try {
+    const urlQ = new URLSearchParams(window.location.search).get('q');
+    if (urlQ) {
+      currentSearchQuery = urlQ;
+      if (catalogSearchInput) {
+        catalogSearchInput.value = urlQ;
+        if (catalogSearchClear) catalogSearchClear.style.display = 'flex';
+      }
+      applyFilters();
+    }
+  } catch {}
+
   // Also hook up category showcase cards to filter
   document.querySelectorAll('.category-card').forEach((card) => {
     card.addEventListener('click', (e) => {
@@ -3551,12 +3564,28 @@ const initialReels: ProductReel[] = await getReels(8);
   bindProductInteractions();
   initProductCarousels();
 
-  function syncCardFromProduct(card: Element, p: { stockQuantity?: number; rating?: number; reviews?: string | number }) {
+  function syncCardFromProduct(card: Element, p: { stockQuantity?: number; rating?: number; reviews?: string | number; price?: string; originalPrice?: string; discount?: string }) {
     const masterStock = Number(p.stockQuantity ?? 0);
     const stockEl = card.querySelector('[data-stock-target]');
     if (stockEl) {
       stockEl.className = `stock-indicator ${masterStock <= 10 ? 'low-stock' : ''}`;
       stockEl.textContent = masterStock <= 0 ? 'Out of stock' : masterStock <= 10 ? `🔥 Only ${masterStock} left` : `${masterStock} left`;
+    }
+
+    if (p.price) {
+      const priceEl = card.querySelector('[data-price-target]');
+      if (priceEl) priceEl.textContent = p.price;
+      card.setAttribute('data-selected-price', p.price);
+    }
+    if (p.originalPrice !== undefined) {
+      const origEl = card.querySelector('[data-orig-price-target]') as HTMLElement | null;
+      if (origEl) {
+        origEl.textContent = p.originalPrice || '';
+        origEl.style.display = p.originalPrice ? '' : 'none';
+      }
+    }
+    if (p.discount) {
+      card.setAttribute('data-discount', p.discount);
     }
 
     const ratingVal = Number(p.rating ?? 0);
