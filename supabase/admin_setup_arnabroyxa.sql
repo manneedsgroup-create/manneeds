@@ -185,17 +185,140 @@ BEGIN
 END;
 $$;
 
+-- 7) Unified Create / Update / Delete Product RPCs (full variants, MRP, stock, category, ingredients, image clear)
+CREATE OR REPLACE FUNCTION public.store_staff_save_product(
+  p_id bigint DEFAULT NULL,
+  p_name text DEFAULT NULL,
+  p_category text DEFAULT NULL,
+  p_flavour text DEFAULT NULL,
+  p_badge text DEFAULT NULL,
+  p_description text DEFAULT NULL,
+  p_ingredients text DEFAULT NULL,
+  p_variants jsonb DEFAULT '[]'::jsonb,
+  p_in_stock boolean DEFAULT true,
+  p_image_path text DEFAULT NULL,
+  p_clear_image boolean DEFAULT false
+) RETURNS bigint
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE
+  first_var jsonb;
+  base_p numeric;
+  orig_p numeric;
+  total_stk integer;
+  disc_text text;
+  saved_id bigint;
+BEGIN
+  IF public.store_staff_role() IS NULL THEN
+    RAISE EXCEPTION 'Staff access required' USING ERRCODE = '42501';
+  END IF;
+
+  IF coalesce(length(btrim(p_name)), 0) NOT BETWEEN 1 AND 150 THEN
+    RAISE EXCEPTION 'Product name is required (1-150 chars)';
+  END IF;
+  IF jsonb_typeof(p_variants) IS DISTINCT FROM 'array' OR jsonb_array_length(p_variants) = 0 THEN
+    RAISE EXCEPTION 'Add at least one pack size with a valid price';
+  END IF;
+
+  IF p_image_path IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM storage.objects WHERE bucket_id = 'staff-product-images' AND name = p_image_path
+  ) THEN
+    RAISE EXCEPTION 'Uploaded image was not found in storage';
+  END IF;
+
+  first_var := p_variants->0;
+  base_p := regexp_replace(coalesce(first_var->>'price', '0'), '[^0-9.]', '', 'g')::numeric;
+  orig_p := nullif(regexp_replace(coalesce(first_var->>'originalPrice', ''), '[^0-9.]', '', 'g'), '')::numeric;
+  IF base_p IS NULL OR base_p <= 0 THEN
+    RAISE EXCEPTION 'First pack size must have a positive selling price';
+  END IF;
+
+  SELECT coalesce(sum(greatest(0, coalesce((v->>'stock')::int, 0))), 0)
+  INTO total_stk
+  FROM jsonb_array_elements(p_variants) AS v;
+
+  IF orig_p IS NOT NULL AND orig_p > base_p THEN
+    disc_text := floor(100 * (orig_p - base_p) / orig_p)::text || '% OFF';
+  ELSE
+    disc_text := NULL;
+  END IF;
+
+  IF p_id IS NULL THEN
+    INSERT INTO public.products (
+      name, category, flavour, badge, description, ingredients,
+      price, original_price, discount, stock_quantity, in_stock,
+      variants, staff_image_path, staff_edited
+    ) VALUES (
+      btrim(p_name),
+      coalesce(nullif(btrim(p_category), ''), 'Healthy Snacks'),
+      coalesce(btrim(p_flavour), ''),
+      coalesce(btrim(p_badge), ''),
+      coalesce(p_description, ''),
+      nullif(btrim(coalesce(p_ingredients, '')), ''),
+      '₹' || base_p::text,
+      CASE WHEN orig_p IS NOT NULL AND orig_p > 0 THEN '₹' || orig_p::text ELSE NULL END,
+      disc_text,
+      total_stk,
+      coalesce(p_in_stock, true) AND total_stk > 0,
+      p_variants,
+      p_image_path,
+      true
+    )
+    RETURNING id INTO saved_id;
+  ELSE
+    UPDATE public.products SET
+      staff_edited = true,
+      name = btrim(p_name),
+      category = coalesce(nullif(btrim(p_category), ''), category),
+      flavour = coalesce(btrim(p_flavour), ''),
+      badge = coalesce(btrim(p_badge), ''),
+      description = coalesce(p_description, ''),
+      ingredients = coalesce(nullif(btrim(coalesce(p_ingredients, '')), ''), ingredients),
+      price = '₹' || base_p::text,
+      original_price = CASE WHEN orig_p IS NOT NULL AND orig_p > 0 THEN '₹' || orig_p::text ELSE NULL END,
+      discount = disc_text,
+      stock_quantity = total_stk,
+      in_stock = coalesce(p_in_stock, true) AND total_stk > 0,
+      variants = p_variants,
+      staff_image_path = CASE WHEN p_clear_image THEN NULL ELSE coalesce(p_image_path, staff_image_path) END
+    WHERE id = p_id
+    RETURNING id INTO saved_id;
+
+    IF saved_id IS NULL THEN
+      RAISE EXCEPTION 'Product not found';
+    END IF;
+  END IF;
+
+  RETURN saved_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.store_staff_delete_product(p_id bigint) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  IF public.store_staff_role() IS NULL THEN
+    RAISE EXCEPTION 'Staff access required' USING ERRCODE = '42501';
+  END IF;
+  DELETE FROM public.products WHERE id = p_id;
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.store_staff_role(),
   public.store_staff_stats(),
   public.store_staff_detailed_stats(),
-  public.store_staff_update_product_full(bigint, numeric, numeric, jsonb, text, text, text, text, text, integer, boolean, text) FROM PUBLIC;
+  public.store_staff_update_product_full(bigint, numeric, numeric, jsonb, text, text, text, text, text, integer, boolean, text),
+  public.store_staff_save_product(bigint, text, text, text, text, text, text, jsonb, boolean, text, boolean),
+  public.store_staff_delete_product(bigint) FROM PUBLIC;
 
 GRANT EXECUTE ON FUNCTION public.store_staff_role(),
   public.store_staff_stats(),
   public.store_staff_detailed_stats(),
-  public.store_staff_update_product_full(bigint, numeric, numeric, jsonb, text, text, text, text, text, integer, boolean, text) TO anon, authenticated;
+  public.store_staff_update_product_full(bigint, numeric, numeric, jsonb, text, text, text, text, text, integer, boolean, text),
+  public.store_staff_save_product(bigint, text, text, text, text, text, text, jsonb, boolean, text, boolean),
+  public.store_staff_delete_product(bigint) TO anon, authenticated;
 
--- 7) Ensure Storage bucket + upload policy for staff
+-- 8) Ensure Storage bucket + upload policy for staff
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES ('staff-product-images', 'staff-product-images', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp'])
 ON CONFLICT (id) DO NOTHING;
