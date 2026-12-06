@@ -691,9 +691,14 @@ const {
     }
 
     if (!('IntersectionObserver' in window)) return;
+    // Skip JS reveal fallback when browser supports native compositor view() scroll timeline
+    if (CSS.supports('(animation-timeline: view()) and (animation-range: entry)')) return;
 
     const isMobile = window.innerWidth < 768;
     const REVEAL_SELECTOR = [
+      '.hero-content',
+      '.story-text',
+      '.promo-box',
       '.section-header',
       '.section-header-flex',
       '.product-card',
@@ -712,15 +717,22 @@ const {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
+          const el = entry.target as HTMLElement;
           if (entry.isIntersecting) {
-            const el = entry.target as HTMLElement;
-            el.classList.remove('fable-reveal-pending');
+            el.classList.remove('fable-reveal-pending', 'fable-exiting');
             el.classList.add('fable-revealed');
-            observer.unobserve(el);
+          } else if (entry.boundingClientRect.top < 0) {
+            // Element/text scrolling up to hide at top -> become smaller
+            el.classList.remove('fable-reveal-pending', 'fable-revealed');
+            el.classList.add('fable-exiting');
+          } else {
+            // Below viewport waiting to scroll in -> larger bounce on entry
+            el.classList.remove('fable-revealed', 'fable-exiting');
+            el.classList.add('fable-reveal-pending');
           }
         }
       },
-      { threshold: isMobile ? 0.04 : 0.08, rootMargin: '0px 0px -24px 0px' }
+      { threshold: isMobile ? 0.05 : 0.1, rootMargin: '0px 0px -16px 0px' }
     );
 
     const bindReveals = (root: ParentNode = document) => {
@@ -732,14 +744,14 @@ const {
         el.dataset.fableBound = '1';
 
         const rect = el.getBoundingClientRect();
-        // Never hide anything already inside or close to the initial viewport
         if (rect.top <= vh * 0.94) {
           el.classList.add('fable-revealed');
+          observer.observe(el);
           continue;
         }
 
         const mod = isMobile ? 2 : 4;
-        const delayMs = (colIdx % mod) * (isMobile ? 45 : 65);
+        const delayMs = (colIdx % mod) * (isMobile ? 40 : 60);
         colIdx++;
         el.style.setProperty('--fable-delay', `${delayMs}ms`);
         el.classList.add('fable-reveal-pending');
