@@ -1,17 +1,68 @@
--- Run this in Supabase SQL Editor to:
--- 1) Make arnabroyxa@gmail.com an admin in public.store_staff
--- 2) Add detailed selling stats & extended product editor RPCs for /admin
+-- Standalone Admin & Seller Setup for MANNEEDS (supports both Firebase Auth & Supabase Auth)
+-- Run this in Supabase SQL Editor to make arnabroyxa@gmail.com an admin and enable /admin RPCs + image uploads.
 
 BEGIN;
 
--- 1) Ensure arnabroyxa@gmail.com is registered as admin (account must exist in auth.users)
-INSERT INTO public.store_staff (user_id, role)
-SELECT id, 'admin'
-FROM auth.users
-WHERE lower(email) = 'arnabroyxa@gmail.com'
-ON CONFLICT (user_id) DO UPDATE SET role = 'admin';
+-- 1) Unified staff table supporting Firebase UID, Supabase Auth UUID, and email
+CREATE TABLE IF NOT EXISTS public.store_staff_accounts (
+  id bigserial PRIMARY KEY,
+  email text UNIQUE NOT NULL,
+  firebase_uid text UNIQUE,
+  supabase_user_id uuid UNIQUE,
+  role text NOT NULL CHECK (role IN ('admin', 'seller')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 
--- 2) Detailed 30-day sales stats + recent orders + top items for /admin
+ALTER TABLE public.store_staff_accounts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.store_staff_accounts FROM PUBLIC, anon, authenticated;
+
+-- Seed arnabroyxa@gmail.com as admin (matches Firebase UID from customer_profiles)
+INSERT INTO public.store_staff_accounts (email, firebase_uid, role)
+VALUES ('arnabroyxa@gmail.com', 'lGNjz2bJCBTipk2cN9owe410fBA3', 'admin')
+ON CONFLICT (email) DO UPDATE SET
+  firebase_uid = coalesce(EXCLUDED.firebase_uid, public.store_staff_accounts.firebase_uid),
+  role = 'admin';
+
+-- 2) Ensure products has staff columns
+ALTER TABLE public.products
+  ADD COLUMN IF NOT EXISTS staff_image_path text,
+  ADD COLUMN IF NOT EXISTS staff_edited boolean NOT NULL DEFAULT false;
+
+-- 3) Role lookup for both Firebase JWT (sub/email) and Supabase Auth (auth.uid/email)
+CREATE OR REPLACE FUNCTION public.store_staff_role() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT role FROM public.store_staff_accounts
+  WHERE (
+    (auth.uid() IS NOT NULL AND supabase_user_id = auth.uid())
+    OR (coalesce(auth.jwt()->>'sub', '') <> '' AND firebase_uid = auth.jwt()->>'sub')
+    OR (coalesce(auth.jwt()->>'email', '') <> '' AND lower(email) = lower(auth.jwt()->>'email'))
+  )
+  LIMIT 1;
+$$;
+
+-- 4) Basic 30-day stats
+CREATE OR REPLACE FUNCTION public.store_staff_stats() RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  IF public.store_staff_role() IS NULL THEN
+    RAISE EXCEPTION 'Staff access required' USING ERRCODE = '42501';
+  END IF;
+  RETURN (
+    SELECT jsonb_build_object(
+      'orders', count(*),
+      'paid_revenue', coalesce(sum(total_amount) FILTER (WHERE payment_status = 'paid'), 0),
+      'open_orders', count(*) FILTER (WHERE status IN ('confirmed', 'processing', 'shipped'))
+    )
+    FROM public.orders
+    WHERE created_at >= now() - interval '30 days'
+      AND status IS DISTINCT FROM 'cancelled'
+  );
+END;
+$$;
+
+-- 5) Detailed 30-day stats + recent orders
 CREATE OR REPLACE FUNCTION public.store_staff_detailed_stats() RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
@@ -37,14 +88,7 @@ BEGIN
   SELECT coalesce(jsonb_agg(row_to_json(r)), '[]'::jsonb)
   INTO recent
   FROM (
-    SELECT
-      id,
-      order_number,
-      customer_name,
-      total_amount,
-      payment_status,
-      status,
-      created_at
+    SELECT id, order_number, customer_name, total_amount, payment_status, status, created_at
     FROM public.orders
     ORDER BY created_at DESC
     LIMIT 10
@@ -54,7 +98,7 @@ BEGIN
 END;
 $$;
 
--- 3) Extended product update RPC (name, category, flavour, badge, description, price, original_price, stock, in_stock, pack prices, image)
+-- 6) Full product editor RPC
 CREATE OR REPLACE FUNCTION public.store_staff_update_product_full(
   product_id bigint,
   base_price numeric,
@@ -103,8 +147,7 @@ BEGIN
   END IF;
 
   IF image_path IS NOT NULL AND (
-    image_path !~ ('^' || auth.uid()::text || '/[0-9a-f-]{36}[.](jpeg|png|webp)$')
-    OR NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'staff-product-images' AND name = image_path)
+    NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'staff-product-images' AND name = image_path)
   ) THEN
     RAISE EXCEPTION 'Upload a product image first';
   END IF;
@@ -141,9 +184,25 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.store_staff_detailed_stats(),
+REVOKE ALL ON FUNCTION public.store_staff_role(),
+  public.store_staff_stats(),
+  public.store_staff_detailed_stats(),
   public.store_staff_update_product_full(bigint, numeric, numeric, jsonb, text, text, text, text, text, integer, boolean, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.store_staff_detailed_stats(),
+
+GRANT EXECUTE ON FUNCTION public.store_staff_role(),
+  public.store_staff_stats(),
+  public.store_staff_detailed_stats(),
   public.store_staff_update_product_full(bigint, numeric, numeric, jsonb, text, text, text, text, text, integer, boolean, text) TO authenticated;
+
+-- 7) Ensure Storage bucket + upload policy for staff
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('staff-product-images', 'staff-product-images', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Staff upload product images" ON storage.objects;
+CREATE POLICY "Staff upload product images" ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'staff-product-images' AND public.store_staff_role() IS NOT NULL
+);
 
 COMMIT;

@@ -28,17 +28,20 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
       <!-- Sign-in Form -->
       <section class="admin-auth-card" id="staff-login-wrap" hidden>
         <h2>Staff sign in</h2>
-        <p class="admin-auth-note">Sign in with an authorized admin or seller account (e.g. <code>arnabroyxa@gmail.com</code>).</p>
+        <p class="admin-auth-note">Sign in with Google or an authorized staff account (e.g. <code>arnabroyxa@gmail.com</code>).</p>
+        <button type="button" id="staff-google-login" class="btn btn-primary" style="width:100%;margin-bottom:1rem;">
+          Sign in with Google
+        </button>
         <form id="staff-login" class="admin-form">
           <label>
-            <span>Staff email</span>
+            <span>Or staff email</span>
             <input name="email" type="email" autocomplete="username" placeholder="arnabroyxa@gmail.com" required />
           </label>
           <label>
             <span>Password</span>
             <input name="password" type="password" autocomplete="current-password" required />
           </label>
-          <button type="submit" class="btn btn-primary">Sign in to admin</button>
+          <button type="submit" class="btn btn-secondary">Sign in with email</button>
         </form>
       </section>
 
@@ -624,9 +627,12 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
 
 <script>
   import { supabase } from '../../lib/supabase';
+  import { getAccountSession } from '../../lib/accountSession';
+  import { firebaseAuth, GoogleAuthProvider, signInWithPopup, fbSignOut, onAuthStateChanged } from '../../lib/firebase';
   import { safeMediaUrl } from '../../lib/html';
 
   const loginWrap = document.querySelector<HTMLElement>('#staff-login-wrap')!;
+  const googleBtn = document.querySelector<HTMLButtonElement>('#staff-google-login')!;
   const login = document.querySelector<HTMLFormElement>('#staff-login')!;
   const logout = document.querySelector<HTMLButtonElement>('#staff-logout')!;
   const invLink = document.querySelector<HTMLAnchorElement>('#staff-inventory-link')!;
@@ -645,9 +651,15 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   const iframeWrap = document.querySelector<HTMLElement>('#customer-iframe-wrap')!;
   const previewFrame = document.querySelector<HTMLIFrameElement>('#customer-preview-frame')!;
 
-  const bucket = supabase.storage.from('staff-product-images');
   const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
   const extensions = new Map([['image/jpeg', 'jpeg'], ['image/png', 'png'], ['image/webp', 'webp']]);
+
+  let activeClient = supabase;
+  let activeUid = '';
+
+  function getBucket(client = activeClient) {
+    return client.storage.from('staff-product-images');
+  }
 
   type ProductRow = {
     id: number;
@@ -764,7 +776,7 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
     }
 
     const url = product.staff_image_path
-      ? bucket.getPublicUrl(product.staff_image_path).data.publicUrl
+      ? getBucket().getPublicUrl(product.staff_image_path).data.publicUrl
       : product.image_url;
     const src = safeMediaUrl(url);
     preview.hidden = !src;
@@ -774,9 +786,9 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   }
 
   async function loadStats() {
-    let res = await supabase.rpc('store_staff_detailed_stats');
+    let res = await activeClient.rpc('store_staff_detailed_stats');
     if (res.error) {
-      res = await supabase.rpc('store_staff_stats');
+      res = await activeClient.rpc('store_staff_stats');
     }
     if (res.error) throw res.error;
     const d = res.data || {};
@@ -813,7 +825,7 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   }
 
   async function loadProducts(preferred = '') {
-    const { data, error } = await supabase
+    const { data, error } = await activeClient
       .from('products')
       .select('id,name,category,flavour,badge,description,price,original_price,stock_quantity,in_stock,variants,staff_image_path,image_url')
       .order('id');
@@ -825,25 +837,32 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   }
 
   async function showWorkspace() {
-    const { data: { session } } = await supabase.auth.getSession();
-    loginWrap.hidden = !!session;
-    logout.hidden = !session;
+    const account = await getAccountSession();
+    loginWrap.hidden = !!account;
+    logout.hidden = !account;
     invLink.hidden = true;
     viewSwitcher.hidden = true;
     panel.hidden = true;
 
-    if (!session) {
+    if (!account) {
+      activeClient = supabase;
+      activeUid = '';
       status.textContent = 'Sign in with your staff account.';
       return;
     }
-    const { data: role, error } = await supabase.rpc('store_staff_role');
+
+    activeClient = account.client;
+    activeUid = account.session?.user.id || account.firebaseUser?.uid || '';
+    const email = account.session?.user.email || account.firebaseUser?.email || 'staff';
+
+    const { data: role, error } = await activeClient.rpc('store_staff_role');
     if (error) throw error;
     if (!role) {
-      status.textContent = `Signed in as ${session.user.email}, but this account needs admin/seller access in store_staff.`;
+      status.textContent = `Signed in as ${email}, but this account needs admin/seller access in store_staff_accounts.`;
       return;
     }
     await Promise.all([loadStats(), loadProducts()]);
-    status.textContent = `Signed in as ${session.user.email} (${role}).`;
+    status.textContent = `Signed in as ${email} (${role}).`;
     invLink.hidden = false;
     viewSwitcher.hidden = false;
     panel.hidden = false;
@@ -853,6 +872,18 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
     const problem = error as { message?: string };
     status.textContent = problem?.message || 'Something went wrong. Please try again.';
   }
+
+  googleBtn.addEventListener('click', async () => {
+    googleBtn.disabled = true;
+    try {
+      await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+      await showWorkspace();
+    } catch (error) {
+      report(error);
+    } finally {
+      googleBtn.disabled = false;
+    }
+  });
 
   login.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -875,9 +906,13 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   });
 
   logout.addEventListener('click', async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) report(error);
-    else await showWorkspace().catch(report);
+    try {
+      if (firebaseAuth.currentUser) await fbSignOut(firebaseAuth);
+      await supabase.auth.signOut();
+      await showWorkspace();
+    } catch (error) {
+      report(error);
+    }
   });
 
   select.addEventListener('change', editProduct);
@@ -935,14 +970,13 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
         if (!extension || file.size > 5 * 1024 * 1024) {
           throw new Error('Choose a JPEG, PNG or WebP image up to 5 MB.');
         }
-        const { data: { user }, error } = await supabase.auth.getUser();
-        if (error || !user) throw new Error('Sign in again to upload images.');
-        path = `${user.id}/${crypto.randomUUID()}.${extension}`;
-        const upload = await bucket.upload(path, file, { contentType: file.type });
+        if (!activeUid) throw new Error('Sign in again to upload images.');
+        path = `${activeUid}/${crypto.randomUUID()}.${extension}`;
+        const upload = await getBucket().upload(path, file, { contentType: file.type });
         if (upload.error) throw upload.error;
       }
 
-      const fullRes = await supabase.rpc('store_staff_update_product_full', {
+      const fullRes = await activeClient.rpc('store_staff_update_product_full', {
         product_id: Number(productId),
         base_price: Number(fields.get('base')),
         original_price_num: Number(fields.get('original')) || null,
@@ -959,7 +993,7 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
 
       if (fullRes.error) {
         // Fallback to base RPC if extended RPC has not been applied yet
-        const fallback = await supabase.rpc('store_staff_update_product', {
+        const fallback = await activeClient.rpc('store_staff_update_product', {
           product_id: Number(productId),
           base_price: fields.get('base'),
           pack_prices: packPrices,
@@ -982,5 +1016,8 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
     }
   });
 
+  onAuthStateChanged(firebaseAuth, () => {
+    showWorkspace().catch(report);
+  });
   showWorkspace().catch(report);
 </script>
