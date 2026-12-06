@@ -130,7 +130,7 @@ const initialReels = (await getReels(8))
           return (
             <article
               class="mn-card product-card"
-              hidden={cardIndex >= 8}
+              hidden={cardIndex >= 10}
               data-product-id={item.id}
               data-stock-quantity={stock}
               data-category={item.category}
@@ -1185,16 +1185,16 @@ const initialReels = (await getReels(8))
   const viewAllArrow = viewAllBtn?.querySelector('.catalog-view-all-arrow');
   let isCatalogExpanded = false;
 
-  function getTwoRowLimit() {
-    if (window.innerWidth <= 680) return 4;   // 2 cols x 2 rows
-    if (window.innerWidth <= 1024) return 6;  // 3 cols x 2 rows
-    return 8;                                 // 4 cols x 2 rows
+  function getDefaultRowLimit() {
+    if (window.innerWidth <= 680) return 10;  // 2 cols x 5 rows on mobile
+    if (window.innerWidth <= 1024) return 6;  // 3 cols x 2 rows on tablet
+    return 8;                                 // 4 cols x 2 rows on desktop
   }
 
   function applyFilters() {
     const query = currentSearchQuery.trim().toLowerCase();
     const shouldCap = currentActiveCategory === 'all' && !query && !isCatalogExpanded;
-    const rowLimit = getTwoRowLimit();
+    const rowLimit = getDefaultRowLimit();
     let matchCount = 0;
 
     productsGrid?.querySelectorAll<HTMLElement>('.product-card').forEach((card) => {
