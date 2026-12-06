@@ -142,7 +142,7 @@ const initialReels = (await getReels(8))
               data-img={item.images?.[0] || ''}
             >
               <div class="product-visual" data-carousel style={`view-transition-name: product-img-${item.id};`}>
-                <div class="product-carousel-track" data-carousel-track>
+                <div class="product-carousel-track" data-carousel-track role="button" tabindex="0" aria-label={`Quick view of ${name}`}>
                   {item.images?.length ? item.images.map((url, imageIndex) => (
                     <div class:list={['carousel-slide', { active: imageIndex === 0 }]} data-slide-index={imageIndex}>
                       <img src={url} alt={`${name}${imageIndex ? ` · view ${imageIndex + 1}` : ''}`} class="product-real-img" loading={cardIndex < 4 && imageIndex === 0 ? 'eager' : 'lazy'} decoding="async" />
@@ -158,7 +158,6 @@ const initialReels = (await getReels(8))
                     ))}
                   </div>
                 )}
-                <button type="button" class="product-preview" data-quick-view aria-label={`Quick view of ${name}`}>Quick view</button>
               </div>
 
               <div class="product-content">
@@ -1243,17 +1242,25 @@ const initialReels = (await getReels(8))
     const card = (action || event.target).closest<HTMLElement>('.product-card');
     if (!card) return;
     if (action) {
-      if (action.hasAttribute('data-quick-view')) openProductQuickView(card, action);
-      else if (action.hasAttribute('data-open-weight-picker')) openWeightPicker(card, action);
+      if (action.hasAttribute('data-open-weight-picker')) openWeightPicker(card, action);
       else if (action.hasAttribute('data-cart-action')) addSelectedPack(card);
       else if (action.hasAttribute('data-dot-index')) setPhoto(card, Number(action.dataset.dotIndex));
       return;
     }
     const visual = event.target.closest<HTMLElement>('.product-visual');
     if (visual) {
-      const quickViewBtn = card.querySelector<HTMLElement>('[data-quick-view]');
-      openProductQuickView(card, quickViewBtn || visual);
+      const track = visual.querySelector<HTMLElement>('[data-carousel-track]');
+      openProductQuickView(card, track || visual);
     }
+  });
+  productsGrid?.addEventListener('keydown', (event) => {
+    if (!(event.target instanceof Element)) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const track = event.target.closest<HTMLElement>('[data-carousel-track]');
+    const card = track?.closest<HTMLElement>('.product-card');
+    if (!track || !card) return;
+    event.preventDefault();
+    openProductQuickView(card, track);
   });
 
   const catalogParams = new URLSearchParams(window.location.search);
@@ -1392,7 +1399,7 @@ const initialReels = (await getReels(8))
           data-selected-weight="${escapeHtml(weight)}" data-selected-price="${escapeHtml(price)}"
           data-variants="${escapeHtml(JSON.stringify(variants))}" data-img="${escapeHtml(images[0])}">
           <div class="product-visual" data-carousel style="view-transition-name: product-img-${Number(item.id)};">
-            <div class="product-carousel-track" data-carousel-track">
+            <div class="product-carousel-track" data-carousel-track role="button" tabindex="0" aria-label="Quick view of ${escapeHtml(name)}">
               ${images.length ? images.map((src, index) => `<div class="carousel-slide ${index === 0 ? 'active' : ''}" data-slide-index="${index}">
                 <img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" class="product-real-img" loading="lazy" decoding="async">
               </div>`).join('') : `<div class="product-image-fallback" aria-hidden="true"><span>${escapeHtml(categoryLabel(item.category))}</span><strong>${escapeHtml(name)}</strong></div>`}
@@ -1401,7 +1408,6 @@ const initialReels = (await getReels(8))
               ${images.map((_, index) => `<button type="button" class="carousel-dot ${index === 0 ? 'active' : ''}" data-dot-index="${index}"
                 aria-label="Show photo ${index + 1}" aria-pressed="${index === 0}"></button>`).join('')}
             </div>` : ''}
-            <button type="button" class="product-preview" data-quick-view aria-label="Quick view of ${escapeHtml(name)}">Quick view</button>
           </div>
           <div class="product-content">
             <div class="product-header-meta"><span class="product-cat-name">${escapeHtml(categoryLabel(item.category))}</span>
