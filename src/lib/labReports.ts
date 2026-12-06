@@ -20,6 +20,125 @@ export interface ProductLabDetails {
  * dated 15/09/2026, keyed by product ID.
  */
 export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
+  1: {
+    ingredients: '100% Dehydrated Fruits & Vegetables, Peri Peri Spices, Oil-Free',
+    nutrition_info: {
+      moisture: '0.90%',
+      ash: '1.88%',
+      energy_kcal: 209,
+      total_fat_g: 6.71,
+      saturated_fat_g: 2.71,
+      trans_fat_g: 0,
+      carbohydrates_g: 30.8,
+      dietary_fibre_g: 12.75,
+      sugar_g: 2.3,
+      protein_g: 5.16,
+      cholesterol_mg: 0,
+      sodium_mg: 0.1
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3106/4',
+      test_date: '05/11/2026',
+      total_plate_count: '10 CFU/g (<10^3)',
+      ecoli: 'Absent',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
+  8: {
+    ingredients: '100% Dehydrated Alphonso Mango Chips, Oil-Free',
+    nutrition_info: {
+      moisture: '0.80%',
+      ash: '1.64%',
+      energy_kcal: 140,
+      total_fat_g: 0,
+      saturated_fat_g: 0,
+      trans_fat_g: 0,
+      carbohydrates_g: 35.0,
+      dietary_fibre_g: 2.0,
+      added_sugar_g: 28.0,
+      protein_g: 0,
+      cholesterol_mg: 0,
+      calcium_mg: 6.0,
+      potassium_mg: 22.0
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3106/5',
+      test_date: '05/11/2026',
+      total_plate_count: '28 CFU/g (<10^3)',
+      ecoli: 'Absent',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
+  9: {
+    ingredients: '100% Dehydrated Ripe Jackfruit Chips, Oil-Free',
+    nutrition_info: {
+      moisture: '0.80%',
+      ash: '1.64%',
+      energy_kcal: 140,
+      total_fat_g: 0,
+      saturated_fat_g: 0,
+      trans_fat_g: 0,
+      carbohydrates_g: 35.0,
+      dietary_fibre_g: 2.0,
+      added_sugar_g: 28.0,
+      protein_g: 0,
+      cholesterol_mg: 0,
+      calcium_mg: 6.0,
+      potassium_mg: 22.0
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3106/5',
+      test_date: '05/11/2026',
+      total_plate_count: '28 CFU/g (<10^3)',
+      ecoli: 'Absent',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
+  10: {
+    ingredients: '100% Dehydrated Nendran Banana Chips, Oil-Free',
+    nutrition_info: {
+      moisture: '0.80%',
+      ash: '1.64%',
+      energy_kcal: 140,
+      total_fat_g: 0,
+      saturated_fat_g: 0,
+      trans_fat_g: 0,
+      carbohydrates_g: 35.0,
+      dietary_fibre_g: 2.0,
+      added_sugar_g: 28.0,
+      protein_g: 0,
+      cholesterol_mg: 0,
+      calcium_mg: 6.0,
+      potassium_mg: 22.0
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3106/5',
+      test_date: '05/11/2026',
+      total_plate_count: '28 CFU/g (<10^3)',
+      ecoli: 'Absent',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
   11: {
     ingredients: '100% Sun-Dried Raw Green Mango (Amchur), Oil-Free',
     nutrition_info: {
@@ -42,6 +161,34 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
       test_date: '15/09/2026',
       total_plate_count: '10 CFU/g (<10^3)',
       ecoli: 'Absent',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
+  12: {
+    ingredients: '100% Shade-Dried Gotu Kola / Thankuni Leaves (Centella asiatica), Oil-Free',
+    nutrition_info: {
+      moisture: '5.55%',
+      ash: '2.01%',
+      energy_kcal: 20,
+      total_fat_g: 1.0,
+      saturated_fat_g: 0,
+      trans_fat_g: 0,
+      carbohydrates_g: 2.0,
+      dietary_fibre_g: 1.0,
+      added_sugar_g: 0,
+      protein_g: 1.0,
+      cholesterol_mg: 0
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3106/2',
+      test_date: '05/11/2026',
+      total_plate_count: '400 CFU/g (<10^3)',
+      ecoli: '50 CFU/g',
       salmonella: 'Absent',
       yeast_mold: 'Absent',
       heavy_metals: 'NOT DETECTED',
@@ -210,6 +357,35 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
       test_date: '15/09/2026',
       total_plate_count: '28 CFU/g (<10^3)',
       ecoli: 'Absent',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
+  20: {
+    ingredients: 'Plant-Based Protein & Natural Vitamin Blend, Oil-Free',
+    nutrition_info: {
+      moisture: '0.88%',
+      ash: '1.22%',
+      energy_kcal: 140,
+      total_fat_g: 2.0,
+      saturated_fat_g: 0.5,
+      trans_fat_g: 0,
+      carbohydrates_g: 4.2,
+      dietary_fibre_g: 2.0,
+      added_sugar_g: 0,
+      protein_g: 25.0,
+      cholesterol_mg: 15.0,
+      sodium_mg: 150.0
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3106/3',
+      test_date: '05/11/2026',
+      total_plate_count: '200 CFU/g (<10^3)',
+      ecoli: '20 CFU/g (<20)',
       salmonella: 'Absent',
       yeast_mold: 'Absent',
       heavy_metals: 'NOT DETECTED',
