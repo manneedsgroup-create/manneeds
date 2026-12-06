@@ -7,10 +7,12 @@ import '../styles/global.css';
 
 interface Props {
   title?: string;
+  noindex?: boolean;
   description?: string;
 }
 
 const {
+  noindex = false,
   title = "ManNeeds — Pure Indian Daily Essentials, Dried Foods, Honey & Healthy Snacks",
   description = "100% pure, oil-free dried foods, daily essentials, raw wild honey & wholesome snacks. Farm fresh, authentic taste, and zero artificial additives."
 } = Astro.props;
@@ -23,6 +25,7 @@ const {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="generator" content={Astro.generator} />
     
     <!-- Primary Meta Tags -->
@@ -143,6 +146,7 @@ const {
             <a href="/shipping">Shipping Policy</a>
             <a href="/refunds">Refund Policy</a>
             <a href="/contact">Contact</a>
+            <a href="/admin">Admin</a>
           </div>
         </div>
       </div>

@@ -1,0 +1,986 @@
+---
+import MainLayout from '../../layouts/MainLayout.astro';
+import { catalogCategories } from '../../lib/catalog';
+
+const categories = catalogCategories.filter((c) => c.value !== 'all');
+---
+
+<MainLayout title="Store Admin & Customer Preview | MANNEEDS" noindex>
+  <main class="admin-page">
+    <div class="container admin-shell">
+      <div class="admin-header">
+        <div>
+          <span class="admin-eyebrow">MANNEEDS SELLER &amp; ADMIN WORKSPACE</span>
+          <h1 class="admin-title">Store admin</h1>
+          <p id="staff-status" class="admin-status" role="status" aria-live="polite">Checking staff access…</p>
+        </div>
+
+        <div class="admin-header-actions">
+          <div class="view-switcher" id="admin-view-switcher" hidden role="tablist" aria-label="Workspace view mode">
+            <button type="button" class="view-tab active" data-view="admin" role="tab" aria-selected="true">Admin view</button>
+            <button type="button" class="view-tab" data-view="customer" role="tab" aria-selected="false">Customer preview</button>
+          </div>
+          <a href="/inventory" class="btn btn-secondary btn-sm" id="staff-inventory-link" hidden>Inventory ↗</a>
+          <button id="staff-logout" type="button" class="btn btn-secondary btn-sm" hidden>Sign out</button>
+        </div>
+      </div>
+
+      <!-- Sign-in Form -->
+      <section class="admin-auth-card" id="staff-login-wrap" hidden>
+        <h2>Staff sign in</h2>
+        <p class="admin-auth-note">Sign in with an authorized admin or seller account (e.g. <code>arnabroyxa@gmail.com</code>).</p>
+        <form id="staff-login" class="admin-form">
+          <label>
+            <span>Staff email</span>
+            <input name="email" type="email" autocomplete="username" placeholder="arnabroyxa@gmail.com" required />
+          </label>
+          <label>
+            <span>Password</span>
+            <input name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <button type="submit" class="btn btn-primary">Sign in to admin</button>
+        </form>
+      </section>
+
+      <!-- Main Staff Panel -->
+      <div id="staff-panel" hidden>
+        <!-- VIEW 1: ADMIN WORKSPACE -->
+        <section id="view-admin" class="admin-view-section">
+          <div class="admin-block">
+            <div class="admin-block-head">
+              <h2>Sales stats (last 30 days)</h2>
+              <button type="button" class="btn btn-secondary btn-sm" id="refresh-stats-btn">Refresh stats</button>
+            </div>
+            <dl class="stats-grid">
+              <div class="stat-card">
+                <dt>Orders</dt>
+                <dd id="staff-orders">—</dd>
+              </div>
+              <div class="stat-card">
+                <dt>Paid revenue</dt>
+                <dd id="staff-revenue">—</dd>
+              </div>
+              <div class="stat-card">
+                <dt>Open orders</dt>
+                <dd id="staff-open">—</dd>
+              </div>
+              <div class="stat-card">
+                <dt>Delivered</dt>
+                <dd id="staff-delivered">—</dd>
+              </div>
+            </dl>
+
+            <div class="recent-orders-wrap" id="recent-orders-wrap" hidden>
+              <h3>Recent orders</h3>
+              <div class="orders-table-scroll">
+                <table class="orders-table">
+                  <thead>
+                    <tr>
+                      <th>Order</th>
+                      <th>Customer</th>
+                      <th>Amount</th>
+                      <th>Payment</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-orders-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-block">
+            <div class="admin-block-head">
+              <h2>Product catalogue editor</h2>
+              <a id="edit-open-pdp" href="/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" hidden>Open live product page ↗</a>
+            </div>
+
+            <label class="product-picker-label">
+              <span>Choose a product to update</span>
+              <select id="staff-products"></select>
+            </label>
+
+            <form id="staff-product-form" class="admin-form" hidden>
+              <div class="form-grid-2">
+                <label>
+                  <span>Product name</span>
+                  <input name="name" maxlength="150" required />
+                </label>
+                <label>
+                  <span>Category</span>
+                  <select name="category">
+                    {categories.map((cat) => (
+                      <option value={cat.value}>{cat.label} ({cat.value})</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div class="form-grid-2">
+                <label>
+                  <span>Flavour / Subtitle</span>
+                  <input name="flavour" maxlength="150" placeholder="e.g. Strong Assam CTC Granules" />
+                </label>
+                <label>
+                  <span>Badge</span>
+                  <input name="badge" maxlength="80" placeholder="e.g. Best Seller" />
+                </label>
+              </div>
+
+              <label>
+                <span>Description</span>
+                <textarea name="description" rows="4" maxlength="5000"></textarea>
+              </label>
+
+              <div class="form-grid-4">
+                <label>
+                  <span>Selling price (₹)</span>
+                  <input name="base" type="number" min="0.01" max="9999999.99" step="0.01" required />
+                </label>
+                <label>
+                  <span>Original MRP (₹)</span>
+                  <input name="original" type="number" min="0" max="9999999.99" step="0.01" />
+                </label>
+                <label>
+                  <span>Stock quantity</span>
+                  <input name="stock" type="number" min="0" max="999999" step="1" />
+                </label>
+                <label class="checkbox-field">
+                  <span>Availability</span>
+                  <span class="checkbox-wrap">
+                    <input name="in_stock" type="checkbox" checked />
+                    <span>In stock</span>
+                  </span>
+                </label>
+              </div>
+
+              <fieldset id="staff-packs" class="packs-fieldset">
+                <legend>Pack variant prices (₹)</legend>
+              </fieldset>
+
+              <div class="image-upload-row">
+                <div class="image-upload-input">
+                  <label>
+                    <span>Upload new product image</span>
+                    <input name="image" id="staff-image-input" type="file" accept="image/jpeg,image/png,image/webp" />
+                  </label>
+                  <small>JPEG, PNG or WebP, up to 5 MB. Uploaded to Supabase Storage and shown on the storefront.</small>
+                </div>
+                <div class="image-preview-box">
+                  <img id="staff-preview" alt="Current primary product image" hidden />
+                  <span id="staff-preview-empty" class="preview-empty">No image uploaded yet</span>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="save-product-btn">Save changes</button>
+                <button type="button" class="btn btn-secondary" id="preview-edited-btn">Preview as customer →</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- VIEW 2: CUSTOMER PREVIEW -->
+        <section id="view-customer" class="admin-view-section" hidden>
+          <div class="admin-block">
+            <div class="admin-block-head">
+              <div>
+                <h2>Selected product — customer card preview</h2>
+                <p class="preview-sub">Live preview of how your current edits appear to shoppers.</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="back-to-admin-btn">← Back to editor</button>
+            </div>
+
+            <div class="customer-card-stage">
+              <article class="preview-product-card">
+                <div class="preview-card-img-wrap">
+                  <img id="cust-card-img" alt="Product preview" hidden />
+                  <div id="cust-card-fallback" class="preview-card-fallback">
+                    <span id="cust-card-cat">CATEGORY</span>
+                    <strong id="cust-card-fallback-name">Product</strong>
+                  </div>
+                </div>
+                <div class="preview-card-body">
+                  <span class="preview-card-badge" id="cust-card-badge"></span>
+                  <h3 id="cust-card-title">Product Name</h3>
+                  <p class="preview-card-desc" id="cust-card-desc"></p>
+                  <p class="preview-card-flavour" id="cust-card-flavour"></p>
+                  <div class="preview-card-price-row">
+                    <strong id="cust-card-price">₹0</strong>
+                    <s id="cust-card-mrp" hidden>₹0</s>
+                    <span class="preview-card-stock" id="cust-card-stock">In stock</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div class="admin-block">
+            <div class="admin-block-head">
+              <div>
+                <h2>Live storefront customer view</h2>
+                <p class="preview-sub">Inspect the live customer site in desktop or mobile width.</p>
+              </div>
+              <div class="preview-frame-controls">
+                <button type="button" class="btn btn-secondary btn-sm active-device" data-device="desktop">Desktop</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-device="mobile">Mobile (390px)</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="reload-preview-frame">Reload ↻</button>
+                <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Open site ↗</a>
+              </div>
+            </div>
+            <div class="customer-iframe-wrap" id="customer-iframe-wrap">
+              <iframe id="customer-preview-frame" title="Customer Storefront Preview" src="about:blank"></iframe>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</MainLayout>
+
+<style>
+  .admin-page {
+    padding: 2.5rem 0 4.5rem;
+  }
+  .admin-shell {
+    max-width: 1120px;
+  }
+  .admin-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: 1.75rem;
+  }
+  .admin-eyebrow {
+    display: inline-block;
+    font: 700 0.72rem/1 var(--font-body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-accent);
+    margin-bottom: 0.5rem;
+  }
+  .admin-title {
+    margin: 0 0 0.35rem;
+    font: 400 clamp(2rem, 4vw, 2.8rem)/1.05 var(--font-editorial);
+    color: var(--text-primary);
+  }
+  .admin-status {
+    margin: 0;
+    font: 500 0.92rem/1.4 var(--font-body);
+    color: var(--text-secondary);
+  }
+  .admin-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .view-switcher {
+    display: inline-flex;
+    padding: 0.25rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-medium);
+    background: var(--bg-subtle);
+    gap: 0.25rem;
+  }
+  .view-tab {
+    padding: 0.45rem 0.95rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: 600 0.82rem/1 var(--font-body);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .view-tab.active {
+    background: var(--text-accent);
+    color: #fff;
+  }
+
+  .admin-auth-card,
+  .admin-block {
+    padding: 1.5rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+    background: var(--bg-card);
+    margin-bottom: 1.5rem;
+  }
+  .admin-auth-card {
+    max-width: 460px;
+  }
+  .admin-auth-card h2,
+  .admin-block h2 {
+    margin: 0 0 0.35rem;
+    font: 400 1.55rem/1.15 var(--font-editorial);
+    color: var(--text-primary);
+  }
+  .admin-auth-note,
+  .preview-sub {
+    margin: 0 0 1.15rem;
+    font: 400 0.88rem/1.5 var(--font-body);
+    color: var(--text-secondary);
+  }
+  .admin-block-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.85rem;
+    margin: 0;
+  }
+  .stat-card {
+    padding: 1rem 1.1rem;
+    border-radius: 0.8rem;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-subtle);
+  }
+  .stat-card dt {
+    font: 600 0.74rem/1.2 var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .stat-card dd {
+    margin: 0.35rem 0 0;
+    font: 700 1.55rem/1.1 var(--font-body);
+    color: var(--text-primary);
+  }
+
+  .recent-orders-wrap {
+    margin-top: 1.4rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .recent-orders-wrap h3 {
+    margin: 0 0 0.75rem;
+    font: 600 0.92rem/1.2 var(--font-body);
+    color: var(--text-primary);
+  }
+  .orders-table-scroll {
+    overflow-x: auto;
+  }
+  .orders-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+  .orders-table th,
+  .orders-table td {
+    text-align: left;
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .orders-table th {
+    font: 600 0.72rem/1.2 var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .product-picker-label {
+    display: grid;
+    gap: 0.45rem;
+    margin-bottom: 1.25rem;
+  }
+  .admin-form {
+    display: grid;
+    gap: 1rem;
+  }
+  .admin-form label,
+  .product-picker-label {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .admin-form label > span,
+  .product-picker-label > span {
+    font: 600 0.8rem/1.2 var(--font-body);
+    color: var(--text-secondary);
+  }
+  .admin-form input,
+  .admin-form textarea,
+  .admin-form select,
+  .product-picker-label select {
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--border-medium);
+    border-radius: 0.55rem;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font: 400 0.92rem/1.4 var(--font-body);
+  }
+  .form-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .form-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .checkbox-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--border-medium);
+    border-radius: 0.55rem;
+    background: var(--bg-page);
+  }
+  .checkbox-wrap input {
+    width: auto;
+    margin: 0;
+  }
+  .packs-fieldset {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.85rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.75rem;
+    padding: 1rem;
+    margin: 0;
+  }
+  .packs-fieldset legend {
+    padding: 0 0.4rem;
+    font: 600 0.8rem/1 var(--font-body);
+    color: var(--text-secondary);
+  }
+
+  .image-upload-row {
+    display: grid;
+    grid-template-columns: 1fr 180px;
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem;
+    border: 1px dashed var(--border-medium);
+    border-radius: 0.75rem;
+    background: var(--bg-subtle);
+  }
+  .image-upload-input small {
+    display: block;
+    margin-top: 0.4rem;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+  }
+  .image-preview-box {
+    width: 180px;
+    height: 140px;
+    border-radius: 0.65rem;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .image-preview-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 0.35rem;
+  }
+  .preview-empty {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 0.5rem;
+  }
+  .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-top: 0.4rem;
+  }
+
+  /* Customer Preview Mode */
+  .customer-card-stage {
+    display: flex;
+    justify-content: center;
+    padding: 1.25rem;
+    background: var(--bg-subtle);
+    border-radius: 0.85rem;
+  }
+  .preview-product-card {
+    width: min(320px, 100%);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.95rem;
+    background: var(--bg-card);
+    overflow: hidden;
+  }
+  .preview-card-img-wrap {
+    aspect-ratio: 1.14;
+    background: var(--store-image, var(--bg-subtle));
+    border-bottom: 1px solid var(--border-subtle);
+    display: grid;
+    place-items: center;
+  }
+  .preview-card-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 0.4rem;
+  }
+  .preview-card-fallback {
+    text-align: center;
+    padding: 1rem;
+    display: grid;
+    gap: 0.3rem;
+  }
+  .preview-card-fallback span {
+    font: 700 0.65rem var(--font-body);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .preview-card-fallback strong {
+    font: 400 1.6rem/1.05 var(--font-editorial);
+  }
+  .preview-card-body {
+    padding: 1rem;
+    display: grid;
+    gap: 0.35rem;
+  }
+  .preview-card-badge {
+    font: 700 0.68rem/1 var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-accent);
+  }
+  .preview-card-body h3 {
+    margin: 0;
+    font: 400 1.4rem/1.15 var(--font-editorial);
+  }
+  .preview-card-desc,
+  .preview-card-flavour {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+  .preview-card-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+  }
+  .preview-card-price-row s {
+    color: var(--text-muted);
+    font-size: 0.84rem;
+  }
+  .preview-card-stock {
+    margin-left: auto;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #2f9e66;
+  }
+
+  .preview-frame-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .preview-frame-controls .active-device {
+    border-color: var(--text-accent);
+    color: var(--text-accent);
+  }
+  .customer-iframe-wrap {
+    border: 1px solid var(--border-medium);
+    border-radius: 0.9rem;
+    overflow: hidden;
+    background: var(--bg-page);
+    display: flex;
+    justify-content: center;
+  }
+  .customer-iframe-wrap iframe {
+    width: 100%;
+    height: 75vh;
+    border: 0;
+    transition: width 0.25s ease;
+  }
+  .customer-iframe-wrap.is-mobile iframe {
+    width: 390px;
+    border-inline: 1px solid var(--border-medium);
+  }
+
+  [hidden] { display: none !important; }
+
+  @media (max-width: 780px) {
+    .form-grid-2,
+    .form-grid-4,
+    .image-upload-row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+  import { safeMediaUrl } from '../../lib/html';
+
+  const loginWrap = document.querySelector<HTMLElement>('#staff-login-wrap')!;
+  const login = document.querySelector<HTMLFormElement>('#staff-login')!;
+  const logout = document.querySelector<HTMLButtonElement>('#staff-logout')!;
+  const invLink = document.querySelector<HTMLAnchorElement>('#staff-inventory-link')!;
+  const viewSwitcher = document.querySelector<HTMLElement>('#admin-view-switcher')!;
+  const panel = document.querySelector<HTMLElement>('#staff-panel')!;
+  const viewAdmin = document.querySelector<HTMLElement>('#view-admin')!;
+  const viewCustomer = document.querySelector<HTMLElement>('#view-customer')!;
+  const status = document.querySelector<HTMLElement>('#staff-status')!;
+  const select = document.querySelector<HTMLSelectElement>('#staff-products')!;
+  const form = document.querySelector<HTMLFormElement>('#staff-product-form')!;
+  const packs = document.querySelector<HTMLFieldSetElement>('#staff-packs')!;
+  const preview = document.querySelector<HTMLImageElement>('#staff-preview')!;
+  const previewEmpty = document.querySelector<HTMLElement>('#staff-preview-empty')!;
+  const openPdpLink = document.querySelector<HTMLAnchorElement>('#edit-open-pdp')!;
+  const imageInput = document.querySelector<HTMLInputElement>('#staff-image-input')!;
+  const iframeWrap = document.querySelector<HTMLElement>('#customer-iframe-wrap')!;
+  const previewFrame = document.querySelector<HTMLIFrameElement>('#customer-preview-frame')!;
+
+  const bucket = supabase.storage.from('staff-product-images');
+  const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+  const extensions = new Map([['image/jpeg', 'jpeg'], ['image/png', 'png'], ['image/webp', 'webp']]);
+
+  type ProductRow = {
+    id: number;
+    name: string;
+    category: string;
+    flavour: string | null;
+    badge: string | null;
+    description: string | null;
+    price: string;
+    original_price: string | null;
+    stock_quantity: number | null;
+    in_stock: boolean | null;
+    variants: { weight: string; price: string }[] | null;
+    staff_image_path: string | null;
+    image_url: string | null;
+  };
+  let products: ProductRow[] = [];
+  let localObjectUrl = '';
+
+  function setView(mode: 'admin' | 'customer') {
+    viewAdmin.hidden = mode !== 'admin';
+    viewCustomer.hidden = mode !== 'customer';
+    viewSwitcher.querySelectorAll<HTMLButtonElement>('.view-tab').forEach((btn) => {
+      const active = btn.dataset.view === mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    if (mode === 'customer') {
+      syncCustomerCardPreview();
+      if (previewFrame.src === 'about:blank') {
+        previewFrame.src = '/';
+      }
+    }
+  }
+
+  function syncCustomerCardPreview() {
+    const name = (form.elements.namedItem('name') as HTMLInputElement).value || 'Product';
+    const cat = (form.elements.namedItem('category') as HTMLSelectElement).value || '';
+    const flavour = (form.elements.namedItem('flavour') as HTMLInputElement).value || '';
+    const badge = (form.elements.namedItem('badge') as HTMLInputElement).value || '';
+    const desc = (form.elements.namedItem('description') as HTMLTextAreaElement).value || '';
+    const base = (form.elements.namedItem('base') as HTMLInputElement).value || '0';
+    const orig = (form.elements.namedItem('original') as HTMLInputElement).value || '';
+    const inStock = (form.elements.namedItem('in_stock') as HTMLInputElement).checked;
+
+    (document.getElementById('cust-card-title')!).textContent = name;
+    (document.getElementById('cust-card-fallback-name')!).textContent = name;
+    (document.getElementById('cust-card-cat')!).textContent = cat;
+    (document.getElementById('cust-card-badge')!).textContent = badge || cat;
+    (document.getElementById('cust-card-desc')!).textContent = desc;
+    (document.getElementById('cust-card-flavour')!).textContent = flavour;
+    (document.getElementById('cust-card-price')!).textContent = `₹${base}`;
+
+    const mrpEl = document.getElementById('cust-card-mrp')!;
+    if (Number(orig) > Number(base)) {
+      mrpEl.textContent = `₹${orig}`;
+      mrpEl.hidden = false;
+    } else {
+      mrpEl.hidden = true;
+    }
+
+    const stockEl = document.getElementById('cust-card-stock')!;
+    stockEl.textContent = inStock ? 'In stock' : 'Sold out';
+    stockEl.style.color = inStock ? '#2f9e66' : '#d9534f';
+
+    const cardImg = document.getElementById('cust-card-img') as HTMLImageElement;
+    const cardFallback = document.getElementById('cust-card-fallback')!;
+    if (!preview.hidden && preview.src) {
+      cardImg.src = preview.src;
+      cardImg.hidden = false;
+      cardFallback.hidden = true;
+    } else {
+      cardImg.hidden = true;
+      cardFallback.hidden = false;
+    }
+  }
+
+  function editProduct() {
+    const product = products.find(({ id }) => String(id) === select.value);
+    form.hidden = !product;
+    openPdpLink.hidden = !product;
+    form.reset();
+    packs.querySelectorAll('label').forEach((label) => label.remove());
+    if (!product) return;
+
+    openPdpLink.href = `/product/${product.id}`;
+    const amount = (value: string | null | undefined) => String(value ?? '').replace(/[^0-9.]/g, '');
+    (form.elements.namedItem('name') as HTMLInputElement).value = product.name || '';
+    (form.elements.namedItem('category') as HTMLSelectElement).value = product.category || '';
+    (form.elements.namedItem('flavour') as HTMLInputElement).value = product.flavour || '';
+    (form.elements.namedItem('badge') as HTMLInputElement).value = product.badge || '';
+    (form.elements.namedItem('description') as HTMLTextAreaElement).value = product.description ?? '';
+    (form.elements.namedItem('base') as HTMLInputElement).value = amount(product.price);
+    (form.elements.namedItem('original') as HTMLInputElement).value = amount(product.original_price);
+    (form.elements.namedItem('stock') as HTMLInputElement).value = String(product.stock_quantity ?? 0);
+    (form.elements.namedItem('in_stock') as HTMLInputElement).checked = product.in_stock !== false;
+
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    packs.hidden = variants.length === 0;
+    for (const variant of variants) {
+      const label = document.createElement('label');
+      const span = document.createElement('span');
+      span.textContent = variant.weight;
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = '0.01';
+      input.max = '9999999.99';
+      input.step = '0.01';
+      input.required = true;
+      input.dataset.weight = variant.weight;
+      input.value = amount(variant.price);
+      label.append(span, input);
+      packs.append(label);
+    }
+
+    const url = product.staff_image_path
+      ? bucket.getPublicUrl(product.staff_image_path).data.publicUrl
+      : product.image_url;
+    const src = safeMediaUrl(url);
+    preview.hidden = !src;
+    previewEmpty.hidden = !!src;
+    if (src) preview.src = src;
+    syncCustomerCardPreview();
+  }
+
+  async function loadStats() {
+    let res = await supabase.rpc('store_staff_detailed_stats');
+    if (res.error) {
+      res = await supabase.rpc('store_staff_stats');
+    }
+    if (res.error) throw res.error;
+    const d = res.data || {};
+    document.querySelector('#staff-orders')!.textContent = String(d.orders ?? 0);
+    document.querySelector('#staff-revenue')!.textContent = money.format(Number(d.paid_revenue ?? 0));
+    document.querySelector('#staff-open')!.textContent = String(d.open_orders ?? 0);
+    document.querySelector('#staff-delivered')!.textContent = String(d.delivered_orders ?? '—');
+
+    const recentWrap = document.getElementById('recent-orders-wrap')!;
+    const recentBody = document.getElementById('recent-orders-body')!;
+    if (Array.isArray(d.recent_orders) && d.recent_orders.length > 0) {
+      recentBody.replaceChildren(
+        ...d.recent_orders.map((ord: any) => {
+          const tr = document.createElement('tr');
+          const cells = [
+            ord.order_number || `#${ord.id}`,
+            ord.customer_name || 'Customer',
+            money.format(Number(ord.total_amount ?? 0)),
+            ord.payment_status || '—',
+            ord.status || '—'
+          ];
+          cells.forEach((txt) => {
+            const td = document.createElement('td');
+            td.textContent = String(txt);
+            tr.appendChild(td);
+          });
+          return tr;
+        })
+      );
+      recentWrap.hidden = false;
+    } else {
+      recentWrap.hidden = true;
+    }
+  }
+
+  async function loadProducts(preferred = '') {
+    const { data, error } = await supabase
+      .from('products')
+      .select('id,name,category,flavour,badge,description,price,original_price,stock_quantity,in_stock,variants,staff_image_path,image_url')
+      .order('id');
+    if (error) throw error;
+    products = data as ProductRow[];
+    select.replaceChildren(...products.map((product) => new Option(`#${product.id} — ${product.name}`, String(product.id))));
+    if (products.some(({ id }) => String(id) === preferred)) select.value = preferred;
+    editProduct();
+  }
+
+  async function showWorkspace() {
+    const { data: { session } } = await supabase.auth.getSession();
+    loginWrap.hidden = !!session;
+    logout.hidden = !session;
+    invLink.hidden = true;
+    viewSwitcher.hidden = true;
+    panel.hidden = true;
+
+    if (!session) {
+      status.textContent = 'Sign in with your staff account.';
+      return;
+    }
+    const { data: role, error } = await supabase.rpc('store_staff_role');
+    if (error) throw error;
+    if (!role) {
+      status.textContent = `Signed in as ${session.user.email}, but this account needs admin/seller access in store_staff.`;
+      return;
+    }
+    await Promise.all([loadStats(), loadProducts()]);
+    status.textContent = `Signed in as ${session.user.email} (${role}).`;
+    invLink.hidden = false;
+    viewSwitcher.hidden = false;
+    panel.hidden = false;
+  }
+
+  function report(error: unknown) {
+    const problem = error as { message?: string };
+    status.textContent = problem?.message || 'Something went wrong. Please try again.';
+  }
+
+  login.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const submit = login.querySelector('button')!;
+    submit.disabled = true;
+    try {
+      const fields = new FormData(login);
+      const { error } = await supabase.auth.signInWithPassword({
+        email: String(fields.get('email')).trim(),
+        password: String(fields.get('password'))
+      });
+      if (error) throw error;
+      login.reset();
+      await showWorkspace();
+    } catch (error) {
+      report(error);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  logout.addEventListener('click', async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) report(error);
+    else await showWorkspace().catch(report);
+  });
+
+  select.addEventListener('change', editProduct);
+  form.addEventListener('input', syncCustomerCardPreview);
+
+  imageInput.addEventListener('change', () => {
+    const file = imageInput.files?.[0];
+    if (!file) return;
+    if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+    localObjectUrl = URL.createObjectURL(file);
+    preview.src = localObjectUrl;
+    preview.hidden = false;
+    previewEmpty.hidden = true;
+    syncCustomerCardPreview();
+  });
+
+  viewSwitcher.addEventListener('click', (event) => {
+    const btn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-view]');
+    if (!btn) return;
+    setView((btn.dataset.view as 'admin' | 'customer') || 'admin');
+  });
+
+  document.getElementById('preview-edited-btn')?.addEventListener('click', () => setView('customer'));
+  document.getElementById('back-to-admin-btn')?.addEventListener('click', () => setView('admin'));
+  document.getElementById('refresh-stats-btn')?.addEventListener('click', () => loadStats().catch(report));
+
+  document.querySelectorAll<HTMLButtonElement>('[data-device]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const isMobile = btn.dataset.device === 'mobile';
+      iframeWrap.classList.toggle('is-mobile', isMobile);
+      document.querySelectorAll<HTMLButtonElement>('[data-device]').forEach((b) => b.classList.toggle('active-device', b === btn));
+    });
+  });
+
+  document.getElementById('reload-preview-frame')?.addEventListener('click', () => {
+    if (previewFrame.contentWindow) previewFrame.contentWindow.location.reload();
+    else previewFrame.src = '/';
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const productId = select.value;
+    const fields = new FormData(form);
+    const submit = document.querySelector<HTMLButtonElement>('#save-product-btn')!;
+    submit.disabled = select.disabled = logout.disabled = true;
+    status.textContent = 'Saving product…';
+    try {
+      const packPrices = Object.fromEntries(
+        Array.from(packs.querySelectorAll('input'), (input) => [input.dataset.weight, input.value])
+      );
+      const file = fields.get('image');
+      let path: string | null = null;
+      if (file instanceof File && file.size) {
+        const extension = extensions.get(file.type);
+        if (!extension || file.size > 5 * 1024 * 1024) {
+          throw new Error('Choose a JPEG, PNG or WebP image up to 5 MB.');
+        }
+        const { data: { user }, error } = await supabase.auth.getUser();
+        if (error || !user) throw new Error('Sign in again to upload images.');
+        path = `${user.id}/${crypto.randomUUID()}.${extension}`;
+        const upload = await bucket.upload(path, file, { contentType: file.type });
+        if (upload.error) throw upload.error;
+      }
+
+      const fullRes = await supabase.rpc('store_staff_update_product_full', {
+        product_id: Number(productId),
+        base_price: Number(fields.get('base')),
+        original_price_num: Number(fields.get('original')) || null,
+        pack_prices: packPrices,
+        product_name: String(fields.get('name')),
+        product_description: String(fields.get('description')),
+        product_category: String(fields.get('category')),
+        product_flavour: String(fields.get('flavour')),
+        product_badge: String(fields.get('badge')),
+        product_stock: Number(fields.get('stock')) || 0,
+        product_in_stock: (form.elements.namedItem('in_stock') as HTMLInputElement).checked,
+        image_path: path
+      });
+
+      if (fullRes.error) {
+        // Fallback to base RPC if extended RPC has not been applied yet
+        const fallback = await supabase.rpc('store_staff_update_product', {
+          product_id: Number(productId),
+          base_price: fields.get('base'),
+          pack_prices: packPrices,
+          product_name: String(fields.get('name')),
+          product_description: String(fields.get('description')),
+          image_path: path
+        });
+        if (fallback.error) throw fallback.error;
+      }
+
+      status.textContent = 'Product saved.';
+      await loadProducts(productId);
+      if (previewFrame.src !== 'about:blank' && previewFrame.contentWindow) {
+        previewFrame.contentWindow.location.reload();
+      }
+    } catch (error) {
+      report(error);
+    } finally {
+      submit.disabled = select.disabled = logout.disabled = false;
+    }
+  });
+
+  showWorkspace().catch(report);
+</script>
