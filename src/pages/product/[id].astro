@@ -60,6 +60,8 @@ const masterStock = product.inStock === false ? 0 : Number(product.stockQuantity
 const defaultVar = variants.find((variant) => Math.min(masterStock, variant.stock ?? masterStock) > 0) || variants[0];
 const defaultAvailable = Math.min(masterStock, defaultVar.stock ?? masterStock) > 0;
 const defaultDiscount = packDiscount(defaultVar.price, defaultVar.originalPrice);
+const reportPdfPath = path.resolve('./public/lab-reports', `${product.id}.pdf`);
+const reportPdfUrl = fs.existsSync(reportPdfPath) ? `/lab-reports/${product.id}.pdf` : '';
 
 const relatedProducts = allProducts
   .filter((p: any) => p.id !== product.id && p.category === product.category)
@@ -276,6 +278,13 @@ const relatedProducts = allProducts
                 {product.lab_report && (
                   <p class="pdp-lab-cert-note">
                     🔬 Tested by <strong>{product.lab_report.lab}</strong> (NABL {product.lab_report.nabl_cert}) · Report <code>{product.lab_report.report_no}</code> ({product.lab_report.test_date}) · Heavy Metals: <strong>{product.lab_report.heavy_metals}</strong> · Status: <strong>{product.lab_report.status}</strong>
+                  </p>
+                )}
+                {product.lab_report && (
+                  <p style="margin-top:.55rem;display:flex;flex-wrap:wrap;gap:.85rem;font-size:.86rem;">
+                    {reportPdfUrl && <a href={reportPdfUrl} target="_blank" rel="noopener noreferrer" style="color:var(--text-accent);font-weight:600;">View original PDF ↗</a>}
+                    {reportPdfUrl && <a href={reportPdfUrl} download style="color:var(--text-accent);font-weight:600;">Download PDF ↓</a>}
+                    <a href="/reports" style="color:var(--text-accent);font-weight:600;">All lab reports &amp; printable PDF ↗</a>
                   </p>
                 )}
               </details>

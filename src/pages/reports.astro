@@ -1,0 +1,727 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import MainLayout from '../layouts/MainLayout.astro';
+import { getProducts } from '../lib/db';
+import { categoryLabel } from '../lib/catalog';
+
+const allProducts = await getProducts();
+const testedProducts = allProducts.filter((p) => p.lab_report);
+
+const categories = Array.from(new Set(testedProducts.map((p) => p.category)));
+
+const NUTRITION_LABELS: Record<string, string> = {
+  energy_kcal: 'Energy (kcal)',
+  protein_g: 'Protein (g)',
+  carbs_g: 'Carbohydrates (g)',
+  sugar_g: 'Total Sugars (g)',
+  fat_g: 'Total Fat (g)',
+  sat_fat_g: 'Saturated Fat (g)',
+  trans_fat_g: 'Trans Fat (g)',
+  dietary_fibre_g: 'Dietary Fibre (g)',
+  beta_carotene_mg: 'Beta Carotene (mg)',
+  sodium_mg: 'Sodium (mg)',
+  cholesterol_mg: 'Cholesterol (mg)',
+  calcium_mg: 'Calcium (mg)',
+  iron_mg: 'Iron (mg)',
+  potassium_mg: 'Potassium (mg)',
+  vitamin_c_mg: 'Vitamin C (mg)',
+};
+
+const reportsDir = path.join(process.cwd(), 'public', 'lab-reports');
+const pdfMap = new Map<number, string>();
+for (const p of testedProducts) {
+  const pdfFile = path.join(reportsDir, `${p.id}.pdf`);
+  if (fs.existsSync(pdfFile)) {
+    pdfMap.set(Number(p.id), `/lab-reports/${p.id}.pdf`);
+  }
+}
+---
+
+<MainLayout title="Lab Reports & Nutrition | ManNeeds" description="View NABL-accredited (TC 7415) lab test reports, heavy metal screening, and nutrition per 100 g for ManNeeds 100% oil-free dried foods.">
+  <main class="reports-page">
+    <section class="reports-hero">
+      <div class="container">
+        <span class="reports-eyebrow">NABL ACCREDITED TESTING · TC 7415</span>
+        <h1 class="reports-title">Lab reports &amp; nutrition</h1>
+        <p class="reports-subtitle">
+          Independent nutritional profiling and heavy-metal screening by <strong>Prodcontrol (India) Pvt. Ltd.</strong> for our 100% oil-free dried foods and botanical powders.
+        </p>
+        <div class="reports-stats-row">
+          <div class="reports-stat-pill">
+            <strong>{testedProducts.length}</strong>
+            <span>Tested products</span>
+          </div>
+          <div class="reports-stat-pill">
+            <strong>TC 7415</strong>
+            <span>NABL Certificate</span>
+          </div>
+          <div class="reports-stat-pill">
+            <strong>Pass</strong>
+            <span>Heavy metals screen</span>
+          </div>
+          <div class="reports-stat-pill">
+            <strong>05/11/2026</strong>
+            <span>Latest batch date</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="reports-controls-wrap">
+      <div class="container">
+        <div class="reports-controls">
+          <div class="reports-filter-bar" role="group" aria-label="Filter lab reports by category">
+            <button type="button" class="report-cat-btn active" data-cat="all" aria-pressed="true">All tested</button>
+            {categories.map((cat) => (
+              <button type="button" class="report-cat-btn" data-cat={cat} aria-pressed="false">{categoryLabel(cat)}</button>
+            ))}
+          </div>
+          <div class="reports-search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="reports-search-input"
+              placeholder="Search product or report no. (e.g. K3106)..."
+              aria-label="Search lab reports"
+            />
+          </div>
+        </div>
+        <p class="reports-count-note" id="reports-count-note">{testedProducts.length} lab reports</p>
+      </div>
+    </section>
+
+    <section class="reports-list-section">
+      <div class="container">
+        <div class="reports-grid" id="reports-grid">
+          {testedProducts.map((product) => {
+            const report = product.lab_report!;
+            const pdfUrl = pdfMap.get(Number(product.id)) || '';
+            const nutritionEntries = Object.entries(product.nutrition_info || {}).filter(([, v]) => v !== undefined && v !== null);
+            const nutritionPayload = nutritionEntries.map(([k, v]) => ({
+              label: NUTRITION_LABELS[k] || k,
+              value: String(v)
+            }));
+            return (
+              <article
+                class="report-card"
+                data-cat={product.category}
+                data-search={`${product.name} ${categoryLabel(product.category)} ${report.report_no} ${product.ingredients || ''}`.toLowerCase()}
+              >
+                <div class="report-card-head">
+                  <div class="report-product-meta">
+                    <span class="report-cat-tag">{categoryLabel(product.category)}</span>
+                    <h2 class="report-product-name">
+                      <a href={`/product/${product.id}`}>{product.name}</a>
+                    </h2>
+                    {product.flavour && <p class="report-flavour">{product.flavour}</p>}
+                  </div>
+                  <span class="report-pass-badge">✓ {report.status}</span>
+                </div>
+
+                <div class="report-cert-box">
+                  <div class="report-cert-row">
+                    <span>Lab</span>
+                    <strong>{report.lab}</strong>
+                  </div>
+                  <div class="report-cert-row">
+                    <span>NABL Cert</span>
+                    <strong>{report.nabl_cert}</strong>
+                  </div>
+                  <div class="report-cert-row">
+                    <span>Report No.</span>
+                    <code>{report.report_no}</code>
+                  </div>
+                  <div class="report-cert-row">
+                    <span>Test Date</span>
+                    <strong>{report.test_date}</strong>
+                  </div>
+                  <div class="report-cert-row">
+                    <span>Heavy Metals</span>
+                    <strong>{report.heavy_metals}</strong>
+                  </div>
+                </div>
+
+                {nutritionPayload.length > 0 && (
+                  <div class="report-nutrition-block">
+                    <h3>Nutrition facts (per 100 g)</h3>
+                    <div class="report-nutrition-grid">
+                      {nutritionPayload.map(({ label, value }) => (
+                        <div class="report-nut-cell">
+                          <span>{label}</span>
+                          <strong>{value}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {product.ingredients && (
+                  <p class="report-ingredients">
+                    <strong>Ingredients:</strong> {product.ingredients}
+                  </p>
+                )}
+
+                <div class="report-card-actions">
+                  {pdfUrl ? (
+                    <>
+                      <button
+                        type="button"
+                        class="btn btn-primary report-action-btn"
+                        data-open-pdf={pdfUrl}
+                        data-pdf-title={`${product.name} — ${report.report_no}`}
+                      >
+                        View original PDF
+                      </button>
+                      <a href={pdfUrl} download class="btn btn-secondary report-action-btn">
+                        Download PDF
+                      </a>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      class="btn btn-primary report-action-btn"
+                      data-print-report={JSON.stringify({
+                        name: product.name,
+                        category: categoryLabel(product.category),
+                        flavour: product.flavour || '',
+                        ingredients: product.ingredients || '',
+                        lab: report.lab,
+                        nabl_cert: report.nabl_cert,
+                        report_no: report.report_no,
+                        test_date: report.test_date,
+                        heavy_metals: report.heavy_metals,
+                        status: report.status,
+                        nutrition: nutritionPayload
+                      })}
+                    >
+                      Save / Print PDF
+                    </button>
+                  )}
+                  <a href={`/product/${product.id}`} class="btn btn-secondary report-action-btn">
+                    View product ↗
+                  </a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <div class="reports-empty" id="reports-empty" hidden>
+          <h3>No matching lab reports</h3>
+          <p>Try clearing your search or switching back to all tested products.</p>
+          <button type="button" class="btn btn-secondary" id="reports-reset-btn">Show all reports</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Original PDF Viewer Modal (used when per-product PDFs exist in /lab-reports/) -->
+  <div class="pdf-modal-backdrop" id="pdf-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pdf-modal-title">
+    <div class="pdf-modal-card">
+      <div class="pdf-modal-head">
+        <h2 id="pdf-modal-title">Lab Report PDF</h2>
+        <div class="pdf-modal-head-actions">
+          <a id="pdf-modal-download" href="#" download class="btn btn-secondary btn-sm">Download</a>
+          <button type="button" class="pdf-modal-close" id="pdf-modal-close" aria-label="Close PDF preview">✕</button>
+        </div>
+      </div>
+      <iframe id="pdf-modal-frame" title="NABL Lab Report PDF" src="about:blank"></iframe>
+    </div>
+  </div>
+</MainLayout>
+
+<style>
+  .reports-page {
+    padding-bottom: 4.5rem;
+  }
+  .reports-hero {
+    padding: 3rem 0 2rem;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-subtle);
+  }
+  .reports-eyebrow {
+    display: inline-block;
+    font: 700 0.72rem/1 var(--font-body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-accent);
+    margin-bottom: 0.75rem;
+  }
+  .reports-title {
+    font: 400 clamp(2.1rem, 4.4vw, 3.2rem)/1.06 var(--font-editorial);
+    color: var(--text-primary);
+    margin: 0 0 0.75rem;
+  }
+  .reports-subtitle {
+    max-width: 640px;
+    font: 400 1rem/1.6 var(--font-body);
+    color: var(--text-secondary);
+    margin: 0 0 1.5rem;
+  }
+  .reports-stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .reports-stat-pill {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.65rem 1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.75rem;
+    background: var(--bg-card);
+    min-width: 130px;
+  }
+  .reports-stat-pill strong {
+    font: 700 0.98rem/1.2 var(--font-body);
+    color: var(--text-primary);
+  }
+  .reports-stat-pill span {
+    font: 500 0.75rem/1.2 var(--font-body);
+    color: var(--text-muted);
+  }
+
+  .reports-controls-wrap {
+    padding: 1.5rem 0 0.75rem;
+  }
+  .reports-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .reports-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .report-cat-btn {
+    padding: 0.48rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-medium);
+    background: transparent;
+    color: var(--text-secondary);
+    font: 600 0.82rem/1 var(--font-body);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .report-cat-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+  .report-cat-btn.active {
+    background: var(--text-accent);
+    border-color: var(--text-accent);
+    color: #fff;
+  }
+  .reports-search-box {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--border-medium);
+    border-radius: 999px;
+    background: var(--bg-card);
+    min-width: min(100%, 300px);
+    color: var(--text-muted);
+  }
+  .reports-search-box input {
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: 400 0.88rem/1.3 var(--font-body);
+    width: 100%;
+  }
+  .reports-count-note {
+    margin: 0.85rem 0 0;
+    font: 500 0.82rem/1.3 var(--font-body);
+    color: var(--text-muted);
+  }
+
+  .reports-list-section {
+    padding-top: 1rem;
+  }
+  .reports-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .report-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.35rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+    background: var(--bg-card);
+  }
+  .report-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .report-cat-tag {
+    display: inline-block;
+    font: 700 0.68rem/1 var(--font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+  }
+  .report-product-name {
+    margin: 0;
+    font: 400 1.45rem/1.15 var(--font-editorial);
+  }
+  .report-product-name a {
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+  .report-product-name a:hover {
+    color: var(--text-accent);
+  }
+  .report-flavour {
+    margin: 0.25rem 0 0;
+    font: 400 0.84rem/1.4 var(--font-body);
+    color: var(--text-secondary);
+  }
+  .report-pass-badge {
+    flex-shrink: 0;
+    padding: 0.32rem 0.72rem;
+    border-radius: 999px;
+    background: rgba(34, 139, 87, 0.14);
+    color: #2f9e66;
+    font: 700 0.75rem/1 var(--font-body);
+  }
+
+  .report-cert-box {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 0.9rem;
+    padding: 0.85rem;
+    border-radius: 0.75rem;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+  }
+  .report-cert-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+  .report-cert-row span {
+    font: 600 0.7rem/1.2 var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+  .report-cert-row strong,
+  .report-cert-row code {
+    font: 600 0.82rem/1.35 var(--font-body);
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  .report-nutrition-block h3 {
+    margin: 0 0 0.55rem;
+    font: 700 0.8rem/1.2 var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+  }
+  .report-nutrition-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+    gap: 0.45rem;
+  }
+  .report-nut-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.48rem 0.65rem;
+    border-radius: 0.55rem;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-page);
+  }
+  .report-nut-cell span {
+    font: 500 0.7rem/1.2 var(--font-body);
+    color: var(--text-muted);
+  }
+  .report-nut-cell strong {
+    font: 700 0.86rem/1.2 var(--font-body);
+    color: var(--text-primary);
+  }
+
+  .report-ingredients {
+    margin: 0;
+    font: 400 0.84rem/1.5 var(--font-body);
+    color: var(--text-secondary);
+  }
+  .report-card-actions {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding-top: 0.25rem;
+  }
+  .report-action-btn {
+    font-size: 0.82rem;
+    padding: 0.58rem 0.95rem;
+  }
+
+  .reports-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    border: 1px dashed var(--border-medium);
+    border-radius: 1rem;
+    margin-top: 1rem;
+  }
+  .reports-empty h3 {
+    margin: 0 0 0.4rem;
+    font: 400 1.4rem/1.2 var(--font-editorial);
+  }
+  .reports-empty p {
+    margin: 0 0 1rem;
+    color: var(--text-secondary);
+  }
+
+  .pdf-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .pdf-modal-backdrop[hidden] {
+    display: none;
+  }
+  .pdf-modal-card {
+    width: min(960px, 100%);
+    height: min(88vh, 860px);
+    background: var(--bg-card);
+    border: 1px solid var(--border-medium);
+    border-radius: 1rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .pdf-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1.15rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .pdf-modal-head h2 {
+    margin: 0;
+    font: 600 0.98rem/1.3 var(--font-body);
+  }
+  .pdf-modal-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .pdf-modal-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--border-medium);
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  .pdf-modal-card iframe {
+    flex: 1;
+    width: 100%;
+    border: 0;
+    background: #fff;
+  }
+
+  @media (max-width: 900px) {
+    .reports-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 600px) {
+    .report-cert-box {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  const catButtons = document.querySelectorAll<HTMLButtonElement>('.report-cat-btn');
+  const searchInput = document.getElementById('reports-search-input') as HTMLInputElement | null;
+  const cards = document.querySelectorAll<HTMLElement>('.report-card');
+  const countNote = document.getElementById('reports-count-note');
+  const emptyBox = document.getElementById('reports-empty');
+  const resetBtn = document.getElementById('reports-reset-btn');
+
+  let activeCat = 'all';
+
+  function filterReports() {
+    const query = (searchInput?.value || '').trim().toLowerCase();
+    let visible = 0;
+
+    cards.forEach((card) => {
+      const cat = card.dataset.cat || '';
+      const hay = card.dataset.search || '';
+      const matchesCat = activeCat === 'all' || cat === activeCat;
+      const matchesQuery = !query || query.split(/\s+/).every((t) => hay.includes(t));
+      const show = matchesCat && matchesQuery;
+      card.hidden = !show;
+      if (show) visible++;
+    });
+
+    if (countNote) countNote.textContent = `${visible} ${visible === 1 ? 'lab report' : 'lab reports'}`;
+    if (emptyBox) emptyBox.hidden = visible > 0;
+  }
+
+  catButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeCat = btn.dataset.cat || 'all';
+      catButtons.forEach((b) => {
+        const isSel = b === btn;
+        b.classList.toggle('active', isSel);
+        b.setAttribute('aria-pressed', String(isSel));
+      });
+      filterReports();
+    });
+  });
+
+  searchInput?.addEventListener('input', filterReports);
+  resetBtn?.addEventListener('click', () => {
+    activeCat = 'all';
+    if (searchInput) searchInput.value = '';
+    catButtons.forEach((b, i) => {
+      b.classList.toggle('active', i === 0);
+      b.setAttribute('aria-pressed', String(i === 0));
+    });
+    filterReports();
+  });
+
+  // Option 1: Print / Save clean single-product Certificate PDF
+  function escapeHtml(str: string) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  document.getElementById('reports-grid')?.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    const printBtn = target?.closest<HTMLButtonElement>('[data-print-report]');
+    if (printBtn) {
+      try {
+        const data = JSON.parse(printBtn.dataset.printReport || '{}');
+        const win = window.open('', '_blank', 'width=820,height=920');
+        if (!win) {
+          window.print();
+          return;
+        }
+        const rowsHtml = (data.nutrition || [])
+          .map((n: { label: string; value: string }) => `<tr><td>${escapeHtml(n.label)}</td><td><strong>${escapeHtml(n.value)}</strong></td></tr>`)
+          .join('');
+        win.document.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>${escapeHtml(data.name)} — Lab Report (${escapeHtml(data.report_no)})</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1b1917; margin: 36px; line-height: 1.45; }
+    .hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #1b1917; padding-bottom: 14px; margin-bottom: 22px; }
+    .brand { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand span { color: #d97745; }
+    .sub { font-size: 12px; color: #57534e; text-transform: uppercase; letter-spacing: 0.08em; }
+    h1 { margin: 0 0 4px; font-size: 26px; }
+    .flavour { color: #57534e; margin: 0 0 18px; font-size: 14px; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; background: #f5f3ef; padding: 14px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 13px; }
+    .meta div span { display: block; font-size: 11px; color: #78716c; text-transform: uppercase; letter-spacing: 0.05em; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e7e5e4; }
+    th { background: #f5f3ef; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #57534e; }
+    .ing { font-size: 13px; color: #44403c; margin-bottom: 24px; }
+    .foot { border-top: 1px solid #e7e5e4; padding-top: 12px; font-size: 11px; color: #78716c; display: flex; justify-content: space-between; }
+    @media print { body { margin: 20px; } }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <div class="brand">Man<span>Needs</span>.</div>
+      <div class="sub">100% Pure &amp; Oil-Free Dried Foods · Lab Summary</div>
+    </div>
+    <div class="sub">NABL ${escapeHtml(data.nabl_cert)} · ${escapeHtml(data.status)}</div>
+  </div>
+  <h1>${escapeHtml(data.name)}</h1>
+  ${data.flavour ? `<p class="flavour">${escapeHtml(data.category)} · ${escapeHtml(data.flavour)}</p>` : ''}
+  <div class="meta">
+    <div><span>Testing Laboratory</span><strong>${escapeHtml(data.lab)}</strong></div>
+    <div><span>NABL Accreditation</span><strong>${escapeHtml(data.nabl_cert)}</strong></div>
+    <div><span>Report Number</span><strong>${escapeHtml(data.report_no)}</strong></div>
+    <div><span>Test Date</span><strong>${escapeHtml(data.test_date)}</strong></div>
+    <div><span>Heavy Metals Screen</span><strong>${escapeHtml(data.heavy_metals)}</strong></div>
+    <div><span>Overall Status</span><strong>${escapeHtml(data.status)}</strong></div>
+  </div>
+  ${rowsHtml ? `<table><thead><tr><th>Parameter (per 100 g)</th><th>Result</th></tr></thead><tbody>${rowsHtml}</tbody></table>` : ''}
+  ${data.ingredients ? `<p class="ing"><strong>Ingredients:</strong> ${escapeHtml(data.ingredients)}</p>` : ''}
+  <div class="foot">
+    <span>Generated from ManNeeds verified lab records</span>
+    <span>manneeds.in/reports</span>
+  </div>
+  <script>window.addEventListener('load', () => { setTimeout(() => window.print(), 150); });<\/script>
+</body>
+</html>`);
+        win.document.close();
+      } catch (err) {
+        console.error('Failed to open print report:', err);
+      }
+      return;
+    }
+
+    // Option 2: Inline PDF modal when original PDF exists
+    const pdfBtn = target?.closest<HTMLButtonElement>('[data-open-pdf]');
+    if (pdfBtn) {
+      const pdfModal = document.getElementById('pdf-modal');
+      const pdfFrame = document.getElementById('pdf-modal-frame') as HTMLIFrameElement | null;
+      const pdfTitle = document.getElementById('pdf-modal-title');
+      const pdfDownload = document.getElementById('pdf-modal-download') as HTMLAnchorElement | null;
+      const url = pdfBtn.dataset.openPdf || '';
+      if (pdfModal && pdfFrame && url) {
+        if (pdfTitle) pdfTitle.textContent = pdfBtn.dataset.pdfTitle || 'Lab Report PDF';
+        if (pdfDownload) pdfDownload.href = url;
+        pdfFrame.src = url;
+        pdfModal.hidden = false;
+      }
+    }
+  });
+
+  const pdfModal = document.getElementById('pdf-modal');
+  const pdfClose = document.getElementById('pdf-modal-close');
+  const closePdfModal = () => {
+    if (!pdfModal) return;
+    pdfModal.hidden = true;
+    const frame = document.getElementById('pdf-modal-frame') as HTMLIFrameElement | null;
+    if (frame) frame.src = 'about:blank';
+  };
+  pdfClose?.addEventListener('click', closePdfModal);
+  pdfModal?.addEventListener('click', (e) => {
+    if (e.target === pdfModal) closePdfModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && pdfModal && !pdfModal.hidden) closePdfModal();
+  });
+</script>
