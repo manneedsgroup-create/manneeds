@@ -23,6 +23,7 @@ export interface Product {
   stockQuantity?: number;
   image?: string;
   imageUrl?: string;
+  staffImage?: string;
   images?: string[];
   videos?: string[];
   folder?: string;

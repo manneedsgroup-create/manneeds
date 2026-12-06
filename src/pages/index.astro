@@ -1498,6 +1498,11 @@ const initialReels = (await getReels(8))
     const stock = product.inStock === false ? 0 : Number(product.stockQuantity ?? 0);
     const variants = product.variants || [];
     card.dataset.stockQuantity = String(stock);
+    card.dataset.productName = product.name;
+    const title = card.querySelector('.product-name a');
+    const description = card.querySelector('.product-desc');
+    if (title) title.textContent = product.name;
+    if (description) description.textContent = product.desc;
     card.dataset.variants = JSON.stringify(variants);
     const pack = variants.find(({ weight }) => weight === card.dataset.selectedWeight)
       || variants.find((option) => packAvailable(card, option))
@@ -1520,7 +1525,9 @@ const initialReels = (await getReels(8))
       const latest = orderCatalog(await getProducts());
       const existingCards = productsGrid?.querySelectorAll('.product-card');
       const existingIds = new Set(Array.from(existingCards || []).map((card) => card.getAttribute('data-product-id')));
-      if (existingIds.size !== latest.length || latest.some((product) => !existingIds.has(String(product.id)))) {
+      const changedMedia = latest.some(product => product.staffImage &&
+        productsGrid?.querySelector<HTMLElement>(`[data-product-id="${Number(product.id)}"]`)?.dataset.img !== product.staffImage);
+      if (changedMedia || existingIds.size !== latest.length || latest.some((product) => !existingIds.has(String(product.id)))) {
         const renderedImages = new Map(Array.from(existingCards || []).map((card) => [
           card.getAttribute('data-product-id'),
           Array.from(card.querySelectorAll<HTMLImageElement>('img.product-real-img')).map((image) => image.getAttribute('src') || '')
