@@ -206,4 +206,13 @@ WITH CHECK (
   bucket_id = 'staff-product-images' AND public.store_staff_role() IS NOT NULL
 );
 
+DROP POLICY IF EXISTS "Staff update product images" ON storage.objects;
+CREATE POLICY "Staff update product images" ON storage.objects FOR UPDATE TO anon, authenticated
+USING (bucket_id = 'staff-product-images' AND public.store_staff_role() IS NOT NULL)
+WITH CHECK (bucket_id = 'staff-product-images' AND public.store_staff_role() IS NOT NULL);
+
+DROP POLICY IF EXISTS "Public read staff product images" ON storage.objects;
+CREATE POLICY "Public read staff product images" ON storage.objects FOR SELECT TO anon, authenticated
+USING (bucket_id = 'staff-product-images');
+
 COMMIT;

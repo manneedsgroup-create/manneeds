@@ -179,6 +179,7 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
                 <button type="submit" class="btn btn-primary" id="save-product-btn">Save changes</button>
                 <button type="button" class="btn btn-secondary" id="preview-edited-btn">Preview as customer →</button>
               </div>
+              <p id="save-status-msg" class="save-status-msg" role="status" aria-live="polite"></p>
             </form>
           </div>
         </section>
@@ -505,6 +506,12 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
     gap: 0.75rem;
     padding-top: 0.4rem;
   }
+  .save-status-msg {
+    margin: 0.25rem 0 0;
+    font: 600 0.88rem/1.4 var(--font-body);
+    color: var(--text-accent);
+    min-height: 1.25em;
+  }
 
   /* Customer Preview Mode */
   .customer-card-stage {
@@ -641,6 +648,7 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   const viewAdmin = document.querySelector<HTMLElement>('#view-admin')!;
   const viewCustomer = document.querySelector<HTMLElement>('#view-customer')!;
   const status = document.querySelector<HTMLElement>('#staff-status')!;
+  const saveStatusMsg = document.querySelector<HTMLElement>('#save-status-msg')!;
   const select = document.querySelector<HTMLSelectElement>('#staff-products')!;
   const form = document.querySelector<HTMLFormElement>('#staff-product-form')!;
   const packs = document.querySelector<HTMLFieldSetElement>('#staff-packs')!;
@@ -690,7 +698,7 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
     if (mode === 'customer') {
       syncCustomerCardPreview();
       if (previewFrame.src === 'about:blank') {
-        previewFrame.src = '/';
+        previewFrame.src = `/?preview=${Date.now()}`;
       }
     }
   }
@@ -876,7 +884,10 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
 
   function report(error: unknown) {
     const problem = error as { message?: string };
-    status.textContent = problem?.message || 'Something went wrong. Please try again.';
+    const msg = problem?.message || 'Something went wrong. Please try again.';
+    status.textContent = msg;
+    saveStatusMsg.textContent = msg;
+    saveStatusMsg.style.color = '#e06c6c';
   }
 
   googleBtn.addEventListener('click', async () => {
@@ -954,8 +965,7 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
   });
 
   document.getElementById('reload-preview-frame')?.addEventListener('click', () => {
-    if (previewFrame.contentWindow) previewFrame.contentWindow.location.reload();
-    else previewFrame.src = '/';
+    previewFrame.src = `/?preview=${Date.now()}`;
   });
 
   form.addEventListener('submit', async (event) => {
@@ -965,6 +975,8 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
     const submit = document.querySelector<HTMLButtonElement>('#save-product-btn')!;
     submit.disabled = select.disabled = logout.disabled = true;
     status.textContent = 'Saving product…';
+    saveStatusMsg.textContent = 'Saving product…';
+    saveStatusMsg.style.color = 'var(--text-secondary)';
     try {
       const packPrices = Object.fromEntries(
         Array.from(packs.querySelectorAll('input'), (input) => [input.dataset.weight, input.value])
@@ -998,7 +1010,8 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
       });
 
       if (fullRes.error) {
-        // Fallback to base RPC if extended RPC has not been applied yet
+        const isMissingFn = fullRes.error.code === 'PGRST202' || /Could not find the function/i.test(fullRes.error.message || '');
+        if (!isMissingFn) throw fullRes.error;
         const fallback = await activeClient.rpc('store_staff_update_product', {
           product_id: Number(productId),
           base_price: fields.get('base'),
@@ -1011,9 +1024,11 @@ const categories = catalogCategories.filter((c) => c.value !== 'all');
       }
 
       status.textContent = 'Product saved.';
+      saveStatusMsg.textContent = '✓ Saved to Supabase.';
+      saveStatusMsg.style.color = '#2f9e66';
       await loadProducts(productId);
-      if (previewFrame.src !== 'about:blank' && previewFrame.contentWindow) {
-        previewFrame.contentWindow.location.reload();
+      if (previewFrame.src !== 'about:blank') {
+        previewFrame.src = `/?preview=${Date.now()}`;
       }
     } catch (error) {
       report(error);
