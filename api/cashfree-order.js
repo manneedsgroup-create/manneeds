@@ -59,7 +59,7 @@ export default async function handler(req, res) {
         order_meta: {
           return_url: `${origin}/?cf_order_id={order_id}`
         },
-        order_note: 'ManNeeds Pure Kitchen Essentials Order'
+        order_note: 'ManNeeds Pure Daily Essentials Order'
       })
     });
 

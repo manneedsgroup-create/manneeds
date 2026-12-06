@@ -507,7 +507,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     rating: 0,
     reviews: '0',
     badge: 'Vitamin C Powerhouse',
-    desc: 'Cold-processed raw organic Amla fruit powder. Packed with high-bioavailability vitamin C, polyphenols, and collagen-boosting antioxidants.',
+    desc: '100% oil-free dehydrated raw organic Amla fruit powder. Packed with high-bioavailability vitamin C, polyphenols, and collagen-boosting antioxidants.',
     stockQuantity: 60,
     inStock: true,
     folder: '21-amla-powder',

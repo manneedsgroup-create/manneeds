@@ -3,7 +3,7 @@ import MainLayout from '../layouts/MainLayout.astro';
 ---
 
 <MainLayout
-  title="My Account | ManNeeds Pure Indian Kitchen Essentials"
+  title="My Account | ManNeeds Pure Indian Daily Essentials"
   description="Sign in or verify your ManNeeds account using Google or Mobile OTP to view your orders and saved delivery address."
 >
   <section class="section account-section">
@@ -1023,7 +1023,7 @@ import MainLayout from '../layouts/MainLayout.astro';
     const orders = await getCustomerOrders();
     if (ordersList) {
       if (!orders.length) {
-        ordersList.innerHTML = `<p class="orders-empty">No orders placed yet. <a href="/#bestsellers" style="color:var(--mn-cta);font-weight:700;">Explore Pure Kitchen Essentials →</a></p>`;
+        ordersList.innerHTML = `<p class="orders-empty">No orders placed yet. <a href="/#bestsellers" style="color:var(--mn-cta);font-weight:700;">Explore Pure Daily Essentials →</a></p>`;
       } else {
         ordersList.innerHTML = orders.map((o) => {
           const dateStr = o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';

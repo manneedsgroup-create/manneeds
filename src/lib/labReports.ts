@@ -21,7 +21,7 @@ export interface ProductLabDetails {
  */
 export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
   11: {
-    ingredients: '100% Sun-Dried Raw Green Mango (Amchur), Cold-Milled',
+    ingredients: '100% Sun-Dried Raw Green Mango (Amchur), Oil-Free',
     nutrition_info: {
       moisture: '0.88%',
       ash: '1.22%',
@@ -49,7 +49,7 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
     }
   },
   13: {
-    ingredients: '100% Dehydrated Ash Gourd (Chal Kumra), Cold-Milled',
+    ingredients: '100% Dehydrated Ash Gourd (Chal Kumra), Oil-Free',
     nutrition_info: {
       moisture: '0.76%',
       ash: '1.02%',
@@ -81,7 +81,7 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
     }
   },
   14: {
-    ingredients: '100% Dehydrated Kagji Lime, Cold-Milled',
+    ingredients: '100% Dehydrated Kagji Lime, Oil-Free',
     nutrition_info: {
       moisture: '0.80%',
       ash: '1.20%',
@@ -114,7 +114,7 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
     }
   },
   15: {
-    ingredients: '100% Shade-Dried Organic Moringa Oleifera Leaves, Cold-Milled',
+    ingredients: '100% Shade-Dried Organic Moringa Oleifera Leaves, Oil-Free',
     nutrition_info: {
       moisture: '1.88%',
       ash: '2.01%',
@@ -149,7 +149,7 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
     }
   },
   17: {
-    ingredients: '100% Dehydrated Green Okra (Bhindi), Cold-Milled',
+    ingredients: '100% Dehydrated Green Okra (Bhindi), Oil-Free',
     nutrition_info: {
       moisture: '0.88%',
       ash: '1.22%',
@@ -188,7 +188,7 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
     }
   },
   18: {
-    ingredients: '100% Shade-Dried Kulekhara Leaves (Hygrophila auriculata), Cold-Milled',
+    ingredients: '100% Shade-Dried Kulekhara Leaves (Hygrophila auriculata), Oil-Free',
     nutrition_info: {
       moisture: '0.80%',
       ash: '1.20%',
