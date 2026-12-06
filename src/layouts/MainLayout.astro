@@ -690,17 +690,15 @@ const {
       updateProgress();
     }
 
-    if (!('IntersectionObserver' in window)) return;
-    // Skip JS reveal fallback when browser supports native compositor view() scroll timeline
-    if (CSS.supports('(animation-timeline: view()) and (animation-range: entry)')) return;
-
     const isMobile = window.innerWidth < 768;
-    const REVEAL_SELECTOR = [
-      '.hero-content',
-      '.story-text',
-      '.promo-box',
+    const SCROLL_SELECTOR = [
+      '.hero-title',
+      '.hero-tagline-sub',
+      '.hero-actions',
       '.section-header',
       '.section-header-flex',
+      '.story-text',
+      '.promo-box',
       '.product-card',
       '.bundle-card',
       '.promise-card',
@@ -711,65 +709,82 @@ const {
       '.faq-item',
       '.membership-card',
       '.dashboard-card',
-      '.pdp-acc-item'
+      '.pdp-acc-item',
+      '.pdp-hl-item'
     ].join(',');
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const el = entry.target as HTMLElement;
-          if (entry.isIntersecting) {
-            el.classList.remove('fable-reveal-pending', 'fable-exiting');
-            el.classList.add('fable-revealed');
-          } else if (entry.boundingClientRect.top < 0) {
-            // Element/text scrolling up to hide at top -> become smaller
-            el.classList.remove('fable-reveal-pending', 'fable-revealed');
-            el.classList.add('fable-exiting');
-          } else {
-            // Below viewport waiting to scroll in -> larger bounce on entry
-            el.classList.remove('fable-revealed', 'fable-exiting');
-            el.classList.add('fable-reveal-pending');
-          }
+    let elements: HTMLElement[] = [];
+    const collectElements = () => {
+      elements = Array.from(document.querySelectorAll<HTMLElement>(SCROLL_SELECTOR));
+      for (const el of elements) {
+        if (!el.hasAttribute('data-fable-scroll')) {
+          el.setAttribute('data-fable-scroll', '1');
         }
-      },
-      { threshold: isMobile ? 0.05 : 0.1, rootMargin: '0px 0px -16px 0px' }
-    );
-
-    const bindReveals = (root: ParentNode = document) => {
-      const vh = window.innerHeight || 800;
-      const targets = Array.from(root.querySelectorAll<HTMLElement>(REVEAL_SELECTOR));
-      let colIdx = 0;
-      for (const el of targets) {
-        if (el.dataset.fableBound === '1') continue;
-        el.dataset.fableBound = '1';
-
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= vh * 0.94) {
-          el.classList.add('fable-revealed');
-          observer.observe(el);
-          continue;
-        }
-
-        const mod = isMobile ? 2 : 4;
-        const delayMs = (colIdx % mod) * (isMobile ? 40 : 60);
-        colIdx++;
-        el.style.setProperty('--fable-delay', `${delayMs}ms`);
-        el.classList.add('fable-reveal-pending');
-        observer.observe(el);
       }
     };
 
+    let rafId = 0;
+    const applyScrollScale = () => {
+      rafId = 0;
+      const vh = window.innerHeight || 800;
+      const sy = window.scrollY;
+      // Batch DOM reads first to prevent layout thrashing
+      const rects = elements.map((el) => el.getBoundingClientRect());
+
+      for (let i = 0; i < elements.length; i++) {
+        const el = elements[i];
+        const r = rects[i];
+        if (r.height === 0 && r.width === 0) continue;
+
+        let targetScale = 1;
+        let targetOpacity = 1;
+
+        // Top exit zone: text/items scrolling up out of the viewport shrink & fade
+        if (sy > 12 && r.top < vh * 0.14 && r.height < vh * 0.72) {
+          const exitProgress = Math.min(1, Math.max(0, (vh * 0.14 - r.top) / Math.max(120, r.height + vh * 0.14)));
+          targetScale = 1 - exitProgress * (isMobile ? 0.2 : 0.24);
+          targetOpacity = 1 - exitProgress * 0.8;
+        }
+        // Bottom entry zone: items entering from below grow larger with a subtle bouncy overshoot
+        else if (r.top > vh * 0.78) {
+          const enterRatio = Math.min(1, Math.max(0, (vh * 1.05 - r.top) / (vh * 0.27)));
+          // Spring curve peaks slightly > 1.0 (1.035) before settling to 1.0
+          const bounceBoost = enterRatio > 0.55 ? Math.sin(((enterRatio - 0.55) / 0.45) * Math.PI) * 0.035 : 0;
+          targetScale = (isMobile ? 0.84 : 0.8) + enterRatio * (isMobile ? 0.16 : 0.2) + bounceBoost;
+          targetOpacity = 0.3 + enterRatio * 0.7;
+        }
+
+        el.style.scale = targetScale.toFixed(3);
+        el.style.opacity = targetOpacity.toFixed(2);
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (!rafId) rafId = requestAnimationFrame(applyScrollScale);
+    };
+
+    const initScrollEngine = () => {
+      collectElements();
+      applyScrollScale();
+    };
+
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => bindReveals());
+      document.addEventListener('DOMContentLoaded', initScrollEngine);
     } else {
-      bindReveals();
+      initScrollEngine();
     }
 
-    // Re-bind cleanly if #products-grid or #reviews-container re-renders dynamically
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+
+    // Re-collect when #products-grid, #reviews-container, or #reels-container updates live
     ['products-grid', 'reviews-container', 'reels-container'].forEach((id) => {
       const host = document.getElementById(id);
       if (host && 'MutationObserver' in window) {
-        new MutationObserver(() => bindReveals(host)).observe(host, { childList: true });
+        new MutationObserver(() => {
+          collectElements();
+          scheduleUpdate();
+        }).observe(host, { childList: true });
       }
     });
   })();

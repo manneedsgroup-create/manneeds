@@ -1590,7 +1590,7 @@ a,
 
   .hero-section {
     position: relative;
-    overflow: hidden;
+    overflow: clip;
   }
 
   .hero-section::before {
@@ -1612,16 +1612,16 @@ a,
   }
 
   .hero-badge {
-    animation: fable-rise-in 0.52s var(--ease-fable) 0.02s both;
+    animation: fable-rise-in 0.52s var(--ease-fable) 0.02s backwards;
   }
   .hero-title {
-    animation: fable-rise-in 0.6s var(--ease-fable) 0.08s both;
+    animation: fable-rise-in 0.6s var(--ease-fable) 0.08s backwards;
   }
   .hero-tagline-sub {
-    animation: fable-rise-in 0.58s var(--ease-fable) 0.14s both;
+    animation: fable-rise-in 0.58s var(--ease-fable) 0.14s backwards;
   }
   .hero-actions {
-    animation: fable-rise-in 0.56s var(--ease-fable) 0.2s both;
+    animation: fable-rise-in 0.56s var(--ease-fable) 0.2s backwards;
   }
 
   /* 3. Primary CTA Silky Shimmer Sweep */
@@ -1653,152 +1653,43 @@ a,
     .filter-tab,
     .pdp-variant-card,
     .mem-plan-btn {
-      transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
+      transition: translate 0.34s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
     }
     .btn:hover,
     .filter-tab:hover {
-      transform: translate3d(0, -2px, 0) scale(1.02);
+      translate: 0 -2px;
     }
     .product-card,
     .bundle-card,
     .promise-card,
     .testimonial-card,
     .reel-card {
-      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.36s var(--ease-fable), border-color 0.25s ease;
+      transition: translate 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.36s var(--ease-fable), border-color 0.25s ease;
     }
     .product-card:hover,
     .bundle-card:hover,
     .promise-card:hover,
     .testimonial-card:hover {
-      transform: translate3d(0, -6px, 0) scale(1.015);
+      translate: 0 -6px;
     }
     .product-card .product-img-wrap img {
-      transition: transform 0.55s cubic-bezier(0.34, 1.45, 0.64, 1);
+      transition: scale 0.55s cubic-bezier(0.34, 1.45, 0.64, 1);
     }
     .product-card:hover .product-img-wrap img {
-      transform: scale(1.055);
+      scale: 1.055;
     }
   }
 
-  /* 4A. Native Scroll-Driven Grow-on-Enter & Shrink-on-Exit (Text & Cards across whole layout) */
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    @keyframes fable-scroll-grow {
-      from {
-        scale: 0.88;
-        opacity: 0.72;
-        translate: 0 22px;
-      }
-      to {
-        scale: 1;
-        opacity: 1;
-        translate: 0 0;
-      }
-    }
-
-    @keyframes fable-scroll-shrink {
-      from {
-        scale: 1;
-        opacity: 1;
-      }
-      to {
-        scale: 0.9;
-        opacity: 0.25;
-      }
-    }
-
-    /* Above-the-fold text & focal blocks shrink smoothly when scrolled out of top */
-    .hero-content,
-    .story-text,
-    .promo-box {
-      transform-origin: center top;
-      animation: fable-scroll-shrink auto ease-in forwards;
-      animation-timeline: view(block);
-      animation-range: exit 25% exit 98%;
-    }
-
-    /* Scroll items grow bouncy as they enter and shrink as they scroll out the top */
-    .section-header,
-    .section-header-flex,
-    .product-card,
-    .bundle-card,
-    .promise-card,
-    .story-visual-card,
-    .testimonial-card,
-    .trust-item,
-    .faq-item,
-    .membership-card,
-    .dashboard-card,
-    .pdp-acc-item {
-      transform-origin: center center;
-      animation:
-        fable-scroll-grow auto cubic-bezier(0.34, 1.45, 0.64, 1) backwards,
-        fable-scroll-shrink auto ease-in forwards;
-      animation-timeline: view(block);
-      animation-range: entry 0% cover 26%, exit 25% exit 98%;
-    }
-
-    @media (min-width: 640px) {
-      .reel-card {
-        transform-origin: center center;
-        animation:
-          fable-scroll-grow auto cubic-bezier(0.34, 1.45, 0.64, 1) backwards,
-          fable-scroll-shrink auto ease-in forwards;
-        animation-timeline: view(block);
-        animation-range: entry 0% cover 26%, exit 25% exit 98%;
-      }
-    }
-  }
-
-  /* 4B. Bouncy Spring Reveal + Exit-Shrink Fallback (for browsers without view() timeline) */
-  .fable-reveal-pending {
-    opacity: 0;
-    scale: 0.88;
-    translate: 0 24px;
-    will-change: opacity, scale, translate;
-  }
-
-  .fable-revealed {
-    opacity: 1;
-    scale: 1;
-    translate: 0 0;
+  /* 4. Universal Bouncy Scroll Grow & Exit-Shrink GPU Smoothing */
+  [data-fable-scroll] {
+    will-change: scale, opacity;
+    transform-origin: center center;
     transition:
-      opacity 0.52s var(--ease-fable) var(--fable-delay, 0ms),
-      scale 0.64s cubic-bezier(0.34, 1.56, 0.64, 1) var(--fable-delay, 0ms),
-      translate 0.6s cubic-bezier(0.34, 1.45, 0.64, 1) var(--fable-delay, 0ms);
+      scale 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+      opacity 0.2s ease-out;
   }
 
-  .fable-exiting {
-    opacity: 0.28;
-    scale: 0.91;
-    translate: 0 -10px;
-    transition:
-      opacity 0.35s ease-out,
-      scale 0.38s ease-out,
-      translate 0.38s ease-out;
-  }
-
-  /* 5. Native Scroll-Driven Horizontal Reel Card Polish on Mobile */
-  @media (max-width: 639px) {
-    @supports ((animation-timeline: view()) and (animation-range: entry)) {
-      @keyframes fable-carousel-slide {
-        from {
-          opacity: 0.65;
-          scale: 0.9;
-        }
-        to {
-          opacity: 1;
-          scale: 1;
-        }
-      }
-      .reels-carousel .reel-card {
-        animation: fable-carousel-slide auto cubic-bezier(0.34, 1.45, 0.64, 1) both;
-        animation-timeline: view(inline);
-        animation-range: entry 0% entry 65%;
-      }
-    }
-  }
-
-  /* 6. Crisp Modal & Quick-View Spring Curve */
+  /* 5. Crisp Modal & Quick-View Spring Curve */
   .pd-modal-card {
     transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
@@ -1811,7 +1702,7 @@ a,
   .promise-card:hover,
   .testimonial-card:hover,
   .reel-card:hover {
-    transform: none;
+    translate: none;
   }
 }
 
@@ -1823,24 +1714,21 @@ a,
   .btn,
   .filter-tab,
   .pdp-variant-card,
-  .mem-plan-btn,
-  .product-card {
-    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  .mem-plan-btn {
+    transition: scale 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .btn:active,
   .filter-tab:active,
   .pdp-variant-card:active,
   .mem-plan-btn:active,
   .product-card:active {
-    transform: scale(0.955);
-    transition: transform 80ms ease-out;
+    scale: 0.95;
+    transition: scale 80ms ease-out;
   }
-  .fable-reveal-pending {
-    scale: 0.91;
-    translate: 0 16px;
-  }
-  .fable-revealed {
-    transition-duration: 0.42s, 0.52s, 0.5s;
+  [data-fable-scroll] {
+    transition:
+      scale 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+      opacity 0.18s ease-out;
   }
 }
 
@@ -1849,10 +1737,9 @@ a,
   .hero-section::before {
     display: none;
   }
-  .fable-reveal-pending,
-  .fable-exiting {
-    opacity: 1;
-    scale: 1;
-    translate: none;
+  [data-fable-scroll] {
+    scale: 1 !important;
+    opacity: 1 !important;
+    transition: none !important;
   }
 }
