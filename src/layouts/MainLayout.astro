@@ -51,6 +51,86 @@ const {
     </script>
   </head>
   <body>
+    <!-- Cybernetic Harvest Preloader (Runs until page load completes) -->
+    <div id="cyber-preloader" class="cyber-preloader" aria-hidden="true">
+      <div class="cyber-grid-bg"></div>
+      <div class="cyber-scanline"></div>
+      <div class="cyber-hud-corner tl"></div>
+      <div class="cyber-hud-corner tr"></div>
+      <div class="cyber-hud-corner bl"></div>
+      <div class="cyber-hud-corner br"></div>
+      <div class="cyber-core-wrap">
+        <div class="cyber-ring cyber-ring-outer"></div>
+        <div class="cyber-ring cyber-ring-inner"></div>
+        <div class="cyber-core-emblem">MN</div>
+      </div>
+      <div class="cyber-brand-title">MANNEEDS <span>// HARVEST OS</span></div>
+      <div class="cyber-telemetry" id="cyber-telemetry">INITIALIZING PURE HARVEST...</div>
+      <div class="cyber-progress-track">
+        <div class="cyber-progress-fill" id="cyber-progress-fill"></div>
+      </div>
+    </div>
+    <script is:inline>
+      (function() {
+        try {
+          var preloader = document.getElementById('cyber-preloader');
+          if (!preloader) return;
+          var navEntries = performance.getEntriesByType ? performance.getEntriesByType('navigation') : [];
+          var navType = navEntries && navEntries[0] ? navEntries[0].type : '';
+          if (navType !== 'reload' && sessionStorage.getItem('mn_cyber_booted') === '1') {
+            preloader.style.display = 'none';
+            return;
+          }
+          var startTime = Date.now();
+          var telemetry = document.getElementById('cyber-telemetry');
+          var progressFill = document.getElementById('cyber-progress-fill');
+          var dismissed = false;
+
+          if (progressFill) {
+            requestAnimationFrame(function() {
+              progressFill.style.transform = 'scaleX(0.72)';
+            });
+          }
+
+          var t1 = setTimeout(function() {
+            if (telemetry && !dismissed) telemetry.textContent = 'SYNCING FARM INVENTORY & LAB DATA...';
+            if (progressFill && !dismissed) progressFill.style.transform = 'scaleX(0.9)';
+          }, 420);
+
+          function finishBoot() {
+            if (dismissed) return;
+            var elapsed = Date.now() - startTime;
+            var wait = Math.max(0, 950 - elapsed);
+            setTimeout(function() {
+              if (dismissed) return;
+              dismissed = true;
+              clearTimeout(t1);
+              if (telemetry) telemetry.textContent = 'SYSTEM ONLINE // 100%';
+              if (progressFill) progressFill.style.transform = 'scaleX(1)';
+              try { sessionStorage.setItem('mn_cyber_booted', '1'); } catch (e) {}
+              setTimeout(function() {
+                preloader.classList.add('is-hidden');
+                setTimeout(function() {
+                  preloader.style.display = 'none';
+                }, 420);
+              }, 180);
+            }, wait);
+          }
+
+          if (document.readyState === 'complete') {
+            finishBoot();
+          } else {
+            window.addEventListener('load', finishBoot, { once: true });
+          }
+          // Hard failsafe cap so slow third-party resources never block entry
+          setTimeout(finishBoot, 2600);
+        } catch (e) {
+          var el = document.getElementById('cyber-preloader');
+          if (el) el.style.display = 'none';
+        }
+      })();
+    </script>
+
     <!-- Top Scroll Progress Bar -->
     <div class="fable-scroll-progress" id="fable-scroll-progress" aria-hidden="true"></div>
 

@@ -1405,6 +1405,169 @@ body {
   overflow-x: clip;
 }
 
+/* =========================================================
+   CYBER HARVEST PRELOADER (GPU Composited, Failsafe Dismissal)
+   ========================================================= */
+.cyber-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  background: radial-gradient(circle at 50% 42%, #0e1924 0%, #06090e 75%);
+  color: #e2e8f0;
+  padding: 1.5rem;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.cyber-preloader.is-hidden {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.cyber-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+  pointer-events: none;
+}
+
+.cyber-scanline {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(34, 211, 238, 0.14) 50%, transparent 100%);
+  height: 18%;
+  animation: cyber-scan 2.2s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes cyber-scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(600%); }
+}
+
+.cyber-hud-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: rgba(34, 211, 238, 0.55);
+  border-style: solid;
+  pointer-events: none;
+}
+.cyber-hud-corner.tl { top: 20px; left: 20px; border-width: 2px 0 0 2px; }
+.cyber-hud-corner.tr { top: 20px; right: 20px; border-width: 2px 2px 0 0; }
+.cyber-hud-corner.bl { bottom: 20px; left: 20px; border-width: 0 0 2px 2px; }
+.cyber-hud-corner.br { bottom: 20px; right: 20px; border-width: 0 2px 2px 0; }
+
+.cyber-core-wrap {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cyber-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+
+.cyber-ring-outer {
+  border-top-color: #22d3ee;
+  border-right-color: rgba(217, 107, 39, 0.85);
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.25);
+  animation: cyber-spin 1.4s linear infinite;
+}
+
+.cyber-ring-inner {
+  inset: 11px;
+  border-bottom-color: #4ade80;
+  border-left-color: #22d3ee;
+  animation: cyber-spin-rev 1.05s linear infinite;
+}
+
+@keyframes cyber-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes cyber-spin-rev {
+  to { transform: rotate(-360deg); }
+}
+
+.cyber-core-emblem {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-size: 1.2rem;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(34, 211, 238, 0.85);
+}
+
+.cyber-brand-title {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-size: clamp(1.05rem, 3.5vw, 1.35rem);
+  letter-spacing: 0.16em;
+  color: #f8fafc;
+  text-align: center;
+}
+
+.cyber-brand-title span {
+  color: #22d3ee;
+  font-weight: 700;
+}
+
+.cyber-telemetry {
+  position: relative;
+  z-index: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: #4ade80;
+  text-align: center;
+}
+
+.cyber-progress-track {
+  position: relative;
+  z-index: 1;
+  width: min(260px, 76vw);
+  height: 4px;
+  background: rgba(148, 163, 184, 0.18);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(34, 211, 238, 0.25);
+}
+
+.cyber-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #22d3ee 0%, #4ade80 55%, #d96b27 100%);
+  transform-origin: left center;
+  transform: scaleX(0.18);
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cyber-scanline,
+  .cyber-ring-outer,
+  .cyber-ring-inner {
+    animation: none;
+  }
+}
+
 button,
 a,
 .product-card,

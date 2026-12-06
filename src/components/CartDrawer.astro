@@ -57,9 +57,22 @@
           <span class="coupon-badge" id="cart-coupon-badge">MANNEEDS15</span>
           <span class="coupon-text" id="cart-coupon-text">15% OFF · New User Welcome</span>
         </div>
-        <a href="/account#membership" class="cart-club-upsell" id="cart-club-upsell">
-          👑 Harvest Club from ₹39: Get 15% OFF every order + Free Shipping →
-        </a>
+
+        <!-- Harvest Club Membership Add-On (Only visible to non-members) -->
+        <div class="cart-club-card" id="cart-club-upsell">
+          <div class="cart-club-top">
+            <span class="cart-club-title">👑 Add Harvest Club</span>
+            <span class="cart-club-benefit">15% OFF + Free Shipping</span>
+          </div>
+          <div class="cart-club-plans" id="cart-club-plans">
+            <button type="button" class="cart-club-pill" data-tier="quarterly_39" data-amount="39" data-days="90" data-label="3 Mo">₹39 · 3 Mo</button>
+            <button type="button" class="cart-club-pill" data-tier="halfyearly_59" data-amount="59" data-days="180" data-label="6 Mo">₹59 · 6 Mo</button>
+            <button type="button" class="cart-club-pill active" data-tier="annual_99" data-amount="99" data-days="365" data-label="1 Yr">₹99 · 1 Yr</button>
+          </div>
+          <button type="button" class="cart-club-toggle-btn" id="cart-club-toggle-btn">
+            + Add Membership (₹99 / 1 Yr)
+          </button>
+        </div>
 
         <!-- Price Breakdown -->
         <div class="cart-totals">
@@ -70,6 +83,10 @@
           <div class="total-row discount-row">
             <span id="cart-discount-label">New User Discount (15% OFF)</span>
             <span class="discount-val" id="cart-discount">-₹0</span>
+          </div>
+          <div class="total-row" id="cart-mem-row" style="display: none;">
+            <span id="cart-mem-label">👑 Harvest Club (1 Yr)</span>
+            <span id="cart-mem-val">+₹99</span>
           </div>
           <div class="total-row shipping-row">
             <span>Express Delivery</span>
@@ -669,16 +686,70 @@
     flex-shrink: 0;
   }
 
-  .cart-club-upsell {
-    display: block;
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--mn-cta);
-    text-decoration: none;
-    margin: 0.35rem 0 0.6rem;
-    text-align: center;
+  .cart-club-card {
+    background: linear-gradient(135deg, rgba(217, 107, 39, 0.09) 0%, rgba(30, 70, 32, 0.09) 100%);
+    border: 1.5px solid rgba(217, 107, 39, 0.35);
+    border-radius: var(--radius-md);
+    padding: 0.65rem 0.75rem;
+    margin-bottom: 0.75rem;
   }
-  .cart-club-upsell:hover { text-decoration: underline; }
+  .cart-club-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+  }
+  .cart-club-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+  .cart-club-benefit {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--mn-primary);
+  }
+  .cart-club-plans {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.35rem;
+    margin-bottom: 0.45rem;
+  }
+  .cart-club-pill {
+    padding: 0.35rem 0.25rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-medium);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .cart-club-pill.active {
+    border-color: var(--mn-cta);
+    background: rgba(217, 107, 39, 0.14);
+    color: var(--mn-cta);
+  }
+  .cart-club-toggle-btn {
+    width: 100%;
+    padding: 0.42rem 0.65rem;
+    border-radius: 8px;
+    border: 1px dashed var(--mn-cta);
+    background: transparent;
+    color: var(--mn-cta);
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .cart-club-toggle-btn.included {
+    background: var(--mn-primary);
+    border-style: solid;
+    border-color: var(--mn-primary);
+    color: #FFFFFF;
+  }
   .cart-coupon-strip {
     display: flex;
     align-items: center;
@@ -1453,6 +1524,11 @@
     border-top: 1px solid rgba(255, 255, 255, 0.08);
   }
 
+  html.dark .cart-club-benefit,
+  [data-theme="dark"] .cart-club-benefit {
+    color: #4ADE80;
+  }
+
   html.dark .cart-coupon-strip,
   [data-theme="dark"] .cart-coupon-strip {
     background: rgba(229, 172, 68, 0.12);
@@ -1560,7 +1636,7 @@
 </style>
 
 <script>
-  import { createOrder, cleanProductName, isReturningCustomer, hasActiveMembership, type Order } from '../lib/db';
+  import { createOrder, cleanProductName, isReturningCustomer, hasActiveMembership, updateCustomerProfile, type Order } from '../lib/db';
 
   // Global Cart Manager with LocalStorage persistence
   interface CartItem {
@@ -1673,9 +1749,50 @@
   })();
 
   let isClubMember = false;
+  let includeMembershipInCart = false;
+  let cartClubPlan = { tier: 'annual_99', amount: 99, days: 365, label: '1 Yr' };
+
+  const cartClubPlansWrap = document.getElementById('cart-club-plans');
+  const cartClubToggleBtn = document.getElementById('cart-club-toggle-btn');
+
+  function updateClubToggleBtnLabel() {
+    if (!cartClubToggleBtn) return;
+    if (includeMembershipInCart) {
+      cartClubToggleBtn.classList.add('included');
+      cartClubToggleBtn.textContent = `✓ Membership Added (+₹${cartClubPlan.amount} · ${cartClubPlan.label}) · Tap to Remove`;
+    } else {
+      cartClubToggleBtn.classList.remove('included');
+      cartClubToggleBtn.textContent = `+ Add Membership (₹${cartClubPlan.amount} / ${cartClubPlan.label})`;
+    }
+  }
+
+  cartClubPlansWrap?.querySelectorAll('.cart-club-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      cartClubPlansWrap.querySelectorAll('.cart-club-pill').forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      cartClubPlan = {
+        tier: pill.getAttribute('data-tier') || 'annual_99',
+        amount: Number(pill.getAttribute('data-amount') || 99),
+        days: Number(pill.getAttribute('data-days') || 365),
+        label: pill.getAttribute('data-label') || '1 Yr'
+      };
+      updateClubToggleBtnLabel();
+      if (includeMembershipInCart) renderCart();
+    });
+  });
+
+  cartClubToggleBtn?.addEventListener('click', () => {
+    includeMembershipInCart = !includeMembershipInCart;
+    updateClubToggleBtnLabel();
+    renderCart();
+  });
+
+  function hasEffectiveClubPerks() {
+    return isClubMember || includeMembershipInCart;
+  }
 
   function getDiscountTier() {
-    if (isClubMember) {
+    if (hasEffectiveClubPerks()) {
       return { rate: 0.15, pct: 15, code: 'MANNEEDS_CLUB', strip: '15% OFF · Harvest Club Member', rowLabel: 'Harvest Club (15% OFF)' };
     }
     return isRegularCustomer
@@ -1690,11 +1807,21 @@
     const rowLabelEl = document.getElementById('cart-discount-label');
     const pillEl = document.getElementById('checkout-discount-pill');
     const upsellEl = document.getElementById('cart-club-upsell');
+    const memRowEl = document.getElementById('cart-mem-row');
+    const memLabelEl = document.getElementById('cart-mem-label');
+    const memValEl = document.getElementById('cart-mem-val');
     if (badgeEl) badgeEl.textContent = tier.code;
     if (textEl) textEl.textContent = tier.strip;
     if (rowLabelEl) rowLabelEl.textContent = tier.rowLabel;
     if (pillEl) pillEl.textContent = `${tier.code} (${tier.pct}% OFF)`;
+    // If already an active member, hide membership upsell completely
     if (upsellEl) upsellEl.style.display = isClubMember ? 'none' : 'block';
+    if (memRowEl) {
+      memRowEl.style.display = !isClubMember && includeMembershipInCart ? 'flex' : 'none';
+    }
+    if (memLabelEl) memLabelEl.textContent = `👑 Harvest Club (${cartClubPlan.label})`;
+    if (memValEl) memValEl.textContent = `+₹${cartClubPlan.amount}`;
+    updateClubToggleBtnLabel();
   }
 
   async function refreshCustomerDiscountTier(phone?: string, email?: string) {
@@ -1702,6 +1829,7 @@
       isReturningCustomer(phone, email),
       hasActiveMembership()
     ]);
+    if (member) includeMembershipInCart = false;
     if (returning !== isRegularCustomer || member !== isClubMember) {
       isRegularCustomer = returning;
       isClubMember = member;
@@ -1718,9 +1846,10 @@
     const { rate } = getDiscountTier();
     const subtotal = cart.reduce((sum, item) => sum + (parsePrice(item.price) * item.quantity), 0);
     const discount = Math.round(subtotal * rate);
-    const shipping = isClubMember ? 0 : (subtotal >= 499 ? 0 : (subtotal > 0 ? 49 : 0));
-    const finalTotal = Math.max(0, subtotal - discount + shipping);
-    return { subtotal, discount, shipping, finalTotal };
+    const shipping = hasEffectiveClubPerks() ? 0 : (subtotal >= 499 ? 0 : (subtotal > 0 ? 49 : 0));
+    const membershipFee = !isClubMember && includeMembershipInCart && subtotal > 0 ? cartClubPlan.amount : 0;
+    const finalTotal = Math.max(0, subtotal - discount + shipping + membershipFee);
+    return { subtotal, discount, shipping, membershipFee, finalTotal };
   }
 
   function renderCart() {
@@ -1771,7 +1900,10 @@
     const freeThreshold = 499;
     const diff = freeThreshold - subtotal;
     if (shippingText && progressBar) {
-      if (diff > 0) {
+      if (hasEffectiveClubPerks()) {
+        shippingText.innerHTML = `<span>👑 <strong>Harvest Club:</strong> FREE Express Shipping unlocked!</span>`;
+        progressBar.style.width = '100%';
+      } else if (diff > 0) {
         shippingText.innerHTML = `<span>🚚 Add <strong>₹${diff}</strong> more for <strong>FREE Express Shipping</strong></span>`;
         const pct = Math.min(100, Math.round((subtotal / freeThreshold) * 100));
         progressBar.style.width = `${pct}%`;
@@ -1992,7 +2124,26 @@
       if (btnText) btnText.style.display = 'none';
       if (checkoutSpinner) checkoutSpinner.style.display = 'flex';
 
-      const { subtotal, discount, shipping, finalTotal } = calculateCartTotals();
+      const { subtotal, discount, shipping, membershipFee, finalTotal } = calculateCartTotals();
+
+      const orderItems = cart.map((i) => ({
+        id: i.id,
+        name: i.name,
+        weight: i.weight,
+        price: i.price,
+        originalPrice: i.originalPrice,
+        quantity: i.quantity
+      }));
+      if (membershipFee > 0) {
+        orderItems.push({
+          id: `club_${cartClubPlan.tier}`,
+          name: `ManNeeds Harvest Club (${cartClubPlan.label})`,
+          weight: `${cartClubPlan.days} Days`,
+          price: `₹${cartClubPlan.amount}`,
+          originalPrice: undefined,
+          quantity: 1
+        });
+      }
 
       const orderPayload: Order = {
         customer_name: name,
@@ -2004,19 +2155,12 @@
         pincode: pincode,
         payment_method: paymentMethod,
         payment_status: paymentMethod === 'cod' ? 'cod_pending' : 'paid',
-        subtotal: subtotal,
+        subtotal: subtotal + membershipFee,
         discount_amount: discount,
         discount_code: getDiscountTier().code,
         shipping_fee: shipping,
         total_amount: finalTotal,
-        items: cart.map((i) => ({
-          id: i.id,
-          name: i.name,
-          weight: i.weight,
-          price: i.price,
-          originalPrice: i.originalPrice,
-          quantity: i.quantity
-        })),
+        items: orderItems,
         status: 'confirmed'
       };
 
@@ -2091,6 +2235,24 @@
           localStorage.setItem('manneeds_has_ordered', '1');
         } catch {}
         isRegularCustomer = true;
+
+        // Activate Harvest Club Membership if purchased in this cart
+        if (membershipFee > 0) {
+          const expiresAt = new Date(Date.now() + cartClubPlan.days * 24 * 60 * 60 * 1000).toISOString();
+          try {
+            localStorage.setItem('manneeds_membership_v1', JSON.stringify({
+              tier: cartClubPlan.tier,
+              expires_at: expiresAt
+            }));
+          } catch {}
+          isClubMember = true;
+          includeMembershipInCart = false;
+          updateCustomerProfile({
+            membership_tier: cartClubPlan.tier,
+            membership_expires_at: expiresAt,
+            membership_payment_id: res.orderId || cfOrderNote || 'cart_order'
+          }).catch(() => {});
+        }
 
         // Clear Cart
         cart = [];
