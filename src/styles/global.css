@@ -1391,3 +1391,239 @@ html.dark .reel-product-tag {
     padding: 0.8rem;
   }
 }
+
+/* =========================================================
+   FABLE-INSPIRED EDITORIAL MOTION SYSTEM (Compositor-Only)
+   ========================================================= */
+:root {
+  --ease-fable: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-fable-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+button,
+a,
+.product-card,
+.filter-tab,
+.pdp-variant-card,
+.mem-plan-btn {
+  touch-action: manipulation;
+}
+
+/* 1. Hairline Top Reading / Harvest Scroll Progress */
+.fable-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2.5px;
+  z-index: 9999;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--mn-cta) 0%, var(--mn-accent-gold) 50%, var(--mn-lime) 100%);
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-progress, 0));
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes fable-progress-grow {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .fable-scroll-progress {
+      animation: fable-progress-grow auto linear;
+      animation-timeline: scroll(root block);
+    }
+  }
+
+  /* 2. Hero Editorial Staggered Cascade + Ambient Organic Glow */
+  @keyframes fable-rise-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 16px, 0) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes fable-ambient-drift {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 0.55;
+    }
+    50% {
+      transform: translate3d(18px, -12px, 0) scale(1.06);
+      opacity: 0.85;
+    }
+  }
+
+  .hero-section {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-section::before {
+    content: "";
+    position: absolute;
+    inset: -20% -10% auto -10%;
+    height: 120%;
+    pointer-events: none;
+    background:
+      radial-gradient(45% 45% at 22% 28%, rgba(217, 107, 39, 0.11) 0%, transparent 70%),
+      radial-gradient(40% 45% at 78% 60%, rgba(46, 125, 50, 0.09) 0%, transparent 70%);
+    animation: fable-ambient-drift 14s ease-in-out infinite;
+    z-index: 0;
+  }
+
+  .hero-section > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-badge {
+    animation: fable-rise-in 0.52s var(--ease-fable) 0.02s both;
+  }
+  .hero-title {
+    animation: fable-rise-in 0.6s var(--ease-fable) 0.08s both;
+  }
+  .hero-tagline-sub {
+    animation: fable-rise-in 0.58s var(--ease-fable) 0.14s both;
+  }
+  .hero-actions {
+    animation: fable-rise-in 0.56s var(--ease-fable) 0.2s both;
+  }
+
+  /* 3. Primary CTA Silky Shimmer Sweep */
+  .btn-primary {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.24) 48%,
+      transparent 76%
+    );
+    transform: translateX(-130%);
+    transition: transform 0.65s var(--ease-fable);
+    pointer-events: none;
+  }
+
+  @media (hover: hover) {
+    .btn-primary:hover::after {
+      transform: translateX(130%);
+    }
+    .product-card,
+    .bundle-card,
+    .promise-card,
+    .testimonial-card,
+    .reel-card {
+      transition: transform 0.36s var(--ease-fable), box-shadow 0.36s var(--ease-fable), border-color 0.25s ease;
+    }
+    .product-card:hover {
+      transform: translateY(-4px);
+    }
+    .product-card .product-img-wrap img {
+      transition: transform 0.55s var(--ease-fable);
+    }
+    .product-card:hover .product-img-wrap img {
+      transform: scale(1.045);
+    }
+  }
+
+  /* 4. Scroll-Triggered Editorial Chapter Reveals (Zero-CLS, Never Hides Above-Fold) */
+  .fable-reveal-pending {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.985);
+    will-change: opacity, transform;
+  }
+
+  .fable-revealed {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition:
+      opacity 0.62s var(--ease-fable) var(--fable-delay, 0ms),
+      transform 0.68s var(--ease-fable-spring) var(--fable-delay, 0ms);
+  }
+
+  /* 5. Native Scroll-Driven Horizontal Reel Card Polish on Mobile */
+  @media (max-width: 639px) {
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      @keyframes fable-carousel-slide {
+        from {
+          opacity: 0.65;
+          transform: scale(0.93);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      .reels-carousel .reel-card {
+        animation: fable-carousel-slide auto linear both;
+        animation-timeline: view(inline);
+        animation-range: entry 0% entry 65%;
+      }
+    }
+  }
+
+  /* 6. Crisp Modal & Quick-View Spring Curve */
+  .pd-modal-card {
+    transition: transform 0.34s var(--ease-fable-spring);
+  }
+}
+
+/* Mobile-First Optimization: Light GPU, Crisp Touch Spring Feedback, Zero Sticky Hover */
+@media (hover: none) {
+  .product-card:hover,
+  .bundle-card:hover,
+  .promise-card:hover,
+  .testimonial-card:hover,
+  .reel-card:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-section::before {
+    animation-duration: 20s;
+    opacity: 0.45;
+  }
+  .btn:active,
+  .filter-tab:active,
+  .pdp-variant-card:active,
+  .mem-plan-btn:active,
+  .product-card:active {
+    transform: scale(0.975);
+    transition: transform 90ms ease-out;
+  }
+  .fable-reveal-pending {
+    transform: translate3d(0, 14px, 0) scale(0.99);
+  }
+  .fable-revealed {
+    transition-duration: 0.46s, 0.5s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fable-scroll-progress,
+  .hero-section::before {
+    display: none;
+  }
+  .fable-reveal-pending {
+    opacity: 1;
+    transform: none;
+  }
+}
