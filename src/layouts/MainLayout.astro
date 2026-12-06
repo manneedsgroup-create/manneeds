@@ -70,7 +70,7 @@ const {
           <!-- Brand Column -->
           <div class="footer-brand-col">
             <a href="/" class="footer-logo">
-              <span class="mn-brand">MAN<span class="mn-brand-accent">NEEDS</span></span>
+              <span class="mn-brand">ManNeeds<span class="mn-brand-accent">.</span></span>
               <span class="mn-sub">PURE DAILY ESSENTIALS</span>
             </a>
             <p class="footer-tagline">
@@ -99,7 +99,7 @@ const {
           <div class="footer-links-col">
             <h4 class="footer-heading">Support &amp; Care</h4>
             <ul class="footer-list">
-              <li><a href="/#our-story">Our Farm-to-Kitchen Story</a></li>
+              <li><a href="/#our-story">Our story</a></li>
               <li><a href="/#reviews">Customer Reviews</a></li>
               <li><a href="/#reels">Product videos</a></li>
               <li><a href="/#faq">Frequently Asked Questions</a></li>
@@ -161,11 +161,11 @@ const {
   }
 
   .site-footer {
-    background: var(--store-footer);
-    color: #F9FAFB;
+    background: var(--store-footer, #14100E);
+    color: var(--text-primary, #F5EFE8);
     padding-top: 4.5rem;
     padding-bottom: 2.5rem;
-    border-top: 1px solid rgba(229, 169, 60, 0.2);
+    border-top: 1px solid var(--border-subtle);
   }
 
   .footer-top-grid {
@@ -196,11 +196,12 @@ const {
   }
 
   .mn-brand {
-    font-family: var(--font-heading);
-    font-size: 1.95rem;
-    font-weight: 900;
-    color: #FFFFFF;
-    letter-spacing: -0.03em;
+    font-family: var(--font-editorial);
+    font-size: 2.35rem;
+    font-weight: 400;
+    color: #F5EFE8;
+    letter-spacing: -0.04em;
+    line-height: 0.92;
   }
 
   .mn-brand-accent {
@@ -208,15 +209,16 @@ const {
   }
 
   .mn-sub {
-    font-size: 0.65rem;
-    font-weight: 800;
+    margin-top: 0.35rem;
+    font-size: 0.64rem;
+    font-weight: 700;
     letter-spacing: 0.16em;
-    color: var(--mn-accent-gold);
+    color: var(--text-secondary, #B8AA9E);
   }
 
   .footer-tagline {
-    color: #C8D3C8;
-    font-size: 0.92rem;
+    color: #C4B7AA;
+    font-size: 0.9rem;
     line-height: 1.65;
     margin-bottom: 1.5rem;
     max-width: 330px;
