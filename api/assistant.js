@@ -21,6 +21,22 @@ Rules:
   "productIds": number[] (0 to 4 matching product IDs from CATALOG, ordered by relevance),
   "links": Array<{ "label": string, "href": string }> (0 to 2 relevant site links like /reports, /account, /shipping, /refunds, /#bundles).`;
 
+const NUTRITION_BY_ID = {
+  1: { protein_g: 5.16, energy_kcal: 209 },
+  8: { protein_g: 0, energy_kcal: 140 },
+  9: { protein_g: 0, energy_kcal: 140 },
+  10: { protein_g: 0, energy_kcal: 140 },
+  11: { protein_g: 0, energy_kcal: 15 },
+  13: { protein_g: 0, energy_kcal: 15 },
+  14: { protein_g: 0, energy_kcal: 54 },
+  15: { protein_g: 22.0, energy_kcal: 355 },
+  17: { protein_g: 1.9, energy_kcal: 33 },
+  18: { protein_g: 1.0, energy_kcal: 20 },
+  20: { protein_g: 25.0, energy_kcal: 140 },
+  24: { protein_g: 8.1, energy_kcal: 341 },
+  25: { protein_g: 1.0, energy_kcal: 20 }
+};
+
 function localFallbackAnswer(message, catalog) {
   const q = String(message || '').toLowerCase().trim();
   const inStock = catalog.filter((p) => p.inStock !== false);
@@ -45,7 +61,7 @@ function localFallbackAnswer(message, catalog) {
     };
   }
 
-  if (/lab|report|nabl|test|heavy metal|nutrition|calorie|protein|cert/i.test(q)) {
+  if (/\b(lab|report|reports|nabl|heavy\s*metal|cert|certificate|pdf|test\s*result|tested)\b/i.test(q) && !/\b(most|high|highest|under|below|protein|calorie)\b/i.test(q)) {
     return {
       reply: '14 MANNEEDS products are independently tested by NABL-accredited Prodcontrol (TC 7415) for nutrition per 100g and heavy-metal safety (all Passed). You can inspect every certificate or save a PDF on our Lab Reports page.',
       productIds: [24, 15, 22].filter((id) => inStock.some((p) => Number(p.id) === id)),
@@ -61,9 +77,32 @@ function localFallbackAnswer(message, catalog) {
     };
   }
 
-  // Budget filter e.g. "under 200"
-  const budgetMatch = q.match(/under\s*₹?\s*(\d+)/);
+  // Budget filter e.g. "under 500" or "below ₹500"
+  const budgetMatch = q.match(/(?:under|below|less\s*than|within)\s*₹?\s*(\d+)/);
   const maxPrice = budgetMatch ? Number(budgetMatch[1]) : Infinity;
+
+  if (/\bprotein/i.test(q)) {
+    const proteinMatches = inStock
+      .map((p) => {
+        const priceNum = Number(String(p.price || '').replace(/[^\d.]/g, '')) || 0;
+        const nutri = NUTRITION_BY_ID[Number(p.id)] || {};
+        return { p, priceNum, protein: Number(nutri.protein_g || p.protein_g || 0) };
+      })
+      .filter((x) => x.priceNum <= maxPrice && x.protein > 0)
+      .sort((a, b) => b.protein - a.protein)
+      .slice(0, 4);
+
+    if (proteinMatches.length) {
+      const summary = proteinMatches
+        .map((x) => `${x.p.name} (${x.protein}g/100g · ₹${x.priceNum})`)
+        .join(', ');
+      return {
+        reply: `Top high-protein MANNEEDS items${maxPrice < Infinity ? ` under ₹${maxPrice}` : ''} (per 100g NABL lab report): ${summary}.`,
+        productIds: proteinMatches.map((x) => Number(x.p.id)),
+        links: [{ label: 'View NABL Lab Reports', href: '/reports' }]
+      };
+    }
+  }
 
   const keywords = q
     .replace(/under\s*₹?\s*\d+/g, '')
@@ -127,15 +166,19 @@ export default async function handler(req, res) {
       }));
     }
 
-    const compactCatalog = catalog.slice(0, 40).map((p) => ({
-      id: p.id,
-      name: p.name,
-      category: p.category,
-      flavour: p.flavour || '',
-      price: p.price,
-      inStock: p.inStock !== false,
-      desc: String(p.desc || '').slice(0, 140)
-    }));
+    const compactCatalog = catalog.slice(0, 40).map((p) => {
+      const nutri = NUTRITION_BY_ID[Number(p.id)] || {};
+      return {
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        flavour: p.flavour || '',
+        price: p.price,
+        inStock: p.inStock !== false,
+        ...(nutri.protein_g != null ? { protein_g_per_100g: nutri.protein_g, energy_kcal_per_100g: nutri.energy_kcal } : {}),
+        desc: String(p.desc || '').slice(0, 140)
+      };
+    });
 
     const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
     const promptText = [
