@@ -342,12 +342,15 @@ const {
 
   .footer-legal-links {
     display: flex;
-    gap: 1.5rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.65rem 1.35rem;
   }
 
   .footer-legal-links a {
     color: #9CA3AF;
     font-size: 0.85rem;
+    white-space: nowrap;
   }
 
   .footer-legal-links a:hover {
@@ -403,8 +406,9 @@ const {
     }
 
     .footer-legal-links {
+      flex-wrap: wrap !important;
       justify-content: center !important;
-      gap: 1rem !important;
+      gap: 0.55rem 1rem !important;
     }
   }
 </style>
