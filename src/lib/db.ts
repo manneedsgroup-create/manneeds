@@ -776,6 +776,105 @@ export const DEFAULT_PRODUCTS: Product[] = [
       { weight: '50g', price: '₹229', originalPrice: '₹289', stock: 15 },
       { weight: '100g', price: '₹419', originalPrice: '₹529', stock: 15 }
     ]
+  },
+  {
+    id: 33,
+    name: 'Turmeric Powder',
+    category: 'Herbal & Superfood Powders',
+    flavour: 'Golden Curcumin Root',
+    price: '₹189',
+    originalPrice: '₹249',
+    discount: '24% OFF',
+    rating: 0,
+    reviews: '0',
+    badge: 'Anti-Inflammatory Root',
+    desc: '100% pure, oil-free dehydrated turmeric root powder (Curcuma longa). Per 100g (USDA): 312 kcal, 9.7g protein, 67.1g carbs, 22.7g dietary fibre, and 3.3g fat. Rich in bioactive curcuminoids studied by NIH/NCCIH for potent antioxidant and anti-inflammatory support; pairs naturally with black pepper for enhanced absorption.',
+    stockQuantity: 30,
+    inStock: true,
+    folder: '33-turmeric-powder',
+    image: '',
+    images: [],
+    videos: [],
+    ingredients: '100% Pure Dehydrated Turmeric Root (Curcuma longa), Oil-Free',
+    purity_processing: 'Slow-dehydrated at low temperature and finely stone-milled; zero artificial colours, fillers, or oil',
+    nutrition_info: {
+      energy_kcal: 312,
+      protein_g: 9.7,
+      carbohydrates_g: 67.1,
+      dietary_fibre_g: 22.7,
+      total_fat_g: 3.3,
+      added_sugar_g: 0
+    },
+    variants: [
+      { weight: '100g', price: '₹189', originalPrice: '₹249', stock: 18 },
+      { weight: '200g', price: '₹349', originalPrice: '₹469', stock: 12 }
+    ]
+  },
+  {
+    id: 34,
+    name: 'Curry Leaves Powder',
+    category: 'Herbal & Superfood Powders',
+    flavour: 'Aromatic Kadi Patta Leaf',
+    price: '₹199',
+    originalPrice: '₹259',
+    discount: '23% OFF',
+    rating: 0,
+    reviews: '0',
+    badge: 'Iron & Calcium Rich',
+    desc: '100% pure shade-dried curry leaves powder (Murraya koenigii), zero oil or fillers. Per 100g (dried leaf data): ~245 kcal, 12.4g protein, 62g carbs, 15g fibre, and 3.8g fat, plus ~2,100mg calcium & 12.5mg iron. Researched in NIH/PubMed studies for carbazole alkaloids and antioxidants that support blood-sugar balance, healthy cholesterol, digestion, and hair/bone vitality.',
+    stockQuantity: 30,
+    inStock: true,
+    folder: '34-curry-leaves-powder',
+    image: '',
+    images: [],
+    videos: [],
+    ingredients: '100% Pure Shade-Dried Curry Leaves (Murraya koenigii), Oil-Free',
+    purity_processing: 'Gentle shade-dehydrated leaves preserving natural chlorophyll, iron, calcium, and volatile aroma; zero oil or preservatives',
+    nutrition_info: {
+      energy_kcal: 245,
+      protein_g: 12.4,
+      carbohydrates_g: 62.0,
+      dietary_fibre_g: 15.0,
+      total_fat_g: 3.8,
+      added_sugar_g: 0
+    },
+    variants: [
+      { weight: '100g', price: '₹199', originalPrice: '₹259', stock: 18 },
+      { weight: '200g', price: '₹369', originalPrice: '₹489', stock: 12 }
+    ]
+  },
+  {
+    id: 35,
+    name: 'Green Chili Powder',
+    category: 'Herbal & Superfood Powders',
+    flavour: 'Crisp Dehydrated Hari Mirch',
+    price: '₹179',
+    originalPrice: '₹229',
+    discount: '22% OFF',
+    rating: 0,
+    reviews: '0',
+    badge: 'Capsaicin & Fibre Boost',
+    desc: '100% pure dehydrated green chili powder (Capsicum annuum) with vibrant heat and zero artificial colours. Per 100g (USDA): 282 kcal, 13.5g protein, 49.7g carbs (34.8g dietary fibre), and 14.3g natural fat. Rich in capsaicin and carotenoids studied by NIH for supporting thermogenic metabolism, gut motility, antioxidant defense, and low-sodium flavouring.',
+    stockQuantity: 30,
+    inStock: true,
+    folder: '35-green-chili-powder',
+    image: '',
+    images: [],
+    videos: [],
+    ingredients: '100% Pure Dehydrated Green Chili (Capsicum annuum), Oil-Free',
+    purity_processing: 'Gently dehydrated whole green chilies milled without salt, oil, or synthetic dyes',
+    nutrition_info: {
+      energy_kcal: 282,
+      protein_g: 13.5,
+      carbohydrates_g: 49.7,
+      dietary_fibre_g: 34.8,
+      total_fat_g: 14.3,
+      added_sugar_g: 0
+    },
+    variants: [
+      { weight: '100g', price: '₹179', originalPrice: '₹229', stock: 18 },
+      { weight: '200g', price: '₹329', originalPrice: '₹439', stock: 12 }
+    ]
   }
 ];
 
