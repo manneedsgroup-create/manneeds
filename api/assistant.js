@@ -88,7 +88,14 @@ function localFallbackAnswer(message, catalog) {
       .map((p) => {
         const priceNum = Number(String(p.price || '').replace(/[^\d.]/g, '')) || 0;
         const nutri = NUTRITION_BY_ID[Number(p.id)] || {};
-        return { p, priceNum, protein: Number(nutri.protein_g || p.protein_g || 0) };
+        const protein = Number(
+          p.nutrition_per_100g?.protein_g ??
+          p.nutrition_info?.protein_g ??
+          p.protein_g ??
+          nutri.protein_g ??
+          0
+        );
+        return { p, priceNum, protein };
       })
       .filter((x) => x.priceNum <= maxPrice && x.protein > 0)
       .sort((a, b) => b.protein - a.protein)
@@ -125,6 +132,8 @@ function localFallbackAnswer(message, catalog) {
         p.purity_processing,
         p.storage_shelf_life,
         p.farm_origin,
+        p.nutrition_info ? JSON.stringify(p.nutrition_info) : '',
+        p.lab_report ? JSON.stringify(p.lab_report) : '',
         Array.isArray(p.variants) ? p.variants.map((v) => `${v.weight} ${v.price}`).join(' ') : ''
       ].filter(Boolean).join(' ').toLowerCase();
       let score = keywords.reduce((acc, kw) => acc + (hay.includes(kw) ? 3 : 0), 0);
@@ -160,34 +169,66 @@ export default async function handler(req, res) {
     const message = String(body.message || '').trim().slice(0, 600);
     if (!message) return res.status(400).json({ error: 'Message is required' });
 
-    let catalog = Array.isArray(body.catalog) ? body.catalog : [];
-    if (!catalog.length) {
+    // Always prefer live Supabase catalog (+ live catalog_stock RPC) so future products & stock changes are read immediately
+    let catalog = [];
+    try {
       const db = createClient(SUPABASE_URL, SUPABASE_KEY);
-      const { data } = await db
-        .from('products')
-        .select('*')
-        .order('id');
-      catalog = (data || []).map((p) => ({
-        id: p.id,
-        name: p.name,
-        category: p.category,
-        flavour: p.flavour,
-        price: p.price,
-        originalPrice: p.original_price,
-        discount: p.discount,
-        rating: p.rating,
-        badge: p.badge,
-        inStock: p.in_stock !== false && Number(p.stock_quantity ?? 0) > 0,
-        stockQuantity: p.stock_quantity,
-        variants: p.variants,
-        desc: p.description,
-        ingredients: p.ingredients,
-        purity_processing: p.purity_processing,
-        storage_shelf_life: p.storage_shelf_life,
-        farm_origin: p.farm_origin,
-        nutrition_info: p.nutrition_info,
-        lab_report: p.lab_report
-      }));
+      const [{ data }, { data: stock }] = await Promise.all([
+        db.from('products').select('*').order('id'),
+        db.rpc('catalog_stock')
+      ]);
+      const availability = new Map();
+      for (const row of stock || []) {
+        const id = Number(row.id);
+        let item = availability.get(id);
+        if (!item) {
+          item = { total: Number(row.product_available), packs: new Map() };
+          availability.set(id, item);
+        }
+        item.packs.set(row.weight, Number(row.pack_available));
+      }
+      if (Array.isArray(data) && data.length) {
+        catalog = data.map((p) => {
+          const live = availability.get(Number(p.id));
+          let variants = p.variants;
+          if (typeof variants === 'string') {
+            try { variants = JSON.parse(variants); } catch { variants = []; }
+          }
+          if (Array.isArray(variants) && live) {
+            variants = variants.map((v) => {
+              const packQty = live.packs.get(v.weight);
+              return packQty != null ? { ...v, stock: packQty } : v;
+            });
+          }
+          const stockQty = live ? live.total : p.stock_quantity;
+          return {
+            id: p.id,
+            name: p.name,
+            category: p.category,
+            flavour: p.flavour,
+            price: p.price,
+            originalPrice: p.original_price,
+            discount: p.discount,
+            rating: p.rating,
+            badge: p.badge,
+            inStock: p.in_stock !== false && Number(stockQty ?? 0) > 0,
+            stockQuantity: stockQty,
+            variants,
+            desc: p.description,
+            ingredients: p.ingredients,
+            purity_processing: p.purity_processing,
+            storage_shelf_life: p.storage_shelf_life,
+            farm_origin: p.farm_origin,
+            nutrition_info: p.nutrition_info,
+            lab_report: p.lab_report
+          };
+        });
+      }
+    } catch {
+      // Fall back to client-supplied catalog below
+    }
+    if (!catalog.length && Array.isArray(body.catalog)) {
+      catalog = body.catalog;
     }
 
     const compactCatalog = catalog.map((p) => {

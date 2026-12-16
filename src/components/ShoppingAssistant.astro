@@ -274,14 +274,16 @@
   }
 
   let catalogCache: Product[] | null = null;
+  let catalogFetchedAt = 0;
   const history: { role: 'user' | 'assistant'; text: string }[] = [];
 
   async function ensureCatalog(): Promise<Product[]> {
-    if (catalogCache) return catalogCache;
+    if (catalogCache && Date.now() - catalogFetchedAt < 60_000) return catalogCache;
     try {
       catalogCache = await getProducts();
+      catalogFetchedAt = Date.now();
     } catch {
-      catalogCache = [];
+      if (!catalogCache) catalogCache = [];
     }
     return catalogCache;
   }
