@@ -190,7 +190,7 @@ export default async function handler(req, res) {
           model: openAiCompatible.model,
           temperature: 0.4,
           max_tokens: 500,
-          response_format: { type: 'json_object' },
+          ...(openAiCompatible.mode === 'groq-llama' ? { response_format: { type: 'json_object' } } : {}),
           messages: [
             { role: 'system', content: `${SYSTEM_RULES}\n\nCATALOG: ${JSON.stringify(compactCatalog)}` },
             ...history.map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.text })),
