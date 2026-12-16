@@ -679,8 +679,8 @@ for (const p of testedProducts) {
   ${rowsHtml ? `<table><thead><tr><th>Parameter (per 100 g)</th><th>Result</th></tr></thead><tbody>${rowsHtml}</tbody></table>` : ''}
   ${data.ingredients ? `<p class="ing"><strong>Ingredients:</strong> ${escapeHtml(data.ingredients)}</p>` : ''}
   <div class="foot">
-    <span>Generated from ManNeeds verified lab records</span>
-    <span>manneeds.in/reports</span>
+    <span>Generated from MANNEEDS verified lab records</span>
+    <span>${escapeHtml(window.location.host)}/reports</span>
   </div>
   <script>window.addEventListener('load', () => { setTimeout(() => window.print(), 150); });<\/script>
 </body>
