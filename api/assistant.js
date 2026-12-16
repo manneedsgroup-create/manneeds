@@ -1,0 +1,184 @@
+// Vercel Serverless Endpoint for MANNEEDS AI Shopping & Support Assistant
+import { createClient } from '@supabase/supabase-js';
+
+const SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://aicgtlizgpcacdidoeut.supabase.co';
+const SUPABASE_KEY = process.env.PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_Yu2qHXqF6kH2n2QpOdFqHg_ceIjFQje';
+
+const SYSTEM_RULES = `You are the official MANNEEDS AI Store Assistant.
+Brand facts:
+- MANNEEDS sells 100% pure, oil-free dried foods, raw honey, roasted snacks, dried fruit chips, botanical powders, real fruit candies, and artisanal Indian teas.
+- Shipping: Free Express Shipping on orders of ₹499 or more (₹49 flat below ₹499). Dispatched within 48 hours across India.
+- Payments: Cash on Delivery (COD) and online UPI / Debit / Credit Cards via Cashfree.
+- Harvest Club Membership: 15% OFF every order + free shipping with no minimum order value (vs 10% regular discount). Plans start at ₹39 (3m), ₹59 (6m), ₹99 (1yr) at /account.
+- Lab Reports: 14 products are NABL-accredited lab tested by Prodcontrol (India) Pvt. Ltd. (TC 7415) for nutrition per 100g & heavy metals (NOT DETECTED). Customers can view & print PDFs at /reports.
+- Order tracking & reviews: /account and /review. WhatsApp support: https://wa.me/919748973335.
+
+Rules:
+- Only recommend products that exist in the provided CATALOG and have inStock=true.
+- Be warm, concise (2-4 sentences max), and helpful.
+- Return valid JSON ONLY with keys:
+  "reply": string (helpful answer),
+  "productIds": number[] (0 to 4 matching product IDs from CATALOG, ordered by relevance),
+  "links": Array<{ "label": string, "href": string }> (0 to 2 relevant site links like /reports, /account, /shipping, /refunds, /#bundles).`;
+
+function localFallbackAnswer(message, catalog) {
+  const q = String(message || '').toLowerCase();
+  const inStock = catalog.filter((p) => p.inStock !== false);
+  const links = [];
+
+  if (/ship|deliver|free|cod|pay|upi|card|track|order|refund|return/i.test(q)) {
+    if (/track|order/i.test(q)) links.push({ label: 'Track order in My Account', href: '/account' });
+    if (/refund|return/i.test(q)) links.push({ label: 'Refund Policy', href: '/refunds' });
+    links.push({ label: 'Shipping Policy', href: '/shipping' });
+    return {
+      reply: 'We offer Free Express Shipping on orders of ₹499+ (₹49 below ₹499) with 48h dispatch across India. Both Cash on Delivery (COD) and online UPI/Card payments are supported, and Harvest Club members get 15% off + free shipping on every order.',
+      productIds: [],
+      links: links.slice(0, 2)
+    };
+  }
+
+  if (/lab|report|nabl|test|heavy metal|nutrition|calorie|protein|cert/i.test(q)) {
+    return {
+      reply: '14 MANNEEDS products are independently tested by NABL-accredited Prodcontrol (TC 7415) for nutrition per 100g and heavy-metal safety (all Passed). You can inspect every certificate or save a PDF on our Lab Reports page.',
+      productIds: [24, 15, 22].filter((id) => inStock.some((p) => Number(p.id) === id)),
+      links: [{ label: 'Open Lab Reports & PDFs', href: '/reports' }]
+    };
+  }
+
+  if (/bundle|combo|gift|pack|starter/i.test(q)) {
+    return {
+      reply: 'Our curated pantry bundles (Starter Daily Box ₹699, Wellness Pantry Pack ₹999, Snack & Sweet Bundle ₹749) save up to ₹400 and include our top-rated essentials.',
+      productIds: [15, 22, 1].filter((id) => inStock.some((p) => Number(p.id) === id)),
+      links: [{ label: 'Explore Bundles', href: '/#bundles' }]
+    };
+  }
+
+  // Budget filter e.g. "under 200"
+  const budgetMatch = q.match(/under\s*₹?\s*(\d+)/);
+  const maxPrice = budgetMatch ? Number(budgetMatch[1]) : Infinity;
+
+  const keywords = q
+    .replace(/under\s*₹?\s*\d+/g, '')
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 2 && !['best', 'good', 'for', 'the', 'and', 'with', 'show', 'want', 'need', 'some', 'find', 'product', 'products'].includes(w));
+
+  const scored = inStock
+    .map((p) => {
+      const priceNum = Number(String(p.price || '').replace(/[^\d.]/g, '')) || 0;
+      if (priceNum > maxPrice) return { p, score: -1 };
+      const hay = `${p.name} ${p.category} ${p.flavour || ''} ${p.desc || ''} ${p.ingredients || ''}`.toLowerCase();
+      let score = keywords.reduce((acc, kw) => acc + (hay.includes(kw) ? 3 : 0), 0);
+      if (/tea|chai|darjeeling|ctc|green/.test(q) && /tea/i.test(p.category)) score += 4;
+      if (/snack|chip|spicy|crunch/.test(q) && /snack|fruit/i.test(p.category)) score += 3;
+      if (/powder|skin|hair|immunit|energy|digest|protein|iron/.test(q) && /powder/i.test(p.category)) score += 3;
+      if (/honey|sweet|sugar/.test(q) && /honey|cand/i.test(p.category)) score += 3;
+      return { p, score };
+    })
+    .filter((x) => x.score >= 0)
+    .sort((a, b) => b.score - a.score);
+
+  const picks = (scored.some((x) => x.score > 0) ? scored.filter((x) => x.score > 0) : scored)
+    .slice(0, 3)
+    .map((x) => Number(x.p.id));
+
+  return {
+    reply: picks.length
+      ? `Here are the best in-stock MANNEEDS matches${maxPrice < Infinity ? ` under ₹${maxPrice}` : ''} — you can add any pack straight to your bag:`
+      : 'I could not find an exact in-stock match under that filter. Try browsing our full pantry or adjusting your budget!',
+    productIds: picks,
+    links: [{ label: 'Browse All Products', href: '/#bestsellers' }]
+  };
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const message = String(body.message || '').trim().slice(0, 600);
+    if (!message) return res.status(400).json({ error: 'Message is required' });
+
+    let catalog = Array.isArray(body.catalog) ? body.catalog : [];
+    if (!catalog.length) {
+      const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+      const { data } = await db
+        .from('products')
+        .select('id,name,category,flavour,price,in_stock,stock_quantity,description,ingredients')
+        .order('id');
+      catalog = (data || []).map((p) => ({
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        flavour: p.flavour,
+        price: p.price,
+        inStock: p.in_stock !== false && Number(p.stock_quantity ?? 0) > 0,
+        desc: p.description,
+        ingredients: p.ingredients
+      }));
+    }
+
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (!geminiKey) {
+      return res.status(200).json({ ...localFallbackAnswer(message, catalog), mode: 'local' });
+    }
+
+    const compactCatalog = catalog.slice(0, 40).map((p) => ({
+      id: p.id,
+      name: p.name,
+      category: p.category,
+      flavour: p.flavour || '',
+      price: p.price,
+      inStock: p.inStock !== false,
+      desc: String(p.desc || '').slice(0, 140)
+    }));
+
+    const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+    const promptText = [
+      SYSTEM_RULES,
+      `CATALOG: ${JSON.stringify(compactCatalog)}`,
+      history.length ? `RECENT CHAT: ${JSON.stringify(history)}` : '',
+      `CUSTOMER QUESTION: ${message}`
+    ].filter(Boolean).join('\n\n');
+
+    const geminiRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: promptText }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.4,
+            maxOutputTokens: 500
+          }
+        })
+      }
+    );
+
+    if (!geminiRes.ok) {
+      return res.status(200).json({ ...localFallbackAnswer(message, catalog), mode: 'local' });
+    }
+
+    const geminiJson = await geminiRes.json();
+    const rawText = geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    try {
+      const parsed = JSON.parse(rawText);
+      const validIds = new Set(catalog.filter((p) => p.inStock !== false).map((p) => Number(p.id)));
+      return res.status(200).json({
+        reply: String(parsed.reply || '').trim() || 'Here are my top picks for you:',
+        productIds: Array.isArray(parsed.productIds)
+          ? parsed.productIds.map(Number).filter((id) => validIds.has(id)).slice(0, 4)
+          : [],
+        links: Array.isArray(parsed.links) ? parsed.links.slice(0, 2) : [],
+        mode: 'gemini'
+      });
+    } catch {
+      return res.status(200).json({ ...localFallbackAnswer(message, catalog), mode: 'local' });
+    }
+  } catch (err) {
+    return res.status(500).json({ error: err?.message || 'Assistant error' });
+  }
+}

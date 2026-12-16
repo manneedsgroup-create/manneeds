@@ -1,6 +1,7 @@
 ---
 import Navbar from '../components/Navbar.astro';
 import CartDrawer from '../components/CartDrawer.astro';
+import ShoppingAssistant from '../components/ShoppingAssistant.astro';
 import StorefrontLoader from '../components/StorefrontLoader.astro';
 import { catalogCategories } from '../lib/catalog';
 import '../styles/global.css';
@@ -154,6 +155,7 @@ const {
 
     <!-- Slide-Over Interactive Cart Drawer & Toast Notifications -->
     <CartDrawer />
+    <ShoppingAssistant />
 
     <!-- Cashfree PG v3 Drop-in Checkout SDK -->
     <script is:inline src="https://sdk.cashfree.com/js/v3/cashfree.js" defer></script>
