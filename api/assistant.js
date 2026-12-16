@@ -22,9 +22,17 @@ Rules:
   "links": Array<{ "label": string, "href": string }> (0 to 2 relevant site links like /reports, /account, /shipping, /refunds, /#bundles).`;
 
 function localFallbackAnswer(message, catalog) {
-  const q = String(message || '').toLowerCase();
+  const q = String(message || '').toLowerCase().trim();
   const inStock = catalog.filter((p) => p.inStock !== false);
   const links = [];
+
+  if (/^(hi+|hello+|hey+|namaste|hola|yo+|sup|good\s*(morning|afternoon|evening))[\s!.,?]*$/i.test(q)) {
+    return {
+      reply: 'Hi there! Welcome to MANNEEDS. Ask me for snacks, teas, raw honey, botanical powders, lab reports, or shipping details — I can help you pick the right pack.',
+      productIds: [],
+      links: [{ label: 'Browse All Products', href: '/#bestsellers' }]
+    };
+  }
 
   if (/ship|deliver|free|cod|pay|upi|card|track|order|refund|return/i.test(q)) {
     if (/track|order/i.test(q)) links.push({ label: 'Track order in My Account', href: '/account' });
@@ -139,9 +147,12 @@ export default async function handler(req, res) {
 
     const validIds = new Set(catalog.filter((p) => p.inStock !== false).map((p) => Number(p.id)));
     const normalizeOutput = (rawText, mode) => {
+      const text = String(rawText || '').trim();
+      if (!text) return null;
       try {
-        const cleanJson = String(rawText || '').replace(/^```json\s*|\s*```$/g, '').trim();
-        const parsed = JSON.parse(cleanJson);
+        const cleanJson = text.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+        const jsonMatch = cleanJson.match(/\{[\s\S]*\}/);
+        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanJson);
         return {
           reply: String(parsed.reply || '').trim() || 'Here are my top picks for you:',
           productIds: Array.isArray(parsed.productIds)
@@ -151,9 +162,16 @@ export default async function handler(req, res) {
           mode
         };
       } catch {
-        return null;
+        return {
+          reply: text,
+          productIds: [],
+          links: [],
+          mode
+        };
       }
     };
+
+    let fallbackReason = 'no_api_key';
 
     // 1) Open-Source LLMs via Groq / OpenRouter / any OpenAI-compatible endpoint
     const openAiCompatible = process.env.GROQ_API_KEY
@@ -180,28 +198,43 @@ export default async function handler(req, res) {
           : null;
 
     if (openAiCompatible) {
-      const ossRes = await fetch(openAiCompatible.url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${openAiCompatible.key}`
-        },
-        body: JSON.stringify({
-          model: openAiCompatible.model,
-          temperature: 0.4,
-          max_tokens: 500,
-          ...(openAiCompatible.mode === 'groq-llama' ? { response_format: { type: 'json_object' } } : {}),
-          messages: [
-            { role: 'system', content: `${SYSTEM_RULES}\n\nCATALOG: ${JSON.stringify(compactCatalog)}` },
-            ...history.map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.text })),
-            { role: 'user', content: message }
-          ]
-        })
-      });
-      if (ossRes.ok) {
-        const ossJson = await ossRes.json();
-        const out = normalizeOutput(ossJson?.choices?.[0]?.message?.content, openAiCompatible.mode);
-        if (out) return res.status(200).json(out);
+      const modelsToTry = openAiCompatible.mode === 'openrouter' && openAiCompatible.model !== 'openrouter/free'
+        ? [openAiCompatible.model, 'openrouter/free']
+        : [openAiCompatible.model];
+
+      for (const modelName of modelsToTry) {
+        const ossRes = await fetch(openAiCompatible.url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${openAiCompatible.key}`,
+            ...(openAiCompatible.mode === 'openrouter'
+              ? {
+                  'HTTP-Referer': 'https://manneeds.vercel.app',
+                  'X-Title': 'MANNEEDS Assistant'
+                }
+              : {})
+          },
+          body: JSON.stringify({
+            model: modelName,
+            temperature: 0.4,
+            max_tokens: 500,
+            ...(openAiCompatible.mode === 'groq-llama' ? { response_format: { type: 'json_object' } } : {}),
+            messages: [
+              { role: 'system', content: `${SYSTEM_RULES}\n\nCATALOG: ${JSON.stringify(compactCatalog)}` },
+              ...history.map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.text })),
+              { role: 'user', content: message }
+            ]
+          })
+        });
+        if (ossRes.ok) {
+          const ossJson = await ossRes.json();
+          const out = normalizeOutput(ossJson?.choices?.[0]?.message?.content, openAiCompatible.mode);
+          if (out) return res.status(200).json(out);
+          fallbackReason = `${openAiCompatible.mode}_empty_response`;
+        } else {
+          fallbackReason = `${openAiCompatible.mode}_http_${ossRes.status}`;
+        }
       }
     }
 
@@ -228,10 +261,13 @@ export default async function handler(req, res) {
         const geminiJson = await geminiRes.json();
         const out = normalizeOutput(geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text, 'gemini');
         if (out) return res.status(200).json(out);
+        fallbackReason = 'gemini_empty_response';
+      } else {
+        fallbackReason = `gemini_http_${geminiRes.status}`;
       }
     }
 
-    return res.status(200).json({ ...localFallbackAnswer(message, catalog), mode: 'local' });
+    return res.status(200).json({ ...localFallbackAnswer(message, catalog), mode: 'local', debug: fallbackReason });
   } catch (err) {
     return res.status(500).json({ error: err?.message || 'Assistant error' });
   }
