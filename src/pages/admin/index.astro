@@ -643,31 +643,43 @@ for (const p of DEFAULT_PRODUCTS) {
     gap: 0.45rem;
     margin-bottom: 1.25rem;
   }
-  .admin-form {
+  .admin-form,
+  .admin-block form {
     display: grid;
     gap: 1rem;
   }
   .admin-form label,
+  .admin-block form label,
   .product-picker-label {
     display: grid;
     gap: 0.4rem;
+    min-width: 0;
   }
   .admin-form label > span,
+  .admin-block form label > span,
   .product-picker-label > span {
-    font: 600 0.8rem/1.2 var(--font-body);
+    font: 600 0.78rem/1.2 var(--font-body);
     color: var(--text-secondary);
   }
   .admin-form input,
   .admin-form textarea,
   .admin-form select,
+  .admin-block form input,
+  .admin-block form textarea,
+  .admin-block form select,
   .product-picker-label select {
     width: 100%;
-    padding: 0.65rem 0.8rem;
+    min-width: 0;
+    padding: 0.62rem 0.8rem;
     border: 1px solid var(--border-medium);
     border-radius: 0.55rem;
     background: var(--bg-page);
     color: var(--text-primary);
-    font: 400 0.92rem/1.4 var(--font-body);
+    font: 400 0.9rem/1.4 var(--font-body);
+  }
+  #admin-reel-form {
+    grid-template-columns: 1.1fr 0.75fr 1.35fr auto;
+    gap: 0.85rem;
   }
   .form-grid-2 {
     display: grid;
@@ -1157,6 +1169,7 @@ for (const p of DEFAULT_PRODUCTS) {
     .form-grid-2,
     .form-grid-3,
     .form-grid-4,
+    #admin-reel-form,
     .insights-split,
     .image-upload-row {
       grid-template-columns: 1fr;
