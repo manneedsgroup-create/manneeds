@@ -1497,12 +1497,20 @@ const initialReels = (await getReels(8))
   function syncCardFromProduct(card: HTMLElement, product: Product) {
     const stock = product.inStock === false ? 0 : Number(product.stockQuantity ?? 0);
     const variants = product.variants || [];
+    const cleanName = cleanProductName(product.name);
     card.dataset.stockQuantity = String(stock);
-    card.dataset.productName = product.name;
+    card.dataset.productName = cleanName;
+    card.dataset.flavour = product.flavour || '';
     const title = card.querySelector('.product-name a');
     const description = card.querySelector('.product-desc');
-    if (title) title.textContent = product.name;
+    const flavourEl = card.querySelector('.product-flavour');
+    const fallbackTitle = card.querySelector('.product-image-fallback strong');
+    const fallbackCat = card.querySelector('.product-image-fallback span');
+    if (title) title.textContent = cleanName;
     if (description) description.textContent = product.desc;
+    if (flavourEl) flavourEl.textContent = product.flavour || '';
+    if (fallbackTitle) fallbackTitle.textContent = cleanName;
+    if (fallbackCat) fallbackCat.textContent = categoryLabel(product.category);
     card.dataset.variants = JSON.stringify(variants);
     const pack = variants.find(({ weight }) => weight === card.dataset.selectedWeight)
       || variants.find((option) => packAvailable(card, option))
