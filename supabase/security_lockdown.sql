@@ -5,6 +5,7 @@
 BEGIN;
 
 -- 1) Lock down orders (only own orders or staff)
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS firebase_uid text;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 DO $$
 DECLARE pol record;
