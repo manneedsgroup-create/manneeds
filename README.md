@@ -17,3 +17,27 @@ Use Node.js 24, run `npm ci`, and copy `.env.example` to a local environment fil
 The migration preserves historical orders, profiles, and reviews. Existing reviews lose verified status because the former submission path did not verify ownership or delivery. Reconfirm historic reviews and membership purchases from trusted records before restoring their public or entitlement status. New memberships are recorded in `harvest_memberships`. Fulfillment staff record delivery in Supabase before customers can leave a verified review.
 
 If an earlier deployment generated `/inventory` with live ledger data, review access logs and cached or previous deployment URLs. The new page loads the ledger only after a staff authorization check. Access to already-published static artifacts must be addressed in Vercel.
+
+## Store admin
+
+The `/admin/` page uses Supabase email and password sign-in. Run
+`supabase/migrations/202612060002_staff_admin.sql` after the commerce security
+migration. In the Supabase SQL Editor, configure the Auth issuer and assign a
+staff role to a user you created in **Authentication → Users**.
+
+```sql
+-- Run once. Use the actual Supabase project URL, without the storefront proxy.
+select vault.create_secret('https://YOUR-PROJECT.supabase.co', 'staff_supabase_url');
+
+-- Replace the UUID with the staff user's Authentication user ID.
+insert into public.store_staff (user_id, role)
+values ('00000000-0000-0000-0000-000000000000', 'admin')
+on conflict (user_id) do update set role = excluded.role;
+```
+
+Assign `seller` for seller accounts. Both roles can edit the shared catalogue
+and see aggregate sales figures. Staff roles are assigned in Supabase. Uploaded
+primary product photos are public because they appear on the storefront. Use
+product photos only. The editor updates existing products and pack prices.
+The dashboard aggregates orders created in the last 30 days and sums paid
+orders after excluding cancelled orders.
