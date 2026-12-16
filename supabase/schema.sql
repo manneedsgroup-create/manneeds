@@ -241,36 +241,36 @@ VALUES
     '[{"weight": "100g", "price": "₹189", "original_price": "₹239", "stock": 15}, {"weight": "200g", "price": "₹349", "original_price": "₹449", "stock": 8}]'::jsonb,
     true
   ),
-  -- 8. DRIED MANGO CHIPS
+  -- 8. DRIED MANGO SLICES
   (
     8,
-    'Dried Mango Chips',
+    'Dried Mango Slices',
     'Dried Fruit Chips',
-    'Sun-Dried Golden Mango',
+    'Sweet Alphonso Slices',
     '₹249',
     '₹329',
     '24% OFF',
     4.9,
     '680',
     'Bestseller Crunch',
-    '100% pure real mango slices, vacuum-crisped with zero added refined sugar and zero palm oil.',
+    'Made with pure ripe mango, gently dried with cane sugar and a little lemon juice to naturally keep fungus and moulds away—100% oil-free.',
     51,
     '[{"weight": "100g", "price": "₹249", "original_price": "₹329", "stock": 31}, {"weight": "200g", "price": "₹459", "original_price": "₹629", "stock": 20}]'::jsonb,
     true
   ),
-  -- 9. DRIED JACKFRUIT CHIPS
+  -- 9. DRIED JACKFRUIT SLICES
   (
     9,
-    'Dried Jackfruit Chips',
+    'Dried Jackfruit Slices',
     'Dried Fruit Chips',
-    'Crisp Jackfruit & Rock Salt',
+    'Golden Kathal Slices',
     '₹229',
     '₹299',
     '23% OFF',
     4.9,
     '890',
     'Mega Stocked (111)',
-    'Golden crispy jackfruit chips packed with gut-friendly dietary fiber. The ultimate guilt-free teatime munch.',
+    'Made with pure ripe jackfruit, gently dried with cane sugar and a little lemon juice to naturally keep fungus and moulds away—100% oil-free.',
     111,
     '[{"weight": "100g", "price": "₹229", "original_price": "₹299", "stock": 70}, {"weight": "200g", "price": "₹419", "original_price": "₹569", "stock": 41}]'::jsonb,
     true

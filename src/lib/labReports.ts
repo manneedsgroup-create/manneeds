@@ -50,7 +50,7 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
     }
   },
   8: {
-    ingredients: '100% Dehydrated Alphonso Mango Chips, Oil-Free',
+    ingredients: 'Pure Alphonso Mango, Cane Sugar, Little Lemon Juice (natural fungus & mould protection), Oil-Free',
     nutrition_info: {
       moisture: '0.80%',
       ash: '1.64%',
@@ -80,7 +80,7 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
     }
   },
   9: {
-    ingredients: '100% Dehydrated Ripe Jackfruit Chips, Oil-Free',
+    ingredients: 'Pure Ripe Jackfruit, Cane Sugar, Little Lemon Juice (natural fungus & mould protection), Oil-Free',
     nutrition_info: {
       moisture: '0.80%',
       ash: '1.64%',
