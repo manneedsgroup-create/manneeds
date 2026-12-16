@@ -1184,7 +1184,12 @@ for (const p of DEFAULT_PRODUCTS) {
 
   function report(error: unknown) {
     const problem = error as { message?: string };
-    const msg = problem?.message || 'Something went wrong. Please try again.';
+    let msg = problem?.message || 'Something went wrong. Please try again.';
+    if (/<!doctype html|<html/i.test(msg)) {
+      msg = /hibernation|526/i.test(msg)
+        ? 'Your Supabase project is paused (hibernating). Open Supabase Dashboard → manneeds → Restore/Resume project, wait ~1 min, and refresh.'
+        : 'Supabase returned an unexpected gateway error. Please wait a moment and refresh.';
+    }
     status.textContent = msg;
     saveStatusMsg.textContent = msg;
     saveStatusMsg.style.color = '#e06c6c';
