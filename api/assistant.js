@@ -14,7 +14,9 @@ Brand facts:
 - Order tracking & reviews: /account and /review. WhatsApp support: https://wa.me/919748973335.
 
 Rules:
+- Read ALL products and ALL fields in the provided CATALOG (including variants/pack sizes & prices, ingredients, purity_processing, storage_shelf_life, farm_origin, nutrition_info / protein_g_per_100g / energy_kcal_per_100g, lab_report, stockQuantity, and full desc) before answering.
 - Only recommend products that exist in the provided CATALOG and have inStock=true.
+- Cite exact prices, pack sizes, ingredients, origins, or nutrition numbers from CATALOG when relevant; never guess or invent values.
 - Be warm, concise (2-4 sentences max), and helpful.
 - Return valid JSON ONLY with keys:
   "reply": string (helpful answer),
@@ -113,7 +115,18 @@ function localFallbackAnswer(message, catalog) {
     .map((p) => {
       const priceNum = Number(String(p.price || '').replace(/[^\d.]/g, '')) || 0;
       if (priceNum > maxPrice) return { p, score: -1 };
-      const hay = `${p.name} ${p.category} ${p.flavour || ''} ${p.desc || ''} ${p.ingredients || ''}`.toLowerCase();
+      const hay = [
+        p.name,
+        p.category,
+        p.flavour,
+        p.badge,
+        p.desc,
+        p.ingredients,
+        p.purity_processing,
+        p.storage_shelf_life,
+        p.farm_origin,
+        Array.isArray(p.variants) ? p.variants.map((v) => `${v.weight} ${v.price}`).join(' ') : ''
+      ].filter(Boolean).join(' ').toLowerCase();
       let score = keywords.reduce((acc, kw) => acc + (hay.includes(kw) ? 3 : 0), 0);
       if (/tea|chai|darjeeling|ctc|green/.test(q) && /tea/i.test(p.category)) score += 4;
       if (/snack|chip|spicy|crunch/.test(q) && /snack|fruit/i.test(p.category)) score += 3;
@@ -152,7 +165,7 @@ export default async function handler(req, res) {
       const db = createClient(SUPABASE_URL, SUPABASE_KEY);
       const { data } = await db
         .from('products')
-        .select('id,name,category,flavour,price,in_stock,stock_quantity,description,ingredients')
+        .select('*')
         .order('id');
       catalog = (data || []).map((p) => ({
         id: p.id,
@@ -160,23 +173,50 @@ export default async function handler(req, res) {
         category: p.category,
         flavour: p.flavour,
         price: p.price,
+        originalPrice: p.original_price,
+        discount: p.discount,
+        rating: p.rating,
+        badge: p.badge,
         inStock: p.in_stock !== false && Number(p.stock_quantity ?? 0) > 0,
+        stockQuantity: p.stock_quantity,
+        variants: p.variants,
         desc: p.description,
-        ingredients: p.ingredients
+        ingredients: p.ingredients,
+        purity_processing: p.purity_processing,
+        storage_shelf_life: p.storage_shelf_life,
+        farm_origin: p.farm_origin,
+        nutrition_info: p.nutrition_info,
+        lab_report: p.lab_report
       }));
     }
 
-    const compactCatalog = catalog.slice(0, 40).map((p) => {
+    const compactCatalog = catalog.map((p) => {
       const nutri = NUTRITION_BY_ID[Number(p.id)] || {};
+      const mergedNutrition = {
+        ...(p.nutrition_info && typeof p.nutrition_info === 'object' ? p.nutrition_info : {}),
+        ...(nutri.protein_g != null && p.nutrition_info?.protein_g == null ? { protein_g: nutri.protein_g } : {}),
+        ...(nutri.energy_kcal != null && p.nutrition_info?.energy_kcal == null ? { energy_kcal: nutri.energy_kcal } : {})
+      };
       return {
         id: p.id,
         name: p.name,
         category: p.category,
-        flavour: p.flavour || '',
+        ...(p.flavour ? { flavour: p.flavour } : {}),
         price: p.price,
+        ...(p.originalPrice ? { originalPrice: p.originalPrice } : {}),
+        ...(p.discount ? { discount: p.discount } : {}),
+        ...(p.rating != null ? { rating: p.rating } : {}),
+        ...(p.badge ? { badge: p.badge } : {}),
         inStock: p.inStock !== false,
-        ...(nutri.protein_g != null ? { protein_g_per_100g: nutri.protein_g, energy_kcal_per_100g: nutri.energy_kcal } : {}),
-        desc: String(p.desc || '').slice(0, 140)
+        ...(p.stockQuantity != null ? { stockQuantity: p.stockQuantity } : {}),
+        ...(Array.isArray(p.variants) && p.variants.length ? { variants: p.variants } : {}),
+        ...(p.desc ? { desc: String(p.desc) } : {}),
+        ...(p.ingredients ? { ingredients: p.ingredients } : {}),
+        ...(p.purity_processing ? { purity_processing: p.purity_processing } : {}),
+        ...(p.storage_shelf_life ? { storage_shelf_life: p.storage_shelf_life } : {}),
+        ...(p.farm_origin ? { farm_origin: p.farm_origin } : {}),
+        ...(Object.keys(mergedNutrition).length ? { nutrition_per_100g: mergedNutrition } : {}),
+        ...(p.lab_report && Object.keys(p.lab_report).length ? { lab_report: p.lab_report } : {})
       };
     });
 

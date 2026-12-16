@@ -384,9 +384,22 @@
         category: p.category,
         flavour: p.flavour,
         price: p.variants?.[0]?.price || p.price,
+        originalPrice: p.originalPrice,
+        discount: p.discount,
+        rating: p.rating,
+        badge: p.badge,
         inStock: p.inStock !== false,
+        stockQuantity: p.stockQuantity,
+        variants: Array.isArray(p.variants)
+          ? p.variants.map((v) => ({ weight: v.weight, price: v.price, stock: v.stock }))
+          : undefined,
         desc: p.desc,
-        ingredients: p.ingredients
+        ingredients: p.ingredients,
+        purity_processing: p.purity_processing,
+        storage_shelf_life: p.storage_shelf_life,
+        farm_origin: p.farm_origin,
+        nutrition_info: p.nutrition_info,
+        lab_report: p.lab_report
       }));
       const res = await fetch('/api/assistant', {
         method: 'POST',
