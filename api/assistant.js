@@ -119,11 +119,6 @@ export default async function handler(req, res) {
       }));
     }
 
-    const geminiKey = process.env.GEMINI_API_KEY;
-    if (!geminiKey) {
-      return res.status(200).json({ ...localFallbackAnswer(message, catalog), mode: 'local' });
-    }
-
     const compactCatalog = catalog.slice(0, 40).map((p) => ({
       id: p.id,
       name: p.name,
@@ -142,42 +137,101 @@ export default async function handler(req, res) {
       `CUSTOMER QUESTION: ${message}`
     ].filter(Boolean).join('\n\n');
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: promptText }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.4,
-            maxOutputTokens: 500
-          }
-        })
+    const validIds = new Set(catalog.filter((p) => p.inStock !== false).map((p) => Number(p.id)));
+    const normalizeOutput = (rawText, mode) => {
+      try {
+        const cleanJson = String(rawText || '').replace(/^```json\s*|\s*```$/g, '').trim();
+        const parsed = JSON.parse(cleanJson);
+        return {
+          reply: String(parsed.reply || '').trim() || 'Here are my top picks for you:',
+          productIds: Array.isArray(parsed.productIds)
+            ? parsed.productIds.map(Number).filter((id) => validIds.has(id)).slice(0, 4)
+            : [],
+          links: Array.isArray(parsed.links) ? parsed.links.slice(0, 2) : [],
+          mode
+        };
+      } catch {
+        return null;
       }
-    );
+    };
 
-    if (!geminiRes.ok) {
-      return res.status(200).json({ ...localFallbackAnswer(message, catalog), mode: 'local' });
-    }
+    // 1) Open-Source LLMs via Groq / OpenRouter / any OpenAI-compatible endpoint
+    const openAiCompatible = process.env.GROQ_API_KEY
+      ? {
+          url: 'https://api.groq.com/openai/v1/chat/completions',
+          key: process.env.GROQ_API_KEY,
+          model: process.env.AI_MODEL || 'llama-3.3-70b-versatile',
+          mode: 'groq-llama'
+        }
+      : process.env.OPENROUTER_API_KEY
+        ? {
+            url: 'https://openrouter.ai/api/v1/chat/completions',
+            key: process.env.OPENROUTER_API_KEY,
+            model: process.env.AI_MODEL || 'meta-llama/llama-3.3-70b-instruct:free',
+            mode: 'openrouter'
+          }
+        : process.env.AI_API_KEY && process.env.AI_BASE_URL
+          ? {
+              url: `${process.env.AI_BASE_URL.replace(/\/+$/, '')}/chat/completions`,
+              key: process.env.AI_API_KEY,
+              model: process.env.AI_MODEL || 'llama-3.3-70b-instruct',
+              mode: 'custom-oss'
+            }
+          : null;
 
-    const geminiJson = await geminiRes.json();
-    const rawText = geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    try {
-      const parsed = JSON.parse(rawText);
-      const validIds = new Set(catalog.filter((p) => p.inStock !== false).map((p) => Number(p.id)));
-      return res.status(200).json({
-        reply: String(parsed.reply || '').trim() || 'Here are my top picks for you:',
-        productIds: Array.isArray(parsed.productIds)
-          ? parsed.productIds.map(Number).filter((id) => validIds.has(id)).slice(0, 4)
-          : [],
-        links: Array.isArray(parsed.links) ? parsed.links.slice(0, 2) : [],
-        mode: 'gemini'
+    if (openAiCompatible) {
+      const ossRes = await fetch(openAiCompatible.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${openAiCompatible.key}`
+        },
+        body: JSON.stringify({
+          model: openAiCompatible.model,
+          temperature: 0.4,
+          max_tokens: 500,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: `${SYSTEM_RULES}\n\nCATALOG: ${JSON.stringify(compactCatalog)}` },
+            ...history.map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.text })),
+            { role: 'user', content: message }
+          ]
+        })
       });
-    } catch {
-      return res.status(200).json({ ...localFallbackAnswer(message, catalog), mode: 'local' });
+      if (ossRes.ok) {
+        const ossJson = await ossRes.json();
+        const out = normalizeOutput(ossJson?.choices?.[0]?.message?.content, openAiCompatible.mode);
+        if (out) return res.status(200).json(out);
+      }
     }
+
+    // 2) Gemini fallback if configured
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (geminiKey) {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: promptText }] }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.4,
+              maxOutputTokens: 500
+            }
+          })
+        }
+      );
+
+      if (geminiRes.ok) {
+        const geminiJson = await geminiRes.json();
+        const out = normalizeOutput(geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text, 'gemini');
+        if (out) return res.status(200).json(out);
+      }
+    }
+
+    return res.status(200).json({ ...localFallbackAnswer(message, catalog), mode: 'local' });
   } catch (err) {
     return res.status(500).json({ error: err?.message || 'Assistant error' });
   }
