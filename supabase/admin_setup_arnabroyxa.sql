@@ -331,7 +331,33 @@ GRANT EXECUTE ON FUNCTION public.store_staff_role(),
   public.store_staff_save_product(bigint, text, text, text, text, text, text, jsonb, boolean, text, boolean, jsonb),
   public.store_staff_delete_product(bigint) TO anon, authenticated;
 
--- 8) Ensure Storage bucket + upload policy for staff
+-- 8) Inventory dashboard RPC & staff access for /inventory
+CREATE OR REPLACE FUNCTION public.inventory_dashboard()
+RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  IF public.store_staff_role() IS NULL THEN
+    RAISE EXCEPTION 'Inventory access is restricted to staff.' USING ERRCODE = '42501';
+  END IF;
+  RETURN jsonb_build_object(
+    'summary', (SELECT coalesce(jsonb_agg(s ORDER BY product_id), '[]'::jsonb) FROM public.inventory_summary s),
+    'variants', '[]'::jsonb,
+    'opening', (SELECT coalesce(jsonb_agg(s ORDER BY id DESC), '[]'::jsonb) FROM public.stock_items s),
+    'restocks', (SELECT coalesce(jsonb_agg(s ORDER BY id DESC), '[]'::jsonb) FROM public.new_stock_inventory s),
+    'sales', (SELECT coalesce(jsonb_agg(s ORDER BY id DESC), '[]'::jsonb) FROM public.sold_items s)
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.inventory_dashboard() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.inventory_dashboard() TO anon, authenticated;
+
+GRANT SELECT, INSERT, UPDATE ON public.stock_items TO anon, authenticated;
+GRANT SELECT, INSERT ON public.new_stock_inventory, public.sold_items TO anon, authenticated;
+GRANT USAGE ON SEQUENCE public.stock_items_id_seq, public.new_stock_inventory_id_seq, public.sold_items_id_seq TO anon, authenticated;
+
+-- 9) Ensure Storage bucket + upload policy for staff
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES ('staff-product-images', 'staff-product-images', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp'])
 ON CONFLICT (id) DO NOTHING;
