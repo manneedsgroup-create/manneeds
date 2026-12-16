@@ -80,49 +80,148 @@ for (const p of DEFAULT_PRODUCTS) {
       <div id="staff-panel" hidden>
         <!-- VIEW 1: ADMIN WORKSPACE -->
         <section id="view-admin" class="admin-view-section">
-          <div class="admin-block">
-            <div class="admin-block-head">
-              <h2>Sales stats (last 30 days)</h2>
-              <button type="button" class="btn btn-secondary btn-sm" id="refresh-stats-btn">Refresh stats</button>
-            </div>
-            <dl class="stats-grid">
-              <div class="stat-card">
-                <dt>Orders</dt>
-                <dd id="staff-orders">—</dd>
-              </div>
-              <div class="stat-card">
-                <dt>Paid revenue</dt>
-                <dd id="staff-revenue">—</dd>
-              </div>
-              <div class="stat-card">
-                <dt>Open orders</dt>
-                <dd id="staff-open">—</dd>
-              </div>
-              <div class="stat-card">
-                <dt>Delivered</dt>
-                <dd id="staff-delivered">—</dd>
-              </div>
-            </dl>
+          <nav class="admin-subtabs" id="admin-subtabs" aria-label="Store manager sections">
+            <button type="button" class="subtab-btn active" data-subtab="tab-overview">Overview</button>
+            <button type="button" class="subtab-btn" data-subtab="tab-orders">Orders</button>
+            <button type="button" class="subtab-btn" data-subtab="tab-catalogue">Catalogue &amp; Lab</button>
+            <button type="button" class="subtab-btn" data-subtab="tab-community">Reviews &amp; Reels</button>
+            <button type="button" class="subtab-btn" data-subtab="tab-subscribers">Subscribers</button>
+            <button type="button" class="subtab-btn" data-subtab="tab-team" id="subtab-team-btn" hidden>Team</button>
+          </nav>
 
-            <div class="recent-orders-wrap" id="recent-orders-wrap" hidden>
-              <h3>Recent orders</h3>
+          <!-- SUBTAB 1: OVERVIEW & INSIGHTS -->
+          <div class="subtab-panel active" id="tab-overview">
+            <div class="admin-block">
+              <div class="admin-block-head">
+                <h2>Sales overview</h2>
+                <div class="period-pills" id="stats-period-pills">
+                  <button type="button" class="period-btn" data-days="7">7d</button>
+                  <button type="button" class="period-btn active" data-days="30">30d</button>
+                  <button type="button" class="period-btn" data-days="0">All time</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="refresh-stats-btn">Refresh</button>
+                </div>
+              </div>
+              <dl class="stats-grid">
+                <div class="stat-card">
+                  <dt>Orders</dt>
+                  <dd id="staff-orders">—</dd>
+                </div>
+                <div class="stat-card">
+                  <dt>Paid revenue</dt>
+                  <dd id="staff-revenue">—</dd>
+                </div>
+                <div class="stat-card">
+                  <dt>Open orders</dt>
+                  <dd id="staff-open">—</dd>
+                </div>
+                <div class="stat-card">
+                  <dt>Delivered</dt>
+                  <dd id="staff-delivered">—</dd>
+                </div>
+              </dl>
+
+              <div class="insights-split">
+                <div class="insight-box">
+                  <h3>Top selling products</h3>
+                  <ul id="top-products-list" class="insight-list">
+                    <li class="insight-empty">No sales data yet.</li>
+                  </ul>
+                </div>
+                <div class="insight-box">
+                  <div class="insight-head">
+                    <h3>Low stock alerts (≤ 15)</h3>
+                    <a href="/inventory" class="insight-link">Manage stock ↗</a>
+                  </div>
+                  <ul id="low-stock-list" class="insight-list">
+                    <li class="insight-empty">All items well stocked.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUBTAB 2: ORDERS MANAGER -->
+          <div class="subtab-panel" id="tab-orders" hidden>
+            <div class="admin-block">
+              <div class="admin-block-head">
+                <h2>Orders manager</h2>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+                  <select id="orders-status-filter" class="compact-select" aria-label="Filter orders by status">
+                    <option value="all">All statuses</option>
+                    <option value="confirmed">Confirmed</option>
+                    <option value="processing">Processing</option>
+                    <option value="shipped">Shipped</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="pending_payment">Pending payment</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                  <button type="button" class="btn btn-secondary btn-sm" id="refresh-orders-btn">Refresh</button>
+                </div>
+              </div>
+
+              <div id="order-detail-card" class="order-detail-card" hidden>
+                <div class="admin-block-head" style="margin-bottom:.75rem;">
+                  <div>
+                    <h3 id="od-title" style="margin:0;">Order</h3>
+                    <p id="od-meta" class="preview-sub" style="margin:.2rem 0 0;"></p>
+                  </div>
+                  <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+                    <a id="od-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">WhatsApp customer ↗</a>
+                    <button type="button" id="od-close-btn" class="btn btn-secondary btn-sm">Close</button>
+                  </div>
+                </div>
+                <p id="od-address" style="font-size:.86rem;color:var(--text-secondary);margin:0 0 .65rem;"></p>
+                <ul id="od-items" class="insight-list" style="margin-bottom:.9rem;"></ul>
+                <form id="order-update-form" class="form-grid-4" style="align-items:end;">
+                  <label>
+                    <span>Order status</span>
+                    <select name="status">
+                      <option value="pending_payment">Pending payment</option>
+                      <option value="payment_review">Payment review</option>
+                      <option value="confirmed">Confirmed</option>
+                      <option value="processing">Processing</option>
+                      <option value="shipped">Shipped</option>
+                      <option value="delivered">Delivered</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Payment status</span>
+                    <select name="payment_status">
+                      <option value="pending">Pending</option>
+                      <option value="cod_pending">COD Pending</option>
+                      <option value="paid">Paid</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Staff note / Tracking</span>
+                    <input name="notes" placeholder="e.g. Dispatched via Delhivery #..." />
+                  </label>
+                  <button type="submit" class="btn btn-primary btn-sm" id="od-save-btn">Update order</button>
+                </form>
+                <p id="od-status-msg" class="save-status-msg"></p>
+              </div>
+
               <div class="orders-table-scroll">
                 <table class="orders-table">
                   <thead>
                     <tr>
-                      <th>Order</th>
+                      <th>Date</th>
                       <th>Customer</th>
                       <th>Amount</th>
                       <th>Payment</th>
                       <th>Status</th>
+                      <th style="text-align:right;">Action</th>
                     </tr>
                   </thead>
-                  <tbody id="recent-orders-body"></tbody>
+                  <tbody id="orders-manager-body"></tbody>
                 </table>
               </div>
             </div>
           </div>
 
+          <!-- SUBTAB 3: CATALOGUE & LAB -->
+          <div class="subtab-panel" id="tab-catalogue" hidden>
           <div class="admin-block">
             <div class="admin-block-head">
               <h2>Product catalogue editor</h2>
@@ -221,6 +320,112 @@ for (const p of DEFAULT_PRODUCTS) {
               </div>
               <p id="save-status-msg" class="save-status-msg" role="status" aria-live="polite"></p>
             </form>
+
+            <!-- Lab Report & Nutrition Editor -->
+            <details class="lab-editor-details" id="lab-editor-details" hidden>
+              <summary>Lab report &amp; nutrition per 100 g (optional)</summary>
+              <form id="staff-lab-form" class="admin-form" style="margin-top:1rem;">
+                <div class="form-grid-2">
+                  <label><span>Testing Lab</span><input name="lab" placeholder="Prodcontrol (India) Private Limited" /></label>
+                  <label><span>NABL Cert</span><input name="nabl_cert" placeholder="TC 7415" /></label>
+                </div>
+                <div class="form-grid-4">
+                  <label><span>Report No.</span><input name="report_no" placeholder="PCL/NN/2026-27/..." /></label>
+                  <label><span>Test Date</span><input name="test_date" placeholder="05/11/2026" /></label>
+                  <label><span>Heavy Metals</span><input name="heavy_metals" placeholder="NOT DETECTED" /></label>
+                  <label><span>Status</span><input name="status" placeholder="Fit for Human Consumption" /></label>
+                </div>
+                <div class="form-grid-4">
+                  <label><span>Energy (kcal)</span><input name="energy_kcal" type="number" step="0.01" /></label>
+                  <label><span>Protein (g)</span><input name="protein_g" type="number" step="0.01" /></label>
+                  <label><span>Carbs (g)</span><input name="carbohydrates_g" type="number" step="0.01" /></label>
+                  <label><span>Total Fat (g)</span><input name="total_fat_g" type="number" step="0.01" /></label>
+                </div>
+                <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;">
+                  <button type="submit" class="btn btn-secondary btn-sm" id="save-lab-btn">Save lab &amp; nutrition</button>
+                  <span id="lab-status-msg" class="save-status-msg" style="margin:0;"></span>
+                </div>
+              </form>
+            </details>
+          </div>
+          </div>
+
+          <!-- SUBTAB 4: REVIEWS & REELS -->
+          <div class="subtab-panel" id="tab-community" hidden>
+            <div class="admin-block">
+              <div class="admin-block-head">
+                <h2>Customer reviews moderation</h2>
+                <button type="button" class="btn btn-secondary btn-sm" id="refresh-reviews-btn">Refresh</button>
+              </div>
+              <div id="admin-reviews-list" class="community-list"></div>
+            </div>
+
+            <div class="admin-block">
+              <div class="admin-block-head">
+                <h2>Videos &amp; reels</h2>
+                <button type="button" class="btn btn-secondary btn-sm" id="refresh-reels-btn">Refresh</button>
+              </div>
+              <form id="admin-reel-form" class="form-grid-4" style="align-items:end;margin-bottom:1.1rem;">
+                <label><span>Title</span><input name="title" required placeholder="e.g. How we dehydrate Moringa" /></label>
+                <label>
+                  <span>Platform</span>
+                  <select name="platform">
+                    <option value="instagram">Instagram</option>
+                    <option value="youtube">YouTube</option>
+                    <option value="facebook">Facebook</option>
+                    <option value="mp4">Direct MP4</option>
+                  </select>
+                </label>
+                <label><span>Reel / Video URL</span><input name="reel_url" required placeholder="https://www.instagram.com/reel/..." /></label>
+                <button type="submit" class="btn btn-primary btn-sm">+ Add reel</button>
+              </form>
+              <div id="admin-reels-list" class="community-list"></div>
+            </div>
+          </div>
+
+          <!-- SUBTAB 5: SUBSCRIBERS -->
+          <div class="subtab-panel" id="tab-subscribers" hidden>
+            <div class="admin-block">
+              <div class="admin-block-head">
+                <h2>Mailing list subscribers</h2>
+                <div style="display:flex;gap:.5rem;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="refresh-subs-btn">Refresh</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="export-subs-csv">Export CSV ↓</button>
+                </div>
+              </div>
+              <div class="orders-table-scroll">
+                <table class="orders-table">
+                  <thead><tr><th>Email</th><th>Coupon</th><th>Joined</th></tr></thead>
+                  <tbody id="admin-subs-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUBTAB 6: TEAM (ADMIN-ONLY) -->
+          <div class="subtab-panel" id="tab-team" hidden>
+            <div class="admin-block">
+              <h2>Team &amp; staff access</h2>
+              <p class="preview-sub">Add admins or sellers by email. They can sign in with Google or email/password.</p>
+              <form id="admin-team-form" class="form-grid-3" style="align-items:end;margin-bottom:1.2rem;">
+                <label><span>Staff email</span><input name="email" type="email" required placeholder="teammate@gmail.com" /></label>
+                <label>
+                  <span>Role</span>
+                  <select name="role">
+                    <option value="seller">Seller (catalogue, orders, inventory)</option>
+                    <option value="admin">Admin (full access + team)</option>
+                  </select>
+                </label>
+                <button type="submit" class="btn btn-primary btn-sm">+ Save member</button>
+              </form>
+              <p id="team-status-msg" class="save-status-msg" style="margin-bottom:.75rem;"></p>
+              <div class="orders-table-scroll">
+                <table class="orders-table">
+                  <thead><tr><th>Email</th><th>Role</th><th style="text-align:right;">Action</th></tr></thead>
+                  <tbody id="admin-team-body"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -771,11 +976,188 @@ for (const p of DEFAULT_PRODUCTS) {
     border-inline: 1px solid var(--border-medium);
   }
 
+  .admin-subtabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1.25rem;
+  }
+  .subtab-btn {
+    padding: 0.5rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-medium);
+    background: transparent;
+    color: var(--text-secondary);
+    font: 600 0.82rem/1 var(--font-body);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .subtab-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+  .subtab-btn.active {
+    background: var(--text-accent);
+    border-color: var(--text-accent);
+    color: #fff;
+  }
+  .period-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+  .period-btn {
+    padding: 0.36rem 0.72rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-medium);
+    background: transparent;
+    color: var(--text-secondary);
+    font: 600 0.76rem/1 var(--font-body);
+    cursor: pointer;
+  }
+  .period-btn.active {
+    border-color: var(--text-accent);
+    color: var(--text-accent);
+  }
+  .insights-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+  .insight-box {
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.85rem;
+    background: var(--bg-subtle);
+  }
+  .insight-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .insight-box h3 {
+    margin: 0 0 0.65rem;
+    font: 600 0.88rem/1.2 var(--font-body);
+    color: var(--text-primary);
+  }
+  .insight-link {
+    font: 600 0.78rem/1 var(--font-body);
+    color: var(--text-accent);
+    margin-bottom: 0.65rem;
+  }
+  .insight-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.45rem;
+    font-size: 0.84rem;
+  }
+  :global(.insight-row) {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .insight-empty {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+  }
+  .compact-select {
+    padding: 0.42rem 0.75rem;
+    border: 1px solid var(--border-medium);
+    border-radius: 999px;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font: 500 0.82rem/1.2 var(--font-body);
+  }
+  .order-detail-card {
+    padding: 1.1rem;
+    border: 1px solid var(--text-accent);
+    border-radius: 0.85rem;
+    background: var(--bg-subtle);
+    margin-bottom: 1.15rem;
+  }
+  .order-detail-card select,
+  .order-detail-card input {
+    width: 100%;
+    padding: 0.52rem 0.7rem;
+    border: 1px solid var(--border-medium);
+    border-radius: 0.5rem;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font: 400 0.86rem/1.3 var(--font-body);
+  }
+  .order-detail-card label {
+    display: grid;
+    gap: 0.3rem;
+  }
+  .order-detail-card label span {
+    font: 600 0.72rem/1.2 var(--font-body);
+    color: var(--text-secondary);
+  }
+  .lab-editor-details {
+    margin-top: 1.25rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.8rem;
+    background: var(--bg-subtle);
+  }
+  .lab-editor-details summary {
+    cursor: pointer;
+    font: 600 0.88rem/1.3 var(--font-body);
+    color: var(--text-primary);
+  }
+  .community-list {
+    display: grid;
+    gap: 0.65rem;
+  }
+  :global(.community-item) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.75rem;
+    background: var(--bg-subtle);
+  }
+  .form-grid-3 {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr auto;
+    gap: 0.85rem;
+  }
+  .form-grid-3 label {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .form-grid-3 label span {
+    font: 600 0.78rem/1.2 var(--font-body);
+    color: var(--text-secondary);
+  }
+  .form-grid-3 input,
+  .form-grid-3 select {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border-medium);
+    border-radius: 0.55rem;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font: 400 0.9rem/1.4 var(--font-body);
+  }
+
   [hidden] { display: none !important; }
 
   @media (max-width: 780px) {
     .form-grid-2,
+    .form-grid-3,
     .form-grid-4,
+    .insights-split,
     .image-upload-row {
       grid-template-columns: 1fr;
     }
@@ -911,8 +1293,20 @@ for (const p of DEFAULT_PRODUCTS) {
     staff_edited?: boolean | null;
     images?: string[] | null;
     image_url: string | null;
+    lab_report?: Record<string, string> | null;
+    nutrition_info?: Record<string, any> | null;
   };
   let products: ProductRow[] = [];
+  let currentStatsDays = 30;
+  let activeOrders: any[] = [];
+  let selectedOrder: any = null;
+  let activeSubs: any[] = [];
+
+  const labDetailsBox = document.getElementById('lab-editor-details') as HTMLDetailsElement;
+  const labForm = document.getElementById('staff-lab-form') as HTMLFormElement;
+  const labStatusMsg = document.getElementById('lab-status-msg')!;
+  const subtabsNav = document.getElementById('admin-subtabs')!;
+  const subtabTeamBtn = document.getElementById('subtab-team-btn')!;
 
   const amount = (value: string | number | null | undefined) => String(value ?? '').replace(/[^0-9.]/g, '');
 
@@ -1121,11 +1515,32 @@ for (const p of DEFAULT_PRODUCTS) {
     galleryItems = initialUrls.map((url) => ({ url, previewUrl: url }));
     renderGallery();
     saveStatusMsg.textContent = '';
+
+    // Populate Lab & Nutrition editor
+    labDetailsBox.hidden = false;
+    labStatusMsg.textContent = '';
+    const lr = product.lab_report || {};
+    const ni = product.nutrition_info || {};
+    (labForm.elements.namedItem('lab') as HTMLInputElement).value = lr.lab || '';
+    (labForm.elements.namedItem('nabl_cert') as HTMLInputElement).value = lr.nabl_cert || '';
+    (labForm.elements.namedItem('report_no') as HTMLInputElement).value = lr.report_no || '';
+    (labForm.elements.namedItem('test_date') as HTMLInputElement).value = lr.test_date || '';
+    (labForm.elements.namedItem('heavy_metals') as HTMLInputElement).value = lr.heavy_metals || '';
+    (labForm.elements.namedItem('status') as HTMLInputElement).value = lr.status || '';
+    (labForm.elements.namedItem('energy_kcal') as HTMLInputElement).value = ni.energy_kcal != null ? String(ni.energy_kcal) : '';
+    (labForm.elements.namedItem('protein_g') as HTMLInputElement).value = ni.protein_g != null ? String(ni.protein_g) : '';
+    (labForm.elements.namedItem('carbohydrates_g') as HTMLInputElement).value = ni.carbohydrates_g != null ? String(ni.carbohydrates_g) : '';
+    (labForm.elements.namedItem('total_fat_g') as HTMLInputElement).value = ni.total_fat_g != null ? String(ni.total_fat_g) : '';
+
     syncCustomerCardPreview();
   }
 
-  async function loadStats() {
-    let res = await activeClient.rpc('store_staff_detailed_stats');
+  async function loadStats(days = currentStatsDays) {
+    currentStatsDays = days;
+    let res = await activeClient.rpc('store_staff_sales_insights', { p_days: days });
+    if (res.error) {
+      res = await activeClient.rpc('store_staff_detailed_stats');
+    }
     if (res.error) {
       res = await activeClient.rpc('store_staff_stats');
     }
@@ -1136,37 +1551,237 @@ for (const p of DEFAULT_PRODUCTS) {
     document.querySelector('#staff-open')!.textContent = String(d.open_orders ?? 0);
     document.querySelector('#staff-delivered')!.textContent = String(d.delivered_orders ?? '—');
 
-    const recentWrap = document.getElementById('recent-orders-wrap')!;
-    const recentBody = document.getElementById('recent-orders-body')!;
-    if (Array.isArray(d.recent_orders) && d.recent_orders.length > 0) {
-      recentBody.replaceChildren(
-        ...d.recent_orders.map((ord: any) => {
-          const tr = document.createElement('tr');
-          const cells = [
-            ord.order_number || `#${ord.id}`,
-            ord.customer_name || 'Customer',
-            money.format(Number(ord.total_amount ?? 0)),
-            ord.payment_status || '—',
-            ord.status || '—'
-          ];
-          cells.forEach((txt) => {
-            const td = document.createElement('td');
-            td.textContent = String(txt);
-            tr.appendChild(td);
-          });
-          return tr;
-        })
-      );
-      recentWrap.hidden = false;
+    const topList = document.getElementById('top-products-list')!;
+    if (Array.isArray(d.top_products) && d.top_products.length > 0) {
+      topList.replaceChildren(...d.top_products.map((item: any) => {
+        const li = document.createElement('li');
+        li.className = 'insight-row';
+        const left = document.createElement('span');
+        left.textContent = `${item.name} (${item.units} sold)`;
+        const right = document.createElement('strong');
+        right.textContent = money.format(Number(item.revenue ?? 0));
+        li.append(left, right);
+        return li;
+      }));
     } else {
-      recentWrap.hidden = true;
+      topList.innerHTML = '<li class="insight-empty">No sales data in this period.</li>';
     }
+
+    const lowList = document.getElementById('low-stock-list')!;
+    if (Array.isArray(d.low_stock) && d.low_stock.length > 0) {
+      lowList.replaceChildren(...d.low_stock.map((item: any) => {
+        const li = document.createElement('li');
+        li.className = 'insight-row';
+        const left = document.createElement('span');
+        left.textContent = `#${item.product_id} ${item.product_name}`;
+        const right = document.createElement('strong');
+        right.style.color = Number(item.available_quantity) <= 0 ? '#e06c6c' : '#e59f47';
+        right.textContent = `${item.available_quantity} left`;
+        li.append(left, right);
+        return li;
+      }));
+    } else {
+      lowList.innerHTML = '<li class="insight-empty">All items well stocked.</li>';
+    }
+  }
+
+  async function loadOrders() {
+    const statusFilter = (document.getElementById('orders-status-filter') as HTMLSelectElement)?.value || 'all';
+    const { data, error } = await activeClient.rpc('store_staff_list_orders', { p_limit: 60, p_status: statusFilter });
+    if (error) return;
+    activeOrders = Array.isArray(data) ? data : [];
+    const tbody = document.getElementById('orders-manager-body')!;
+    if (!activeOrders.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted);">No orders found for this filter.</td></tr>';
+      return;
+    }
+    tbody.replaceChildren(...activeOrders.map((ord) => {
+      const tr = document.createElement('tr');
+      const dateStr = ord.created_at ? new Date(ord.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '—';
+      [dateStr, ord.customer_name || 'Customer', money.format(Number(ord.total_amount ?? 0)), ord.payment_status || '—', ord.status || '—'].forEach((txt) => {
+        const td = document.createElement('td');
+        td.textContent = String(txt);
+        tr.appendChild(td);
+      });
+      const actTd = document.createElement('td');
+      actTd.style.textAlign = 'right';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-secondary btn-sm';
+      btn.textContent = 'Manage';
+      btn.addEventListener('click', () => openOrderDetail(ord));
+      actTd.appendChild(btn);
+      tr.appendChild(actTd);
+      return tr;
+    }));
+  }
+
+  function openOrderDetail(ord: any) {
+    selectedOrder = ord;
+    const card = document.getElementById('order-detail-card')!;
+    card.hidden = false;
+    document.getElementById('od-title')!.textContent = `${ord.customer_name || 'Customer'} — ${money.format(Number(ord.total_amount ?? 0))}`;
+    document.getElementById('od-meta')!.textContent = `${ord.customer_phone || ''} · ${ord.customer_email || ''} · ${(ord.payment_method || '').toUpperCase()}`;
+    document.getElementById('od-address')!.textContent = [ord.shipping_address, ord.city, ord.state, ord.pincode].filter(Boolean).join(', ');
+    const waPhone = String(ord.customer_phone || '').replace(/\D/g, '');
+    const waLink = document.getElementById('od-wa-link') as HTMLAnchorElement;
+    if (waPhone.length >= 10) {
+      const msg = encodeURIComponent(`Hi ${ord.customer_name || ''}, your MANNEEDS order (${money.format(Number(ord.total_amount ?? 0))}) status is now: ${ord.status}.`);
+      waLink.href = `https://wa.me/${waPhone.length === 10 ? '91' + waPhone : waPhone}?text=${msg}`;
+      waLink.hidden = false;
+    } else {
+      waLink.hidden = true;
+    }
+
+    const itemsList = document.getElementById('od-items')!;
+    const items = Array.isArray(ord.items) ? ord.items : [];
+    itemsList.replaceChildren(...items.map((it: any) => {
+      const li = document.createElement('li');
+      li.className = 'insight-row';
+      li.innerHTML = `<span></span><strong></strong>`;
+      li.firstElementChild!.textContent = `${it.name || it.product_name || 'Item'} ${it.weight ? `(${it.weight})` : ''} × ${it.quantity || 1}`;
+      li.lastElementChild!.textContent = String(it.price || '');
+      return li;
+    }));
+
+    const uForm = document.getElementById('order-update-form') as HTMLFormElement;
+    (uForm.elements.namedItem('status') as HTMLSelectElement).value = ord.status || 'confirmed';
+    (uForm.elements.namedItem('payment_status') as HTMLSelectElement).value = ord.payment_status || 'pending';
+    (uForm.elements.namedItem('notes') as HTMLInputElement).value = ord.notes || '';
+    document.getElementById('od-status-msg')!.textContent = '';
+  }
+
+  async function loadReviewsAdmin() {
+    const { data, error } = await activeClient.rpc('store_staff_list_reviews');
+    if (error) return;
+    const list = document.getElementById('admin-reviews-list')!;
+    const rows = Array.isArray(data) ? data : [];
+    if (!rows.length) {
+      list.innerHTML = '<p class="insight-empty">No customer reviews yet.</p>';
+      return;
+    }
+    list.replaceChildren(...rows.map((rev: any) => {
+      const div = document.createElement('div');
+      div.className = 'community-item';
+      const info = document.createElement('div');
+      info.style.flex = '1';
+      info.innerHTML = `<strong></strong> <span style="color:var(--text-accent);"></span><p style="margin:.25rem 0 0;font-size:.84rem;color:var(--text-secondary);"></p>`;
+      info.querySelector('strong')!.textContent = `${rev.customer_name} · ${rev.product_name}`;
+      info.querySelector('span')!.textContent = `${'★'.repeat(rev.rating || 5)} (${rev.is_published ? 'Published' : 'Hidden'})`;
+      info.querySelector('p')!.textContent = rev.review_text || '';
+
+      const btns = document.createElement('div');
+      btns.style.display = 'flex';
+      btns.style.gap = '.45rem';
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'btn btn-secondary btn-sm';
+      toggleBtn.textContent = rev.is_published ? 'Hide' : 'Publish';
+      toggleBtn.addEventListener('click', async () => {
+        await activeClient.rpc('store_staff_toggle_review', { p_id: rev.id, p_published: !rev.is_published });
+        loadReviewsAdmin();
+      });
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'gallery-mini-btn remove';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        if (!confirm('Delete this review permanently?')) return;
+        await activeClient.rpc('store_staff_delete_review', { p_id: rev.id });
+        loadReviewsAdmin();
+      });
+      btns.append(toggleBtn, delBtn);
+      div.append(info, btns);
+      return div;
+    }));
+  }
+
+  async function loadReelsAdmin() {
+    const { data, error } = await activeClient.rpc('store_staff_list_reels');
+    if (error) return;
+    const list = document.getElementById('admin-reels-list')!;
+    const rows = Array.isArray(data) ? data : [];
+    if (!rows.length) {
+      list.innerHTML = '<p class="insight-empty">No reels added yet.</p>';
+      return;
+    }
+    list.replaceChildren(...rows.map((r: any) => {
+      const div = document.createElement('div');
+      div.className = 'community-item';
+      const info = document.createElement('div');
+      info.innerHTML = `<strong></strong><div style="font-size:.8rem;color:var(--text-muted);"></div>`;
+      info.querySelector('strong')!.textContent = `${r.title} (${r.platform})`;
+      info.querySelector('div')!.textContent = r.reel_url;
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'gallery-mini-btn remove';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        await activeClient.rpc('store_staff_delete_reel', { p_id: r.id });
+        loadReelsAdmin();
+      });
+      div.append(info, delBtn);
+      return div;
+    }));
+  }
+
+  async function loadSubscribersAdmin() {
+    const { data, error } = await activeClient.rpc('store_staff_list_subscribers');
+    if (error) return;
+    activeSubs = Array.isArray(data) ? data : [];
+    const tbody = document.getElementById('admin-subs-body')!;
+    if (!activeSubs.length) {
+      tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">No subscribers yet.</td></tr>';
+      return;
+    }
+    tbody.replaceChildren(...activeSubs.map((s) => {
+      const tr = document.createElement('tr');
+      [s.email, s.coupon_code || '—', s.created_at ? new Date(s.created_at).toLocaleDateString('en-IN') : '—'].forEach((v) => {
+        const td = document.createElement('td');
+        td.textContent = String(v);
+        tr.appendChild(td);
+      });
+      return tr;
+    }));
+  }
+
+  async function loadTeamAdmin() {
+    const { data, error } = await activeClient.rpc('store_staff_list_team');
+    if (error) return;
+    const tbody = document.getElementById('admin-team-body')!;
+    const rows = Array.isArray(data) ? data : [];
+    tbody.replaceChildren(...rows.map((m: any) => {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td');
+      td1.textContent = m.email;
+      const td2 = document.createElement('td');
+      td2.textContent = m.role;
+      const td3 = document.createElement('td');
+      td3.style.textAlign = 'right';
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'gallery-mini-btn remove';
+      rmBtn.textContent = 'Remove';
+      rmBtn.addEventListener('click', async () => {
+        if (!confirm(`Remove ${m.email} from staff?`)) return;
+        const res = await activeClient.rpc('store_staff_remove_member', { p_email: m.email });
+        const msgEl = document.getElementById('team-status-msg')!;
+        if (res.error) msgEl.textContent = res.error.message;
+        else {
+          msgEl.textContent = `Removed ${m.email}.`;
+          loadTeamAdmin();
+        }
+      });
+      td3.appendChild(rmBtn);
+      tr.append(td1, td2, td3);
+      return tr;
+    }));
   }
 
   async function loadProducts(preferred = '') {
     const { data, error } = await activeClient
       .from('products')
-      .select('id,name,category,flavour,badge,description,ingredients,price,original_price,stock_quantity,in_stock,variants,staff_image_path,staff_edited,images,image_url')
+      .select('id,name,category,flavour,badge,description,ingredients,price,original_price,stock_quantity,in_stock,variants,staff_image_path,staff_edited,images,image_url,lab_report,nutrition_info')
       .order('id');
     if (error) throw error;
     products = data as ProductRow[];
@@ -1208,6 +1823,7 @@ for (const p of DEFAULT_PRODUCTS) {
     }
     await Promise.all([loadStats(), loadProducts()]);
     status.textContent = `Signed in as ${email} (${role}).`;
+    subtabTeamBtn.hidden = role !== 'admin';
     invLink.hidden = false;
     viewSwitcher.hidden = false;
     panel.hidden = false;
@@ -1387,6 +2003,147 @@ for (const p of DEFAULT_PRODUCTS) {
       report(error);
     } finally {
       saveProductBtn.disabled = select.disabled = logout.disabled = deleteProductBtn.disabled = false;
+    }
+  });
+
+  // Subtabs navigation & lazy data loading
+  subtabsNav.addEventListener('click', (event) => {
+    const btn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-subtab]');
+    if (!btn) return;
+    const targetId = btn.dataset.subtab!;
+    subtabsNav.querySelectorAll<HTMLButtonElement>('.subtab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll<HTMLElement>('.subtab-panel').forEach((p) => { p.hidden = p.id !== targetId; });
+    if (targetId === 'tab-orders') loadOrders().catch(report);
+    else if (targetId === 'tab-community') {
+      loadReviewsAdmin().catch(report);
+      loadReelsAdmin().catch(report);
+    } else if (targetId === 'tab-subscribers') loadSubscribersAdmin().catch(report);
+    else if (targetId === 'tab-team') loadTeamAdmin().catch(report);
+  });
+
+  // Stats period pills
+  document.getElementById('stats-period-pills')?.addEventListener('click', (event) => {
+    const btn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-days]');
+    if (!btn) return;
+    document.querySelectorAll<HTMLButtonElement>('.period-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    loadStats(Number(btn.dataset.days ?? 30)).catch(report);
+  });
+
+  // Orders manager handlers
+  document.getElementById('orders-status-filter')?.addEventListener('change', () => loadOrders().catch(report));
+  document.getElementById('refresh-orders-btn')?.addEventListener('click', () => loadOrders().catch(report));
+  document.getElementById('od-close-btn')?.addEventListener('click', () => {
+    document.getElementById('order-detail-card')!.hidden = true;
+  });
+  document.getElementById('order-update-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!selectedOrder) return;
+    const uForm = e.target as HTMLFormElement;
+    const fd = new FormData(uForm);
+    const msgEl = document.getElementById('od-status-msg')!;
+    msgEl.textContent = 'Updating order…';
+    const { error } = await activeClient.rpc('store_staff_update_order', {
+      p_order_id: selectedOrder.id,
+      p_status: String(fd.get('status')),
+      p_payment_status: String(fd.get('payment_status')),
+      p_notes: String(fd.get('notes') || '')
+    });
+    if (error) {
+      msgEl.textContent = error.message;
+      msgEl.style.color = '#e06c6c';
+    } else {
+      msgEl.textContent = '✓ Order updated.';
+      msgEl.style.color = '#2f9e66';
+      loadOrders();
+      loadStats();
+    }
+  });
+
+  // Lab & nutrition form
+  labForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (isCreatingNew || !select.value) return;
+    const fd = new FormData(labForm);
+    const currentProd = products.find((p) => String(p.id) === select.value);
+    const labReport = {
+      ...(currentProd?.lab_report || {}),
+      lab: String(fd.get('lab') || ''),
+      nabl_cert: String(fd.get('nabl_cert') || ''),
+      report_no: String(fd.get('report_no') || ''),
+      test_date: String(fd.get('test_date') || ''),
+      heavy_metals: String(fd.get('heavy_metals') || ''),
+      status: String(fd.get('status') || '')
+    };
+    const nutritionInfo: Record<string, any> = { ...(currentProd?.nutrition_info || {}) };
+    (['energy_kcal', 'protein_g', 'carbohydrates_g', 'total_fat_g'] as const).forEach((key) => {
+      const val = String(fd.get(key) || '').trim();
+      if (val !== '') nutritionInfo[key] = Number(val);
+    });
+    labStatusMsg.textContent = 'Saving lab details…';
+    const { error } = await activeClient.rpc('store_staff_save_lab_details', {
+      p_id: Number(select.value),
+      p_lab_report: labReport,
+      p_nutrition_info: nutritionInfo
+    });
+    if (error) {
+      labStatusMsg.textContent = error.message;
+      labStatusMsg.style.color = '#e06c6c';
+    } else {
+      labStatusMsg.textContent = '✓ Lab & nutrition saved.';
+      labStatusMsg.style.color = '#2f9e66';
+      await loadProducts(select.value);
+    }
+  });
+
+  // Reviews & Reels
+  document.getElementById('refresh-reviews-btn')?.addEventListener('click', () => loadReviewsAdmin().catch(report));
+  document.getElementById('refresh-reels-btn')?.addEventListener('click', () => loadReelsAdmin().catch(report));
+  document.getElementById('admin-reel-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const rForm = e.target as HTMLFormElement;
+    const fd = new FormData(rForm);
+    const { error } = await activeClient.rpc('store_staff_add_reel', {
+      p_title: String(fd.get('title')),
+      p_platform: String(fd.get('platform')),
+      p_reel_url: String(fd.get('reel_url'))
+    });
+    if (error) report(error);
+    else {
+      rForm.reset();
+      loadReelsAdmin();
+    }
+  });
+
+  // Subscribers export
+  document.getElementById('refresh-subs-btn')?.addEventListener('click', () => loadSubscribersAdmin().catch(report));
+  document.getElementById('export-subs-csv')?.addEventListener('click', () => {
+    const csv = ['email,coupon_code,created_at', ...activeSubs.map((s) => `"${s.email}","${s.coupon_code || ''}","${s.created_at || ''}"`)].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `manneeds-subscribers-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  });
+
+  // Team management
+  document.getElementById('admin-team-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const tForm = e.target as HTMLFormElement;
+    const fd = new FormData(tForm);
+    const msgEl = document.getElementById('team-status-msg')!;
+    msgEl.textContent = 'Saving member…';
+    const { error } = await activeClient.rpc('store_staff_upsert_member', {
+      p_email: String(fd.get('email')),
+      p_role: String(fd.get('role'))
+    });
+    if (error) {
+      msgEl.textContent = error.message;
+      msgEl.style.color = '#e06c6c';
+    } else {
+      msgEl.textContent = '✓ Team member saved.';
+      msgEl.style.color = '#2f9e66';
+      tForm.reset();
+      loadTeamAdmin();
     }
   });
 
