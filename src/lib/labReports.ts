@@ -422,5 +422,36 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
       heavy_metals: 'NOT DETECTED',
       status: 'Fit for Human Consumption'
     }
+  },
+  36: {
+    ingredients: '100% Dehydrated Red Beetroot, Oil-Free',
+    nutrition_info: {
+      moisture: '1.86%',
+      ash: '1.88%',
+      energy_kcal: 355,
+      total_fat_g: 3.0,
+      saturated_fat_g: 0,
+      trans_fat_g: 0,
+      carbohydrates_g: 73.52,
+      dietary_fibre_g: 21.53,
+      added_sugar_g: 0,
+      protein_g: 12.38,
+      cholesterol_mg: 0,
+      calcium_mg: 128,
+      sodium_mg: 624,
+      iron_mg: 6.4
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K2090/1',
+      test_date: '15/09/2026',
+      total_plate_count: '412 CFU/g (<10^3)',
+      ecoli: '20 CFU/g (<20)',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
   }
 };

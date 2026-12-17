@@ -875,6 +875,74 @@ export const DEFAULT_PRODUCTS: Product[] = [
       { weight: '100g', price: '₹179', originalPrice: '₹229', stock: 18 },
       { weight: '200g', price: '₹329', originalPrice: '₹439', stock: 12 }
     ]
+  },
+  {
+    id: 36,
+    name: 'Beetroot Powder',
+    category: 'Herbal & Superfood Powders',
+    flavour: 'Pure Dehydrated Red Beetroot',
+    price: '₹219',
+    originalPrice: '₹289',
+    discount: '24% OFF',
+    rating: 0,
+    reviews: '0',
+    badge: 'NABL Tested · Stamina & Iron',
+    desc: '100% pure, oil-free dehydrated red beetroot powder (Beta vulgaris). Per 100g (NABL Lab Tested): 355 kcal, 12.38g protein, 73.52g carbs (21.53g dietary fibre), 3.0g fat, 6.4mg iron, and 128mg calcium. Rich in natural dietary nitrates and betalain antioxidants studied for supporting nitric-oxide blood flow, stamina, and cardiovascular wellness.',
+    stockQuantity: 30,
+    inStock: true,
+    folder: '36-beetroot-powder',
+    image: '',
+    images: [],
+    videos: [],
+    ingredients: '100% Dehydrated Red Beetroot, Oil-Free',
+    purity_processing: 'Slow-dehydrated at low temperature to preserve natural betalains, nitrates, and dietary fibre; zero oil, colours, or fillers',
+    nutrition_info: {
+      energy_kcal: 355,
+      protein_g: 12.38,
+      carbohydrates_g: 73.52,
+      dietary_fibre_g: 21.53,
+      total_fat_g: 3.0,
+      added_sugar_g: 0,
+      calcium_mg: 128,
+      iron_mg: 6.4
+    },
+    variants: [
+      { weight: '100g', price: '₹219', originalPrice: '₹289', stock: 18 },
+      { weight: '200g', price: '₹399', originalPrice: '₹529', stock: 12 }
+    ]
+  },
+  {
+    id: 37,
+    name: 'Ginger Powder',
+    category: 'Herbal & Superfood Powders',
+    flavour: 'Pure Sun-Dried Sonth Root',
+    price: '₹199',
+    originalPrice: '₹259',
+    discount: '23% OFF',
+    rating: 0,
+    reviews: '0',
+    badge: 'Digestion & Immunity',
+    desc: '100% pure, oil-free dehydrated ginger root powder (Zingiber officinale / Sonth). Per 100g (USDA): 335 kcal, 8.98g protein, 71.62g carbs, 14.1g dietary fibre, and 4.24g fat. Rich in bioactive gingerols and shogaols studied by NIH/NCCIH for easing nausea, supporting gastric digestion, and providing natural anti-inflammatory & antioxidant benefits.',
+    stockQuantity: 30,
+    inStock: true,
+    folder: '37-ginger-powder',
+    image: '',
+    images: [],
+    videos: [],
+    ingredients: '100% Pure Dehydrated Ginger Root (Zingiber officinale), Oil-Free',
+    purity_processing: 'Carefully washed, peeled, and gently dehydrated ginger root milled without oil, preservatives, or anti-caking agents',
+    nutrition_info: {
+      energy_kcal: 335,
+      protein_g: 8.98,
+      carbohydrates_g: 71.62,
+      dietary_fibre_g: 14.1,
+      total_fat_g: 4.24,
+      added_sugar_g: 0
+    },
+    variants: [
+      { weight: '100g', price: '₹199', originalPrice: '₹259', stock: 18 },
+      { weight: '200g', price: '₹369', originalPrice: '₹489', stock: 12 }
+    ]
   }
 ];
 
