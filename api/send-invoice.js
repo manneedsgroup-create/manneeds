@@ -1,0 +1,153 @@
+// Vercel Serverless Endpoint: Auto-send MANNEEDS Invoice via WhatsApp / SMS
+// Supports:
+//   1) Meta WhatsApp Cloud API (WHATSAPP_TOKEN + WHATSAPP_PHONE_ID)
+//   2) Twilio WhatsApp / SMS (TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM_WHATSAPP / TWILIO_FROM_SMS)
+//   3) Fast2SMS India SMS (FAST2SMS_API_KEY)
+//   4) Zero-config fallback: returns a pre-filled wa.me link so staff can send in 1 click.
+
+function normalizeIndianPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.startsWith('0') && digits.length === 11) return `91${digits.slice(1)}`;
+  return digits;
+}
+
+function buildInvoiceMessage(inv, siteUrl) {
+  const items = Array.isArray(inv.items) ? inv.items : [];
+  const itemLines = items.map((i) => {
+    const name = i.product_name || i.name || 'Product';
+    const qty = i.quantity || 1;
+    const pack = i.variant_weight || i.weight || '';
+    const batch = i.batch_no ? ` [Batch: ${i.batch_no}]` : '';
+    return `• ${name} ${pack} × ${qty}${batch}`;
+  }).join('\n');
+
+  const invUrl = `${siteUrl}/invoice?no=${encodeURIComponent(inv.invoice_no)}`;
+  return [
+    `Hello ${inv.customer_name || 'Customer'},`,
+    `Thank you for ordering from MANNEEDS!`,
+    ``,
+    `Invoice: ${inv.invoice_no}`,
+    `Total: ₹${Number(inv.total_amount || 0).toFixed(2)}`,
+    itemLines ? `\nItems & Batch Numbers:\n${itemLines}` : '',
+    ``,
+    `View / Print PDF Invoice:`,
+    invUrl
+  ].filter((l) => l !== undefined).join('\n');
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const invoice = body.invoice || {};
+    const channel = body.channel === 'sms' ? 'sms' : 'whatsapp';
+    const phone = normalizeIndianPhone(body.phone || invoice.customer_phone);
+    const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://manneeds.vercel.app').replace(/\/+$/, '');
+
+    if (!invoice.invoice_no) {
+      return res.status(400).json({ error: 'Invoice object with invoice_no is required' });
+    }
+
+    const message = buildInvoiceMessage(invoice, siteUrl);
+    const waLink = phone
+      ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+    if (!phone) {
+      return res.status(200).json({
+        sent: false,
+        provider: 'wa_link',
+        whatsappUrl: waLink,
+        reason: 'Missing customer phone number'
+      });
+    }
+
+    // 1) Meta WhatsApp Cloud API
+    if (channel === 'whatsapp' && process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID) {
+      const waRes = await fetch(
+        `https://graph.facebook.com/v20.0/${process.env.WHATSAPP_PHONE_ID}/messages`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            messaging_product: 'whatsapp',
+            to: phone,
+            type: 'text',
+            text: { body: message, preview_url: true }
+          })
+        }
+      );
+      if (waRes.ok) {
+        return res.status(200).json({ sent: true, provider: 'meta_whatsapp', whatsappUrl: waLink });
+      }
+      const errText = await waRes.text();
+      return res.status(200).json({ sent: false, provider: 'wa_link', whatsappUrl: waLink, reason: `WhatsApp API ${waRes.status}: ${errText.slice(0, 120)}` });
+    }
+
+    // 2) Twilio WhatsApp or SMS
+    if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
+      const from = channel === 'whatsapp' ? process.env.TWILIO_FROM_WHATSAPP : process.env.TWILIO_FROM_SMS;
+      if (from) {
+        const toAddr = channel === 'whatsapp' ? `whatsapp:+${phone}` : `+${phone}`;
+        const params = new URLSearchParams({ From: from, To: toAddr, Body: message });
+        const auth = Buffer.from(`${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
+        const twRes = await fetch(
+          `https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Messages.json`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Basic ${auth}`,
+              'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: params.toString()
+          }
+        );
+        if (twRes.ok) {
+          return res.status(200).json({ sent: true, provider: `twilio_${channel}`, whatsappUrl: waLink });
+        }
+        return res.status(200).json({ sent: false, provider: 'wa_link', whatsappUrl: waLink, reason: `Twilio HTTP ${twRes.status}` });
+      }
+    }
+
+    // 3) Fast2SMS (India SMS)
+    if (channel === 'sms' && process.env.FAST2SMS_API_KEY) {
+      const num10 = phone.slice(-10);
+      const smsRes = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+        method: 'POST',
+        headers: {
+          authorization: process.env.FAST2SMS_API_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          route: 'q',
+          message,
+          language: 'english',
+          numbers: num10
+        })
+      });
+      if (smsRes.ok) {
+        return res.status(200).json({ sent: true, provider: 'fast2sms', whatsappUrl: waLink });
+      }
+      return res.status(200).json({ sent: false, provider: 'wa_link', whatsappUrl: waLink, reason: `Fast2SMS HTTP ${smsRes.status}` });
+    }
+
+    // 4) Zero-config fallback (no paid API keys set on Vercel yet)
+    return res.status(200).json({
+      sent: false,
+      provider: 'wa_link',
+      whatsappUrl: waLink,
+      message,
+      reason: `No ${channel.toUpperCase()} API keys configured on Vercel yet — opening pre-filled WhatsApp link.`
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err?.message || 'Invoice send failed' });
+  }
+}

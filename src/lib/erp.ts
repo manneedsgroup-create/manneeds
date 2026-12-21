@@ -207,6 +207,25 @@ export interface ErpB2bOrder {
   }[];
 }
 
+export interface ErpInvoice {
+  id: number;
+  invoice_no: string;
+  channel: 'b2c' | 'b2b';
+  order_id?: string;
+  customer_name?: string;
+  customer_phone?: string;
+  customer_email?: string;
+  items: any[];
+  subtotal: number;
+  discount_amount: number;
+  gst_amount: number;
+  total_amount: number;
+  whatsapp_status: string;
+  sms_status: string;
+  notification_note?: string;
+  created_at: string;
+}
+
 export interface ErpB2bWorkspace {
   summary: {
     b2c_revenue_30d: number;
@@ -292,5 +311,25 @@ export const erpApi = {
   }) => rpc('erp_create_b2b_order', params),
   dispatchB2bOrder: (orderId: number, invoiceNo?: string) =>
     rpc('erp_dispatch_b2b_order', { p_order_id: orderId, p_invoice_no: invoiceNo || null }),
-  markB2bPaid: (orderId: number) => rpc('erp_mark_b2b_paid', { p_order_id: orderId })
+  markB2bPaid: (orderId: number) => rpc('erp_mark_b2b_paid', { p_order_id: orderId }),
+  listInvoices: () => rpc<ErpInvoice[]>('erp_list_invoices'),
+  generateInvoice: (params: {
+    p_channel: 'b2c' | 'b2b';
+    p_order_id: string;
+    p_customer_name: string;
+    p_phone: string;
+    p_email: string;
+    p_items: any[];
+    p_subtotal: number;
+    p_discount: number;
+    p_gst: number;
+    p_total: number;
+  }) => rpc<ErpInvoice>('erp_generate_invoice', params),
+  markInvoiceSent: (invoiceId: number, via: 'whatsapp' | 'sms', status: 'sent' | 'failed', note?: string) =>
+    rpc<ErpInvoice>('erp_mark_invoice_sent', {
+      p_invoice_id: invoiceId,
+      p_via: via,
+      p_status: status,
+      p_note: note || null
+    })
 };

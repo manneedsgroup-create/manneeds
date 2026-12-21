@@ -1,0 +1,146 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+---
+
+<MainLayout
+  title="Invoice | MANNEEDS"
+  description="MANNEEDS tax invoice with batch traceability numbers."
+  noindex
+>
+  <section class="inv-page">
+    <div class="container">
+      <div class="inv-toolbar no-print">
+        <a href="/" class="btn btn-secondary btn-sm">← Storefront</a>
+        <button type="button" class="btn btn-primary btn-sm" id="inv-print-btn" hidden>Print / Save PDF</button>
+      </div>
+
+      <div class="inv-sheet" id="inv-sheet">
+        <p id="inv-loading">Loading invoice…</p>
+      </div>
+    </div>
+  </section>
+</MainLayout>
+
+<style>
+  .inv-page { padding: 2rem 0 4rem; background: var(--bg-base); min-height: 75vh; }
+  .inv-toolbar { display: flex; justify-content: space-between; align-items: center; max-width: 780px; margin: 0 auto 1rem; gap: 0.75rem; }
+  .inv-sheet { max-width: 780px; margin: 0 auto; background: #fff; color: #1b1815; border: 1px solid #e5ddd2; border-radius: 16px; padding: 2.25rem; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06); }
+  .inv-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-bottom: 2px solid #1E4620; padding-bottom: 1.25rem; margin-bottom: 1.5rem; }
+  .inv-brand { font-family: var(--font-heading); font-size: 1.75rem; font-weight: 900; letter-spacing: -0.02em; }
+  .inv-brand span { color: #D96B27; }
+  .inv-meta { text-align: right; font-size: 0.88rem; line-height: 1.55; }
+  .inv-bill { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; font-size: 0.9rem; }
+  .inv-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; font-size: 0.88rem; }
+  .inv-table th { text-align: left; background: #F5EFE6; padding: 0.65rem; border-bottom: 1px solid #D8D0C5; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .inv-table td { padding: 0.65rem; border-bottom: 1px solid #EAE4DB; vertical-align: top; }
+  .batch-tag { display: inline-block; padding: 0.15rem 0.45rem; border-radius: 6px; background: #EDF4ED; color: #1E4620; font-size: 0.75rem; font-weight: 700; margin-top: 0.2rem; }
+  .inv-totals { max-width: 280px; margin-left: auto; font-size: 0.92rem; }
+  .inv-totals div { display: flex; justify-content: space-between; padding: 0.35rem 0; }
+  .inv-totals .grand { border-top: 2px solid #1E4620; font-weight: 800; font-size: 1.15rem; padding-top: 0.6rem; margin-top: 0.35rem; }
+  .inv-foot { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #EAE4DB; font-size: 0.8rem; color: #5A6268; text-align: center; }
+
+  @media print {
+    .no-print, header, footer, #mn-ai-root { display: none !important; }
+    .inv-page { padding: 0; background: #fff; }
+    .inv-sheet { border: none; box-shadow: none; padding: 0; max-width: none; }
+  }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase';
+  import { escapeHtml } from '../lib/html';
+
+  const sheet = document.getElementById('inv-sheet')!;
+  const printBtn = document.getElementById('inv-print-btn') as HTMLButtonElement;
+  const invNo = new URLSearchParams(location.search).get('no') || '';
+
+  const money = (n: number | string | undefined | null) =>
+    `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  printBtn?.addEventListener('click', () => window.print());
+
+  async function loadInvoice() {
+    if (!invNo) {
+      sheet.innerHTML = '<p>No invoice number provided. Check the link sent via WhatsApp or SMS.</p>';
+      return;
+    }
+
+    const { data, error } = await supabase.rpc('get_public_invoice', { p_invoice_no: invNo });
+    if (error || !data) {
+      sheet.innerHTML = `<p>Invoice <strong>${escapeHtml(invNo)}</strong> was not found.</p>`;
+      return;
+    }
+
+    const items = Array.isArray(data.items) ? data.items : [];
+    printBtn.hidden = false;
+
+    sheet.innerHTML = `
+      <div class="inv-head">
+        <div>
+          <div class="inv-brand">MAN<span>NEEDS.</span></div>
+          <div style="font-size:0.82rem;color:#5A6268;margin-top:0.25rem;">
+            Pure Dried Foods &amp; Botanicals<br />
+            manneedsgroup@gmail.com · +91 97489 73335
+          </div>
+        </div>
+        <div class="inv-meta">
+          <strong style="font-size:1rem;">TAX INVOICE</strong><br />
+          <strong>${escapeHtml(data.invoice_no)}</strong><br />
+          Date: ${escapeHtml(new Date(data.created_at).toLocaleDateString('en-IN'))}<br />
+          Channel: ${data.channel === 'b2b' ? 'B2B Partner' : 'Customer (B2C)'}
+        </div>
+      </div>
+
+      <div class="inv-bill">
+        <div>
+          <strong style="font-size:0.75rem;color:#5A6268;text-transform:uppercase;">Bill To</strong><br />
+          <strong>${escapeHtml(data.customer_name || 'Customer')}</strong><br />
+          ${data.customer_phone ? `${escapeHtml(data.customer_phone)}<br />` : ''}
+          ${data.customer_email ? escapeHtml(data.customer_email) : ''}
+        </div>
+        <div style="text-align:right;">
+          <strong style="font-size:0.75rem;color:#5A6268;text-transform:uppercase;">Order Ref</strong><br />
+          ${escapeHtml(data.order_id || '—')}
+        </div>
+      </div>
+
+      <table class="inv-table">
+        <thead>
+          <tr><th>Item &amp; Batch #</th><th>Pack</th><th>Qty</th><th>Rate</th><th style="text-align:right;">Amount</th></tr>
+        </thead>
+        <tbody>
+          ${items.map((i: any) => {
+            const qty = Number(i.quantity || 1);
+            const rate = Number(i.unit_price || i.retail_price || i.price || 0);
+            const lineTotal = qty * rate;
+            return `<tr>
+              <td>
+                <strong>${escapeHtml(i.product_name || i.name || 'Product')}</strong><br />
+                ${i.batch_no ? `<span class="batch-tag">Batch: ${escapeHtml(i.batch_no)}</span>` : ''}
+                ${i.expiry_date ? `<div style="font-size:0.74rem;color:#5A6268;margin-top:0.15rem;">Best before: ${escapeHtml(i.expiry_date)}</div>` : ''}
+                ${i.nabl_report_no ? `<div style="font-size:0.74rem;color:#1E4620;">NABL: ${escapeHtml(i.nabl_report_no)}</div>` : ''}
+              </td>
+              <td>${escapeHtml(i.variant_weight || i.weight || '—')}</td>
+              <td>${qty}</td>
+              <td>${money(rate)}</td>
+              <td style="text-align:right;">${money(lineTotal)}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+
+      <div class="inv-totals">
+        <div><span>Subtotal</span><span>${money(data.subtotal)}</span></div>
+        ${Number(data.discount_amount || 0) > 0 ? `<div><span>Discount</span><span>−${money(data.discount_amount)}</span></div>` : ''}
+        ${Number(data.gst_amount || 0) > 0 ? `<div><span>GST</span><span>${money(data.gst_amount)}</span></div>` : ''}
+        <div class="grand"><span>Grand Total</span><span>${money(data.total_amount)}</span></div>
+      </div>
+
+      <div class="inv-foot">
+        100% pure &amp; oil-free · Batch numbers printed for complete food safety &amp; NABL lab traceability.
+      </div>
+    `;
+  }
+
+  loadInvoice();
+</script>

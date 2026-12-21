@@ -52,6 +52,7 @@ import MainLayout from '../layouts/MainLayout.astro';
         <button type="button" class="erp-tab" data-erp-tab="materials" role="tab" aria-selected="false">2. Materials &amp; Recipes</button>
         <button type="button" class="erp-tab" data-erp-tab="production" role="tab" aria-selected="false">3. Batches &amp; QC</button>
         <button type="button" class="erp-tab" data-erp-tab="partners" role="tab" aria-selected="false">4. Partners (B2B)</button>
+        <button type="button" class="erp-tab" data-erp-tab="invoices" role="tab" aria-selected="false">5. Invoices</button>
         <button type="button" class="erp-tab" data-erp-tab="ledger" role="tab" aria-selected="false">Stock History</button>
         <button type="button" class="erp-tab" data-erp-tab="margins" role="tab" aria-selected="false">Profit &amp; Export</button>
       </div>
@@ -257,6 +258,44 @@ import MainLayout from '../layouts/MainLayout.astro';
         </div>
       </section>
 
+      <!-- 5. AUTO-BATCH INVOICES + WHATSAPP / SMS -->
+      <section class="erp-panel" data-erp-panel="invoices" hidden>
+        <div class="erp-setup-banner" id="inv-setup-banner" hidden>
+          <strong>Invoice tables not initialized yet.</strong>
+          <span>Run <code>supabase/erp_06_invoices_notifications.sql</code> in Supabase SQL Editor, then refresh.</span>
+        </div>
+
+        <div class="erp-card">
+          <h3>Create invoice (auto-assigns FEFO batch number)</h3>
+          <form id="erp-invoice-form" class="erp-form">
+            <div class="erp-form-row">
+              <label>Channel<select name="channel"><option value="b2c">Customer (B2C)</option><option value="b2b">Partner (B2B)</option></select></label>
+              <label>Customer / Company Name *<input name="customer_name" required placeholder="Full name or store" /></label>
+              <label>Phone (WhatsApp/SMS) *<input name="customer_phone" required placeholder="919876543210" /></label>
+            </div>
+            <div class="erp-form-row">
+              <label>Email<input name="customer_email" type="email" placeholder="Optional" /></label>
+              <label>Product *<select name="product_id" id="inv-product-select" required></select></label>
+              <label>Pack Weight<input name="variant_weight" value="100g" required /></label>
+            </div>
+            <div class="erp-form-row">
+              <label>Qty *<input name="quantity" type="number" min="1" value="1" required /></label>
+              <label>Unit Price (₹) *<input name="unit_price" id="inv-unit-price" type="number" step="0.01" min="0" required /></label>
+              <label>GST %<input name="gst_rate" type="number" step="0.01" min="0" value="5" /></label>
+            </div>
+            <label>Order Ref<input name="order_id" placeholder="Optional order ID" /></label>
+            <button type="submit" class="btn btn-primary btn-sm">Generate Invoice &amp; Send WhatsApp</button>
+          </form>
+        </div>
+
+        <div class="erp-card">
+          <h3>Generated invoices</h3>
+          <div class="erp-table-wrap">
+            <table class="erp-table"><thead><tr><th>Invoice #</th><th>Customer</th><th>Batch #(s)</th><th>Total</th><th>WA / SMS</th><th>Actions</th></tr></thead><tbody id="inv-table-body"></tbody></table>
+          </div>
+        </div>
+      </section>
+
       <!-- 6. MARGINS & EXPORT -->
       <section class="erp-panel" data-erp-panel="margins" hidden>
         <div class="erp-card">
@@ -400,7 +439,7 @@ import MainLayout from '../layouts/MainLayout.astro';
   import { createFirebaseDataClient, supabase } from '../lib/supabase';
   import { getProducts, type Product } from '../lib/db';
   import { escapeHtml } from '../lib/html';
-  import { erpApi, setErpClient, type ErpB2bWorkspace, type ErpSkuMargin, type ErpWorkspace } from '../lib/erp';
+  import { erpApi, setErpClient, type ErpB2bWorkspace, type ErpInvoice, type ErpSkuMargin, type ErpWorkspace } from '../lib/erp';
 
   const accessBox = document.getElementById('erp-access')!;
   const accessMsg = document.getElementById('erp-access-msg')!;
@@ -408,10 +447,12 @@ import MainLayout from '../layouts/MainLayout.astro';
   const toastEl = document.getElementById('erp-toast')!;
   const setupBanner = document.getElementById('erp-setup-banner')!;
   const b2bSetupBanner = document.getElementById('b2b-setup-banner')!;
+  const invSetupBanner = document.getElementById('inv-setup-banner')!;
 
   let products: Product[] = [];
   let workspace: ErpWorkspace | null = null;
   let b2bWorkspace: ErpB2bWorkspace | null = null;
+  let invoices: ErpInvoice[] = [];
   let margins: ErpSkuMargin[] = [];
 
   const money = (n: number | undefined | null) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -564,6 +605,36 @@ import MainLayout from '../layouts/MainLayout.astro';
       if (priceInput && !priceInput.value && firstPrice) priceInput.value = firstPrice;
     }
 
+    // Invoices tab
+    const invProdSel = document.getElementById('inv-product-select');
+    if (invProdSel) {
+      invProdSel.innerHTML = products.map((p) => {
+        const numPrice = Number(String(p.variants?.[0]?.price || p.price || '').replace(/[^\d.]/g, '')) || 0;
+        return `<option value="${p.id}" data-price="${numPrice}" data-name="${escapeHtml(p.name)}">#${p.id} ${escapeHtml(p.name)} (${money(numPrice)})</option>`;
+      }).join('');
+      const firstP = (invProdSel as HTMLSelectElement).selectedOptions[0]?.dataset.price;
+      const upInput = document.getElementById('inv-unit-price') as HTMLInputElement | null;
+      if (upInput && !upInput.value && firstP) upInput.value = firstP;
+    }
+
+    document.getElementById('inv-table-body')!.innerHTML = invoices.length
+      ? invoices.map((inv) => {
+          const batches = (inv.items || []).map((i: any) => i.batch_no).filter(Boolean).join(', ') || '—';
+          return `<tr>
+            <td><strong>${escapeHtml(inv.invoice_no)}</strong></td>
+            <td>${escapeHtml(inv.customer_name || 'Customer')}<br /><small>${escapeHtml(inv.customer_phone || '')}</small></td>
+            <td><span class="badge-pill badge-ok">${escapeHtml(batches)}</span></td>
+            <td>${money(inv.total_amount)}</td>
+            <td>WA: ${escapeHtml(inv.whatsapp_status)} · SMS: ${escapeHtml(inv.sms_status)}</td>
+            <td>
+              <a class="btn-xs" href="/invoice?no=${encodeURIComponent(inv.invoice_no)}" target="_blank">PDF ↗</a>
+              <button type="button" class="btn-xs btn-xs-cta" data-send-inv="${inv.id}" data-via="whatsapp">WhatsApp</button>
+              <button type="button" class="btn-xs" data-send-inv="${inv.id}" data-via="sms">SMS</button>
+            </td>
+          </tr>`;
+        }).join('')
+      : '<tr><td colspan="6">No invoices generated yet.</td></tr>';
+
     if (b2bWorkspace) {
       const s = b2bWorkspace.summary;
       document.getElementById('kpi-b2c-rev')!.textContent = money(s.b2c_revenue_30d);
@@ -630,6 +701,13 @@ import MainLayout from '../layouts/MainLayout.astro';
       } catch {
         b2bWorkspace = null;
         b2bSetupBanner.hidden = false;
+      }
+      try {
+        invoices = await erpApi.listInvoices();
+        invSetupBanner.hidden = true;
+      } catch {
+        invoices = [];
+        invSetupBanner.hidden = false;
       }
       renderAll();
     } catch (err: any) {
@@ -836,6 +914,84 @@ import MainLayout from '../layouts/MainLayout.astro';
         showToast('B2B invoice marked paid.');
         await loadAll();
       } catch (err: any) { showToast(err.message, true); }
+      return;
+    }
+    const sendInvBtn = t.closest<HTMLButtonElement>('[data-send-inv]');
+    if (sendInvBtn) {
+      const invId = Number(sendInvBtn.dataset.sendInv);
+      const via = sendInvBtn.dataset.via === 'sms' ? 'sms' : 'whatsapp';
+      const inv = invoices.find((i) => i.id === invId);
+      if (!inv) return;
+      await sendInvoiceNotification(inv, via);
+    }
+  });
+
+  async function sendInvoiceNotification(inv: ErpInvoice, via: 'whatsapp' | 'sms') {
+    try {
+      const res = await fetch('/api/send-invoice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ invoice: inv, channel: via, phone: inv.customer_phone })
+      });
+      const result = await res.json();
+      if (result.sent) {
+        await erpApi.markInvoiceSent(inv.id, via, 'sent', `Sent via ${result.provider}`);
+        showToast(`Invoice sent via ${result.provider}!`);
+      } else {
+        await erpApi.markInvoiceSent(inv.id, via, 'pending', result.reason || 'Manual link opened');
+        if (result.whatsappUrl) window.open(result.whatsappUrl, '_blank', 'noopener');
+        showToast(result.reason || 'Opened pre-filled WhatsApp link.');
+      }
+      await loadAll();
+    } catch (err: any) {
+      showToast(err?.message || 'Could not send invoice', true);
+    }
+  }
+
+  document.getElementById('inv-product-select')?.addEventListener('change', (e) => {
+    const sel = e.target as HTMLSelectElement;
+    const price = sel.selectedOptions[0]?.dataset.price || '';
+    const input = document.getElementById('inv-unit-price') as HTMLInputElement | null;
+    if (input && price) input.value = price;
+  });
+
+  document.getElementById('erp-invoice-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const f = new FormData(form);
+    const sel = document.getElementById('inv-product-select') as HTMLSelectElement;
+    const prodName = sel.selectedOptions[0]?.dataset.name || 'Product';
+    const qty = Number(f.get('quantity') || 1);
+    const unitPrice = Number(f.get('unit_price') || 0);
+    const gstRate = Number(f.get('gst_rate') || 5);
+    const sub = qty * unitPrice;
+    const gst = Number((sub * gstRate / 100).toFixed(2));
+    const total = Number((sub + gst).toFixed(2));
+    try {
+      const created = await erpApi.generateInvoice({
+        p_channel: (String(f.get('channel')) === 'b2b' ? 'b2b' : 'b2c'),
+        p_order_id: String(f.get('order_id') || ''),
+        p_customer_name: String(f.get('customer_name') || ''),
+        p_phone: String(f.get('customer_phone') || ''),
+        p_email: String(f.get('customer_email') || ''),
+        p_items: [{
+          product_id: Number(f.get('product_id')),
+          product_name: prodName,
+          variant_weight: String(f.get('variant_weight') || '100g'),
+          quantity: qty,
+          unit_price: unitPrice,
+          gst_rate: gstRate
+        }],
+        p_subtotal: sub,
+        p_discount: 0,
+        p_gst: gst,
+        p_total: total
+      });
+      form.reset();
+      showToast(`Invoice ${created.invoice_no} created with auto batch #!`);
+      await sendInvoiceNotification(created, 'whatsapp');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to generate invoice', true);
     }
   });
 
