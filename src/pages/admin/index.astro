@@ -52,6 +52,7 @@ for (const p of DEFAULT_PRODUCTS) {
             <button type="button" class="view-tab" data-view="customer" role="tab" aria-selected="false">Customer preview</button>
           </div>
           <a href="/inventory" class="btn btn-secondary btn-sm" id="staff-inventory-link" hidden>Inventory ↗</a>
+          <a href="/erp" class="btn btn-secondary btn-sm" id="staff-erp-link" hidden>ERP ↗</a>
           <button id="staff-logout" type="button" class="btn btn-secondary btn-sm" hidden>Sign out</button>
         </div>
       </div>
@@ -1190,6 +1191,7 @@ for (const p of DEFAULT_PRODUCTS) {
   const login = document.querySelector<HTMLFormElement>('#staff-login')!;
   const logout = document.querySelector<HTMLButtonElement>('#staff-logout')!;
   const invLink = document.querySelector<HTMLAnchorElement>('#staff-inventory-link')!;
+  const erpLink = document.querySelector<HTMLAnchorElement>('#staff-erp-link')!;
   const viewSwitcher = document.querySelector<HTMLElement>('#admin-view-switcher')!;
   const panel = document.querySelector<HTMLElement>('#staff-panel')!;
   const viewAdmin = document.querySelector<HTMLElement>('#view-admin')!;
@@ -1808,6 +1810,7 @@ for (const p of DEFAULT_PRODUCTS) {
     loginWrap.hidden = !!account;
     logout.hidden = !account;
     invLink.hidden = true;
+    erpLink.hidden = true;
     viewSwitcher.hidden = true;
     panel.hidden = true;
 
@@ -1838,6 +1841,7 @@ for (const p of DEFAULT_PRODUCTS) {
     status.textContent = `Signed in as ${email} (${role}).`;
     subtabTeamBtn.hidden = role !== 'admin';
     invLink.hidden = false;
+    erpLink.hidden = false;
     viewSwitcher.hidden = false;
     panel.hidden = false;
   }

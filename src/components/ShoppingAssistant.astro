@@ -268,8 +268,8 @@
   const input = document.getElementById('mn-ai-input') as HTMLInputElement | null;
   const messagesEl = document.getElementById('mn-ai-messages');
 
-  // Keep admin/inventory pages focused without floating customer chat
-  if (root && /^\/(admin|inventory)(\/|$)/.test(window.location.pathname)) {
+  // Keep admin/inventory/erp pages focused without floating customer chat
+  if (root && /^\/(admin|inventory|erp)(\/|$)/.test(window.location.pathname)) {
     root.hidden = true;
   }
 

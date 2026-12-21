@@ -1,0 +1,680 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+---
+
+<MainLayout
+  title="MANNEEDS ERP | Materials, BOM, Production & Margins"
+  description="Internal ERP workspace for raw materials, packaging, suppliers, purchase orders, production batches, traceability, and SKU margins."
+  noindex
+>
+  <div class="container erp-access" id="erp-access">
+    <p id="erp-access-msg" role="status">Checking staff access…</p>
+    <div class="erp-access-actions">
+      <a href="/admin" class="btn btn-primary btn-sm">Go to Store Admin</a>
+      <a href="/inventory" class="btn btn-secondary btn-sm">Inventory</a>
+    </div>
+  </div>
+
+  <div class="erp-shell" id="erp-app" hidden>
+    <div class="container">
+      <!-- Top Bar -->
+      <div class="erp-topbar">
+        <nav class="erp-crumbs" aria-label="Workspace navigation">
+          <a href="/admin">← Store Admin</a>
+          <span>/</span>
+          <a href="/inventory">Inventory</a>
+          <span>/</span>
+          <a href="/reports">Lab Reports</a>
+          <span>/</span>
+          <strong>ERP</strong>
+        </nav>
+        <div class="erp-top-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="erp-refresh">Refresh ↻</button>
+        </div>
+      </div>
+
+      <header class="erp-hero">
+        <span class="erp-eyebrow">MANNEEDS OPERATIONS ERP</span>
+        <h1>Production, Procurement &amp; Margins</h1>
+        <p>Manage suppliers, purchase orders, raw materials, BOM recipes, NABL-linked batches, and live SKU profitability — synced with your storefront stock.</p>
+      </header>
+
+      <div class="erp-toast" id="erp-toast" hidden role="status" aria-live="polite"></div>
+      <div class="erp-setup-banner" id="erp-setup-banner" hidden>
+        <strong>Database tables not initialized yet.</strong>
+        <span>Run <code>supabase/erp_01_foundation.sql</code> → <code>erp_02_procurement.sql</code> → <code>erp_03_production.sql</code> → <code>erp_04_ledger_finance.sql</code> in Supabase SQL Editor, then refresh.</span>
+      </div>
+
+      <!-- Tabs -->
+      <div class="erp-tabs" role="tablist" aria-label="ERP modules">
+        <button type="button" class="erp-tab active" data-erp-tab="overview" role="tab" aria-selected="true">Overview</button>
+        <button type="button" class="erp-tab" data-erp-tab="materials" role="tab" aria-selected="false">Materials &amp; BOM</button>
+        <button type="button" class="erp-tab" data-erp-tab="procurement" role="tab" aria-selected="false">Suppliers &amp; POs</button>
+        <button type="button" class="erp-tab" data-erp-tab="production" role="tab" aria-selected="false">Production Batches</button>
+        <button type="button" class="erp-tab" data-erp-tab="ledger" role="tab" aria-selected="false">Traceability &amp; Ledger</button>
+        <button type="button" class="erp-tab" data-erp-tab="margins" role="tab" aria-selected="false">Margins &amp; Export</button>
+      </div>
+
+      <!-- 1. OVERVIEW -->
+      <section class="erp-panel" data-erp-panel="overview">
+        <div class="erp-kpis">
+          <div class="erp-kpi"><span>Raw Material Value</span><strong id="kpi-raw-val">₹0</strong></div>
+          <div class="erp-kpi"><span>Low-Stock Materials</span><strong id="kpi-low-mat">0</strong></div>
+          <div class="erp-kpi"><span>Active POs</span><strong id="kpi-active-po">0</strong></div>
+          <div class="erp-kpi"><span>30d PO Spend</span><strong id="kpi-po-spend">₹0</strong></div>
+          <div class="erp-kpi"><span>Batches in QC / Plan</span><strong id="kpi-batches-qc">0</strong></div>
+          <div class="erp-kpi"><span>Expiring ≤ 60d</span><strong id="kpi-expiring">0</strong></div>
+          <div class="erp-kpi"><span>Finished Units Live</span><strong id="kpi-fin-units">0</strong></div>
+          <div class="erp-kpi"><span>Low-Stock SKUs</span><strong id="kpi-low-prod">0</strong></div>
+        </div>
+
+        <div class="erp-grid-2">
+          <div class="erp-card">
+            <h3>Low-stock materials</h3>
+            <div class="erp-table-wrap">
+              <table class="erp-table"><thead><tr><th>SKU</th><th>Material</th><th>Stock</th><th>Reorder</th></tr></thead><tbody id="ov-low-materials"></tbody></table>
+            </div>
+          </div>
+          <div class="erp-card">
+            <h3>Batches expiring soon (≤ 60 days)</h3>
+            <div class="erp-table-wrap">
+              <table class="erp-table"><thead><tr><th>Batch</th><th>Product</th><th>Pack</th><th>Expiry</th></tr></thead><tbody id="ov-expiring"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. MATERIALS & BOM -->
+      <section class="erp-panel" data-erp-panel="materials" hidden>
+        <div class="erp-grid-2">
+          <div class="erp-card">
+            <h3>Add / update material or packaging</h3>
+            <form id="erp-material-form" class="erp-form">
+              <div class="erp-form-row">
+                <label>SKU Code *<input name="sku_code" required placeholder="e.g. PKG-POUCH-100" /></label>
+                <label>Type<select name="material_type"><option value="raw_material">Raw Material</option><option value="packaging">Packaging</option><option value="label">Label</option><option value="consumable">Consumable</option></select></label>
+              </div>
+              <label>Name *<input name="name" required placeholder="e.g. Stand-Up Zip Pouch 100g" /></label>
+              <div class="erp-form-row">
+                <label>Unit<select name="unit"><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="L">L</option><option value="pcs">pcs</option></select></label>
+                <label>Opening Stock<input name="current_stock" type="number" step="0.01" min="0" value="0" /></label>
+                <label>Reorder Level<input name="reorder_level" type="number" step="0.01" min="0" value="0" /></label>
+              </div>
+              <div class="erp-form-row">
+                <label>Avg Unit Cost (₹)<input name="avg_unit_cost" type="number" step="0.0001" min="0" value="0" /></label>
+                <label>GST %<input name="gst_rate" type="number" step="0.01" min="0" value="5" /></label>
+                <label>Default Supplier<select name="default_supplier_id" id="mat-supplier-select"><option value="">— None —</option></select></label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Save Material</button>
+            </form>
+          </div>
+
+          <div class="erp-card">
+            <h3>Add BOM / recipe line</h3>
+            <form id="erp-bom-form" class="erp-form">
+              <label>Finished Product *<select name="product_id" id="bom-product-select" required></select></label>
+              <div class="erp-form-row">
+                <label>Pack Weight *<input name="variant_weight" required placeholder="e.g. 100g" value="100g" /></label>
+                <label>Material *<select name="material_id" id="bom-material-select" required></select></label>
+              </div>
+              <div class="erp-form-row">
+                <label>Qty per Pack *<input name="qty_per_unit" type="number" step="0.001" min="0.001" required placeholder="e.g. 105" /></label>
+                <label>Wastage %<input name="wastage_pct" type="number" step="0.1" min="0" max="50" value="0" /></label>
+              </div>
+              <label>Notes<input name="notes" placeholder="Optional note" /></label>
+              <button type="submit" class="btn btn-primary btn-sm">Save Recipe Line</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="erp-card">
+          <h3>Raw materials &amp; packaging stock</h3>
+          <div class="erp-table-wrap">
+            <table class="erp-table"><thead><tr><th>SKU</th><th>Name</th><th>Type</th><th>Stock</th><th>Reorder</th><th>Avg Cost</th><th>Supplier</th></tr></thead><tbody id="mat-table-body"></tbody></table>
+          </div>
+        </div>
+
+        <div class="erp-card">
+          <h3>Bills of Materials (recipes)</h3>
+          <div class="erp-table-wrap">
+            <table class="erp-table"><thead><tr><th>Product</th><th>Pack</th><th>Material</th><th>Qty/Pack</th><th>Wastage</th><th>Line Cost</th><th></th></tr></thead><tbody id="bom-table-body"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SUPPLIERS & POs -->
+      <section class="erp-panel" data-erp-panel="procurement" hidden>
+        <div class="erp-grid-2">
+          <div class="erp-card">
+            <h3>Add supplier</h3>
+            <form id="erp-supplier-form" class="erp-form">
+              <div class="erp-form-row">
+                <label>Vendor Name *<input name="name" required placeholder="e.g. Bengal Flexible Packaging" /></label>
+                <label>Category<select name="category"><option value="raw_material">Raw Material</option><option value="packaging">Packaging</option><option value="printing">Printing</option><option value="logistics">Logistics</option><option value="other">Other</option></select></label>
+              </div>
+              <div class="erp-form-row">
+                <label>Contact<input name="contact_name" placeholder="Name" /></label>
+                <label>Phone<input name="phone" placeholder="+91…" /></label>
+                <label>City<input name="city" placeholder="Kolkata" /></label>
+              </div>
+              <div class="erp-form-row">
+                <label>GSTIN<input name="gstin" placeholder="Optional" /></label>
+                <label>Lead Time (days)<input name="lead_time_days" type="number" min="0" value="7" /></label>
+                <label>Terms<input name="payment_terms" value="Net 15" /></label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Save Supplier</button>
+            </form>
+          </div>
+
+          <div class="erp-card">
+            <h3>Create purchase order</h3>
+            <form id="erp-po-form" class="erp-form">
+              <div class="erp-form-row">
+                <label>Supplier<select name="supplier_id" id="po-supplier-select"><option value="">— Select —</option></select></label>
+                <label>Expected Date<input name="expected_date" type="date" /></label>
+                <label>Shipping (₹)<input name="shipping_cost" type="number" min="0" step="0.01" value="0" /></label>
+              </div>
+              <div class="erp-form-row">
+                <label>Material *<select name="material_id" id="po-material-select" required></select></label>
+                <label>Qty *<input name="qty_ordered" type="number" step="0.01" min="0.01" required /></label>
+                <label>Unit Cost (₹) *<input name="unit_cost" type="number" step="0.0001" min="0" required /></label>
+              </div>
+              <label>Notes<input name="notes" placeholder="Optional PO notes" /></label>
+              <button type="submit" class="btn btn-primary btn-sm">Create PO</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="erp-card">
+          <h3>Purchase orders</h3>
+          <div class="erp-table-wrap">
+            <table class="erp-table"><thead><tr><th>PO #</th><th>Supplier</th><th>Items</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody id="po-table-body"></tbody></table>
+          </div>
+        </div>
+
+        <div class="erp-card">
+          <h3>Suppliers directory</h3>
+          <div class="erp-table-wrap">
+            <table class="erp-table"><thead><tr><th>Vendor</th><th>Category</th><th>City</th><th>Phone</th><th>GSTIN</th><th>Lead</th></tr></thead><tbody id="sup-table-body"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. PRODUCTION BATCHES -->
+      <section class="erp-panel" data-erp-panel="production" hidden>
+        <div class="erp-card">
+          <h3>Create production batch</h3>
+          <form id="erp-batch-form" class="erp-form">
+            <div class="erp-form-row">
+              <label>Finished Product *<select name="product_id" id="batch-product-select" required></select></label>
+              <label>Pack Weight *<input name="variant_weight" required value="100g" /></label>
+              <label>Planned Qty *<input name="planned_qty" type="number" min="1" required value="50" /></label>
+            </div>
+            <div class="erp-form-row">
+              <label>Mfg Date<input name="mfg_date" type="date" id="batch-mfg-date" /></label>
+              <label>Expiry Date (auto if blank)<input name="expiry_date" type="date" /></label>
+              <label>NABL Report No<input name="nabl_report_no" placeholder="e.g. PCL/NN/2026-27/..." /></label>
+            </div>
+            <label>Notes<input name="notes" placeholder="Optional batch notes" /></label>
+            <button type="submit" class="btn btn-primary btn-sm">Create Batch (QC Pending)</button>
+          </form>
+        </div>
+
+        <div class="erp-card">
+          <h3>All batches (releasing pushes packs to live storefront stock &amp; deducts BOM materials)</h3>
+          <div class="erp-table-wrap">
+            <table class="erp-table"><thead><tr><th>Batch #</th><th>Product</th><th>Pack</th><th>Qty</th><th>Mfg / Exp</th><th>COGS/Unit</th><th>Status</th><th>Action</th></tr></thead><tbody id="batch-table-body"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. TRACEABILITY & LEDGER -->
+      <section class="erp-panel" data-erp-panel="ledger" hidden>
+        <div class="erp-card">
+          <h3>Log stock adjustment / wastage / sample</h3>
+          <form id="erp-adj-form" class="erp-form">
+            <div class="erp-form-row">
+              <label>Target<select name="entity_type" id="adj-entity-type"><option value="material">Raw Material / Packaging</option><option value="product">Finished Product</option></select></label>
+              <label>Reason Type<select name="movement_type"><option value="wastage">Wastage / Damage</option><option value="sample">Sample / Tasting</option><option value="audit_adjustment">Audit Adjustment</option><option value="return_in">Return In</option></select></label>
+              <label>Qty Delta (+/-) *<input name="qty_delta" type="number" step="0.01" required placeholder="-5 or +10" /></label>
+            </div>
+            <div class="erp-form-row">
+              <label id="adj-mat-wrap">Material<select name="material_id" id="adj-material-select"></select></label>
+              <label id="adj-prod-wrap" hidden>Product<select name="product_id" id="adj-product-select"></select></label>
+              <label id="adj-weight-wrap" hidden>Pack Weight<input name="variant_weight" value="100g" /></label>
+              <label>Reason Note *<input name="reason" required placeholder="e.g. Damaged during sealing" /></label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Record Movement</button>
+          </form>
+        </div>
+
+        <div class="erp-card">
+          <h3>Recent movement ledger</h3>
+          <div class="erp-table-wrap">
+            <table class="erp-table"><thead><tr><th>When</th><th>Type</th><th>Item</th><th>Qty</th><th>Batch</th><th>Reason</th><th>Actor</th></tr></thead><tbody id="ledger-table-body"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. MARGINS & EXPORT -->
+      <section class="erp-panel" data-erp-panel="margins" hidden>
+        <div class="erp-card">
+          <div class="erp-card-head">
+            <h3>SKU unit costing &amp; margin analysis</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="erp-export-csv">Export CSV ↓</button>
+          </div>
+          <div class="erp-table-wrap">
+            <table class="erp-table"><thead><tr><th>Product</th><th>Pack</th><th>Selling</th><th>Club (−15%)</th><th>BOM COGS</th><th>Total COGS</th><th>Margin</th><th>Club Margin</th><th>Stock</th></tr></thead><tbody id="margins-table-body"></tbody></table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</MainLayout>
+
+<style>
+  .erp-access { padding: 5rem 1.25rem; text-align: center; }
+  .erp-access-actions { display: flex; gap: 0.75rem; justify-content: center; margin-top: 1rem; }
+  .erp-shell { padding: 1.5rem 0 4rem; background: var(--bg-base); min-height: 80vh; }
+  .erp-topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .erp-crumbs { display: flex; gap: 0.55rem; align-items: center; font-size: 0.85rem; color: var(--text-secondary); flex-wrap: wrap; }
+  .erp-crumbs a { color: var(--text-secondary); text-decoration: none; }
+  .erp-crumbs a:hover { color: var(--mn-cta); }
+  .erp-hero { margin-bottom: 1.5rem; }
+  .erp-eyebrow { display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; color: var(--mn-cta); margin-bottom: 0.35rem; }
+  .erp-hero h1 { font-family: var(--font-editorial); font-size: clamp(2rem, 3.8vw, 3rem); font-weight: 400; margin: 0 0 0.35rem; }
+  .erp-hero p { color: var(--text-secondary); margin: 0; max-width: 68ch; font-size: 0.95rem; }
+  .erp-toast { margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: 12px; background: var(--bg-tint-green); border: 1px solid var(--border-green); color: var(--text-primary); font-size: 0.88rem; }
+  .erp-toast.is-error { background: rgba(192, 57, 43, 0.12); border-color: rgba(192, 57, 43, 0.4); }
+  .erp-setup-banner { margin-bottom: 1rem; padding: 1rem; border-radius: 12px; background: var(--bg-tint-orange); border: 1px solid var(--border-accent); display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.88rem; }
+  .erp-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .erp-tab { padding: 0.55rem 0.95rem; border-radius: 999px; border: 1px solid var(--border-medium); background: var(--bg-surface); color: var(--text-secondary); font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+  .erp-tab.active { background: var(--mn-cta); border-color: var(--mn-cta); color: #fff; }
+  .erp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem; }
+  .erp-kpi { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 1rem; }
+  .erp-kpi span { display: block; font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 0.25rem; }
+  .erp-kpi strong { font-family: var(--font-heading); font-size: 1.35rem; font-weight: 800; color: var(--text-primary); }
+  .erp-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  .erp-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 1.15rem; margin-bottom: 1rem; }
+  .erp-card h3 { font-size: 1.05rem; margin: 0 0 0.85rem; font-weight: 700; }
+  .erp-card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+  .erp-card-head h3 { margin: 0; }
+  .erp-form { display: flex; flex-direction: column; gap: 0.65rem; }
+  .erp-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.65rem; }
+  .erp-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; }
+  .erp-form input, .erp-form select { padding: 0.5rem 0.65rem; border-radius: 8px; border: 1px solid var(--border-medium); background: var(--bg-base); color: var(--text-primary); font-size: 0.86rem; }
+  .erp-table-wrap { overflow-x: auto; }
+  .erp-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  .erp-table th, .erp-table td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+  .erp-table th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
+  .badge-pill { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: var(--bg-subtle); }
+  .badge-ok { background: var(--bg-tint-green); color: #3d8b5a; }
+  .badge-warn { background: var(--bg-tint-orange); color: var(--mn-cta); }
+  .badge-bad { background: rgba(192, 57, 43, 0.14); color: #c0392b; }
+  .btn-xs { padding: 0.3rem 0.55rem; font-size: 0.75rem; border-radius: 8px; border: 1px solid var(--border-medium); background: var(--bg-surface); color: var(--text-primary); cursor: pointer; }
+  .btn-xs-cta { background: var(--mn-cta); border-color: var(--mn-cta); color: #fff; }
+</style>
+
+<script>
+  import { firebaseAuth, onAuthStateChanged } from '../lib/firebase';
+  import { supabase } from '../lib/supabase';
+  import { getProducts, type Product } from '../lib/db';
+  import { escapeHtml } from '../lib/html';
+  import { erpApi, type ErpSkuMargin, type ErpWorkspace } from '../lib/erp';
+
+  const accessBox = document.getElementById('erp-access')!;
+  const accessMsg = document.getElementById('erp-access-msg')!;
+  const appEl = document.getElementById('erp-app')!;
+  const toastEl = document.getElementById('erp-toast')!;
+  const setupBanner = document.getElementById('erp-setup-banner')!;
+
+  let products: Product[] = [];
+  let workspace: ErpWorkspace | null = null;
+  let margins: ErpSkuMargin[] = [];
+
+  const money = (n: number | undefined | null) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
+  function showToast(msg: string, isError = false) {
+    toastEl.textContent = msg;
+    toastEl.classList.toggle('is-error', isError);
+    toastEl.hidden = false;
+    setTimeout(() => { toastEl.hidden = true; }, 4000);
+  }
+
+  // Tabs
+  document.querySelectorAll<HTMLButtonElement>('.erp-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.erpTab;
+      document.querySelectorAll<HTMLButtonElement>('.erp-tab').forEach((b) => {
+        const active = b.dataset.erpTab === target;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      document.querySelectorAll<HTMLElement>('.erp-panel').forEach((p) => {
+        p.hidden = p.dataset.erpPanel !== target;
+      });
+    });
+  });
+
+  // Adjustment entity toggle
+  document.getElementById('adj-entity-type')?.addEventListener('change', (e) => {
+    const val = (e.target as HTMLSelectElement).value;
+    document.getElementById('adj-mat-wrap')!.hidden = val !== 'material';
+    document.getElementById('adj-prod-wrap')!.hidden = val !== 'product';
+    document.getElementById('adj-weight-wrap')!.hidden = val !== 'product';
+  });
+
+  // Set default mfg date
+  const mfgInput = document.getElementById('batch-mfg-date') as HTMLInputElement | null;
+  if (mfgInput) mfgInput.value = new Date().toISOString().slice(0, 10);
+
+  function fillSelects() {
+    const supOpts = (workspace?.suppliers || []).map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+    document.getElementById('mat-supplier-select')!.innerHTML = `<option value="">— None —</option>${supOpts}`;
+    document.getElementById('po-supplier-select')!.innerHTML = `<option value="">— Select —</option>${supOpts}`;
+
+    const matOpts = (workspace?.materials || []).map((m) => `<option value="${m.id}">${escapeHtml(m.name)} (${escapeHtml(m.unit)})</option>`).join('');
+    document.getElementById('bom-material-select')!.innerHTML = matOpts || '<option value="">Add a material first</option>';
+    document.getElementById('po-material-select')!.innerHTML = matOpts || '<option value="">Add a material first</option>';
+    document.getElementById('adj-material-select')!.innerHTML = matOpts || '<option value="">No materials</option>';
+
+    const prodOpts = products.map((p) => `<option value="${p.id}">#${p.id} ${escapeHtml(p.name)}</option>`).join('');
+    document.getElementById('bom-product-select')!.innerHTML = prodOpts;
+    document.getElementById('batch-product-select')!.innerHTML = prodOpts;
+    document.getElementById('adj-product-select')!.innerHTML = prodOpts;
+  }
+
+  function renderAll() {
+    if (!workspace) return;
+    fillSelects();
+
+    // Overview tables
+    const lowMats = workspace.materials.filter((m) => m.is_active && Number(m.current_stock) <= Number(m.reorder_level));
+    document.getElementById('ov-low-materials')!.innerHTML = lowMats.length
+      ? lowMats.map((m) => `<tr><td>${escapeHtml(m.sku_code)}</td><td>${escapeHtml(m.name)}</td><td>${m.current_stock} ${escapeHtml(m.unit)}</td><td>${m.reorder_level}</td></tr>`).join('')
+      : '<tr><td colspan="4">All materials above reorder level.</td></tr>';
+
+    const soon = new Date(Date.now() + 60 * 86400_000).toISOString().slice(0, 10);
+    const expBatches = workspace.batches.filter((b) => b.status === 'released' && b.expiry_date && b.expiry_date <= soon);
+    document.getElementById('ov-expiring')!.innerHTML = expBatches.length
+      ? expBatches.map((b) => `<tr><td>${escapeHtml(b.batch_no)}</td><td>${escapeHtml(b.product_name)}</td><td>${escapeHtml(b.variant_weight)}</td><td>${escapeHtml(b.expiry_date || '')}</td></tr>`).join('')
+      : '<tr><td colspan="4">No batches expiring within 60 days.</td></tr>';
+
+    // Materials & BOM
+    document.getElementById('mat-table-body')!.innerHTML = workspace.materials.length
+      ? workspace.materials.map((m) => {
+          const low = Number(m.current_stock) <= Number(m.reorder_level);
+          return `<tr><td>${escapeHtml(m.sku_code)}</td><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.material_type)}</td>
+            <td><span class="badge-pill ${low ? 'badge-warn' : 'badge-ok'}">${m.current_stock} ${escapeHtml(m.unit)}</span></td>
+            <td>${m.reorder_level}</td><td>${money(m.avg_unit_cost)}</td><td>${escapeHtml(m.supplier_name || '—')}</td></tr>`;
+        }).join('')
+      : '<tr><td colspan="7">No materials yet. Add one above or run supabase/erp_seed_starter.sql.</td></tr>';
+
+    document.getElementById('bom-table-body')!.innerHTML = workspace.bom.length
+      ? workspace.bom.map((b) => `<tr><td>${escapeHtml(b.product_name)}</td><td>${escapeHtml(b.variant_weight)}</td><td>${escapeHtml(b.material_name)}</td>
+          <td>${b.qty_per_unit} ${escapeHtml(b.material_unit)}</td><td>${b.wastage_pct}%</td><td>${money(b.line_cost)}</td>
+          <td><button type="button" class="btn-xs" data-del-bom="${b.id}">Remove</button></td></tr>`).join('')
+      : '<tr><td colspan="7">No recipes yet.</td></tr>';
+
+    // Suppliers & POs
+    document.getElementById('sup-table-body')!.innerHTML = workspace.suppliers.length
+      ? workspace.suppliers.map((s) => `<tr><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.category)}</td><td>${escapeHtml(s.city || '—')}</td>
+          <td>${escapeHtml(s.phone || '—')}</td><td>${escapeHtml(s.gstin || '—')}</td><td>${s.lead_time_days}d</td></tr>`).join('')
+      : '<tr><td colspan="6">No suppliers yet.</td></tr>';
+
+    document.getElementById('po-table-body')!.innerHTML = workspace.purchase_orders.length
+      ? workspace.purchase_orders.map((po) => `<tr><td>${escapeHtml(po.po_number)}</td><td>${escapeHtml(po.supplier_name || '—')}</td>
+          <td>${po.items.map((i) => `${escapeHtml(i.material_name)} × ${i.qty_ordered}`).join(', ')}</td>
+          <td>${money(po.total_amount)}</td>
+          <td><span class="badge-pill ${po.status === 'received' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(po.status)}</span></td>
+          <td>${po.status !== 'received' ? `<button type="button" class="btn-xs btn-xs-cta" data-receive-po="${po.id}">Receive</button>` : escapeHtml(po.received_date || 'Done')}</td></tr>`).join('')
+      : '<tr><td colspan="6">No purchase orders yet.</td></tr>';
+
+    // Batches
+    document.getElementById('batch-table-body')!.innerHTML = workspace.batches.length
+      ? workspace.batches.map((b) => `<tr><td>${escapeHtml(b.batch_no)}</td><td>${escapeHtml(b.product_name)}</td><td>${escapeHtml(b.variant_weight)}</td>
+          <td>${b.actual_qty ?? b.planned_qty}</td><td>${escapeHtml(b.mfg_date)} / ${escapeHtml(b.expiry_date || '—')}</td>
+          <td>${b.unit_cogs ? money(b.unit_cogs) : '—'}</td>
+          <td><span class="badge-pill ${b.status === 'released' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(b.status)}</span></td>
+          <td>${b.status !== 'released' ? `<button type="button" class="btn-xs btn-xs-cta" data-release-batch="${b.id}" data-planned="${b.planned_qty}">QC Pass &amp; Release</button>` : 'Live'}</td></tr>`).join('')
+      : '<tr><td colspan="8">No production batches yet.</td></tr>';
+
+    // Ledger
+    document.getElementById('ledger-table-body')!.innerHTML = workspace.movements.length
+      ? workspace.movements.map((mv) => `<tr><td>${escapeHtml(new Date(mv.created_at).toLocaleString('en-IN'))}</td><td>${escapeHtml(mv.movement_type)}</td>
+          <td>${escapeHtml(mv.material_name || `${mv.product_name || ''} (${mv.variant_weight || ''})`)}</td>
+          <td>${mv.qty_delta > 0 ? `+${mv.qty_delta}` : mv.qty_delta}</td><td>${escapeHtml(mv.batch_no || '—')}</td>
+          <td>${escapeHtml(mv.reason || '—')}</td><td>${escapeHtml(mv.actor_email || '—')}</td></tr>`).join('')
+      : '<tr><td colspan="7">No movements recorded yet.</td></tr>';
+
+    // Margins
+    document.getElementById('margins-table-body')!.innerHTML = margins.length
+      ? margins.map((m) => {
+          const club = Math.round(m.selling_price * 0.85);
+          const margin = m.selling_price - m.total_cogs;
+          const pct = m.selling_price > 0 ? Math.round((margin / m.selling_price) * 100) : 0;
+          const clubMargin = club - m.total_cogs;
+          const clubPct = club > 0 ? Math.round((clubMargin / club) * 100) : 0;
+          const cls = m.total_cogs <= 0 ? '' : (clubPct < 20 ? 'badge-bad' : clubPct < 35 ? 'badge-warn' : 'badge-ok');
+          return `<tr><td>${escapeHtml(m.product_name)}</td><td>${escapeHtml(m.variant_weight)}</td><td>${money(m.selling_price)}</td><td>${money(club)}</td>
+            <td>${money(m.bom_cogs)}</td><td>${money(m.total_cogs)}</td>
+            <td>${money(margin)} (${pct}%)</td><td><span class="badge-pill ${cls}">${money(clubMargin)} (${clubPct}%)</span></td><td>${m.available_stock}</td></tr>`;
+        }).join('')
+      : '<tr><td colspan="9">No SKUs found.</td></tr>';
+  }
+
+  async function loadAll() {
+    try {
+      const [summary, ws, m, prods] = await Promise.all([
+        erpApi.getSummary(),
+        erpApi.getWorkspace(),
+        erpApi.getSkuMargins(),
+        getProducts()
+      ]);
+      setupBanner.hidden = true;
+      workspace = ws;
+      margins = m;
+      products = prods;
+      document.getElementById('kpi-raw-val')!.textContent = money(summary.raw_material_value);
+      document.getElementById('kpi-low-mat')!.textContent = String(summary.low_materials);
+      document.getElementById('kpi-active-po')!.textContent = String(summary.active_pos);
+      document.getElementById('kpi-po-spend')!.textContent = money(summary.po_spend_30d);
+      document.getElementById('kpi-batches-qc')!.textContent = String(summary.batches_in_pipeline);
+      document.getElementById('kpi-expiring')!.textContent = String(summary.expiring_within_60d);
+      document.getElementById('kpi-fin-units')!.textContent = String(summary.finished_units);
+      document.getElementById('kpi-low-prod')!.textContent = String(summary.low_products);
+      renderAll();
+    } catch (err: any) {
+      const msg = String(err?.message || err);
+      if (/does not exist|Could not find the function/i.test(msg)) {
+        setupBanner.hidden = false;
+      }
+      showToast(msg, true);
+    }
+  }
+
+  async function checkAccess() {
+    try {
+      const { data: role, error } = await supabase.rpc('store_staff_role');
+      if (error || !role) {
+        accessMsg.textContent = 'Sign in with a MANNEEDS staff account in Store Admin to open the ERP.';
+        accessBox.hidden = false;
+        appEl.hidden = true;
+        return;
+      }
+      accessBox.hidden = true;
+      appEl.hidden = false;
+      await loadAll();
+    } catch {
+      accessMsg.textContent = 'Could not verify staff access. Please sign in again.';
+      accessBox.hidden = false;
+      appEl.hidden = true;
+    }
+  }
+
+  // Form bindings
+  document.getElementById('erp-refresh')?.addEventListener('click', loadAll);
+
+  document.getElementById('erp-material-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    try {
+      await erpApi.upsertMaterial(Object.fromEntries(f.entries()));
+      (e.target as HTMLFormElement).reset();
+      showToast('Material saved.');
+      await loadAll();
+    } catch (err: any) { showToast(err.message, true); }
+  });
+
+  document.getElementById('erp-bom-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    try {
+      await erpApi.upsertBomItem({
+        p_product_id: Number(f.get('product_id')),
+        p_variant_weight: String(f.get('variant_weight') || '100g'),
+        p_material_id: Number(f.get('material_id')),
+        p_qty_per_unit: Number(f.get('qty_per_unit')),
+        p_wastage_pct: Number(f.get('wastage_pct') || 0),
+        p_notes: String(f.get('notes') || '')
+      });
+      showToast('Recipe line saved.');
+      await loadAll();
+    } catch (err: any) { showToast(err.message, true); }
+  });
+
+  document.getElementById('erp-supplier-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    try {
+      await erpApi.upsertSupplier(Object.fromEntries(f.entries()));
+      (e.target as HTMLFormElement).reset();
+      showToast('Supplier saved.');
+      await loadAll();
+    } catch (err: any) { showToast(err.message, true); }
+  });
+
+  document.getElementById('erp-po-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    try {
+      await erpApi.createPo({
+        p_supplier_id: f.get('supplier_id') ? Number(f.get('supplier_id')) : null,
+        p_expected_date: String(f.get('expected_date') || '') || null,
+        p_shipping_cost: Number(f.get('shipping_cost') || 0),
+        p_notes: String(f.get('notes') || ''),
+        p_items: [{
+          material_id: Number(f.get('material_id')),
+          qty_ordered: Number(f.get('qty_ordered')),
+          unit_cost: Number(f.get('unit_cost')),
+          gst_rate: 5
+        }]
+      });
+      (e.target as HTMLFormElement).reset();
+      showToast('Purchase order created.');
+      await loadAll();
+    } catch (err: any) { showToast(err.message, true); }
+  });
+
+  document.getElementById('erp-batch-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    try {
+      await erpApi.createBatch({
+        p_product_id: Number(f.get('product_id')),
+        p_variant_weight: String(f.get('variant_weight') || '100g'),
+        p_planned_qty: Number(f.get('planned_qty')),
+        p_mfg_date: String(f.get('mfg_date') || new Date().toISOString().slice(0, 10)),
+        p_expiry_date: String(f.get('expiry_date') || '') || null,
+        p_nabl_report_no: String(f.get('nabl_report_no') || ''),
+        p_notes: String(f.get('notes') || '')
+      });
+      showToast('Production batch created.');
+      await loadAll();
+    } catch (err: any) { showToast(err.message, true); }
+  });
+
+  document.getElementById('erp-adj-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    const type = String(f.get('entity_type')) as 'material' | 'product';
+    try {
+      await erpApi.logAdjustment({
+        p_entity_type: type,
+        p_movement_type: String(f.get('movement_type')),
+        p_material_id: type === 'material' ? Number(f.get('material_id')) : null,
+        p_product_id: type === 'product' ? Number(f.get('product_id')) : null,
+        p_variant_weight: String(f.get('variant_weight') || '100g'),
+        p_qty_delta: Number(f.get('qty_delta')),
+        p_reason: String(f.get('reason') || '')
+      });
+      (e.target as HTMLFormElement).reset();
+      showToast('Adjustment logged.');
+      await loadAll();
+    } catch (err: any) { showToast(err.message, true); }
+  });
+
+  // Delegated row actions
+  appEl.addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    const delBom = t.closest<HTMLButtonElement>('[data-del-bom]');
+    if (delBom) {
+      try {
+        await erpApi.deleteBomItem(Number(delBom.dataset.delBom));
+        showToast('Recipe line removed.');
+        await loadAll();
+      } catch (err: any) { showToast(err.message, true); }
+      return;
+    }
+    const rxPo = t.closest<HTMLButtonElement>('[data-receive-po]');
+    if (rxPo) {
+      const inv = window.prompt('Supplier invoice number (optional):') || '';
+      try {
+        await erpApi.receivePo(Number(rxPo.dataset.receivePo), inv);
+        showToast('PO received & material stock updated.');
+        await loadAll();
+      } catch (err: any) { showToast(err.message, true); }
+      return;
+    }
+    const relBatch = t.closest<HTMLButtonElement>('[data-release-batch]');
+    if (relBatch) {
+      const planned = relBatch.dataset.planned || '1';
+      const actual = Number(window.prompt('Actual QC-passed packs produced:', planned) || '0');
+      if (!actual || actual <= 0) return;
+      const waste = Number(window.prompt('Wastage packs (0 if none):', '0') || '0');
+      try {
+        await erpApi.releaseBatch({
+          p_batch_id: Number(relBatch.dataset.releaseBatch),
+          p_actual_qty: actual,
+          p_wastage_qty: waste,
+          p_moisture_pct: '',
+          p_qc_notes: 'QC Passed via ERP',
+          p_nabl_report_no: ''
+        });
+        showToast(`Batch released! +${actual} packs added to live storefront stock.`);
+        await loadAll();
+      } catch (err: any) { showToast(err.message, true); }
+    }
+  });
+
+  // Export margins CSV
+  document.getElementById('erp-export-csv')?.addEventListener('click', () => {
+    const rows = [
+      ['Product ID', 'Product', 'Category', 'Pack', 'Selling Price', 'Club Price (-15%)', 'BOM COGS', 'Total COGS', 'Gross Margin', 'Club Margin', 'Available Stock'],
+      ...margins.map((m) => {
+        const club = Math.round(m.selling_price * 0.85);
+        return [m.product_id, m.product_name, m.category, m.variant_weight, m.selling_price, club, m.bom_cogs, m.total_cogs, m.selling_price - m.total_cogs, club - m.total_cogs, m.available_stock];
+      })
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = `manneeds_erp_margins_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  });
+
+  onAuthStateChanged(firebaseAuth, checkAccess);
+  supabase.auth.onAuthStateChange((ev) => {
+    if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'TOKEN_REFRESHED') checkAccess();
+  });
+</script>
