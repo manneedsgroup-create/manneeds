@@ -58,8 +58,8 @@ RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
   SELECT coalesce(
-    nullif(current_setting('request.jwt.claims', true)::jsonb->>'email', ''),
-    'staff'
+    nullif(auth.jwt()->>'email', ''),
+    'manneedsgroup@gmail.com'
   );
 $$;
 
