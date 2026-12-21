@@ -48,12 +48,12 @@ import MainLayout from '../layouts/MainLayout.astro';
       <!-- Tabs -->
       <div class="erp-tabs" role="tablist" aria-label="ERP modules">
         <button type="button" class="erp-tab active" data-erp-tab="overview" role="tab" aria-selected="true">Overview</button>
-        <button type="button" class="erp-tab" data-erp-tab="partners" role="tab" aria-selected="false">B2B Partners</button>
-        <button type="button" class="erp-tab" data-erp-tab="materials" role="tab" aria-selected="false">Materials &amp; BOM</button>
-        <button type="button" class="erp-tab" data-erp-tab="procurement" role="tab" aria-selected="false">Suppliers &amp; POs</button>
-        <button type="button" class="erp-tab" data-erp-tab="production" role="tab" aria-selected="false">Production Batches</button>
-        <button type="button" class="erp-tab" data-erp-tab="ledger" role="tab" aria-selected="false">Traceability &amp; Ledger</button>
-        <button type="button" class="erp-tab" data-erp-tab="margins" role="tab" aria-selected="false">Margins &amp; Export</button>
+        <button type="button" class="erp-tab" data-erp-tab="procurement" role="tab" aria-selected="false">1. Suppliers &amp; Orders</button>
+        <button type="button" class="erp-tab" data-erp-tab="materials" role="tab" aria-selected="false">2. Materials &amp; Recipes</button>
+        <button type="button" class="erp-tab" data-erp-tab="production" role="tab" aria-selected="false">3. Batches &amp; QC</button>
+        <button type="button" class="erp-tab" data-erp-tab="partners" role="tab" aria-selected="false">4. Partners (B2B)</button>
+        <button type="button" class="erp-tab" data-erp-tab="ledger" role="tab" aria-selected="false">Stock History</button>
+        <button type="button" class="erp-tab" data-erp-tab="margins" role="tab" aria-selected="false">Profit &amp; Export</button>
       </div>
 
       <!-- 1. OVERVIEW -->
@@ -423,20 +423,27 @@ import MainLayout from '../layouts/MainLayout.astro';
     setTimeout(() => { toastEl.hidden = true; }, 4000);
   }
 
-  // Tabs
-  document.querySelectorAll<HTMLButtonElement>('.erp-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.erpTab;
-      document.querySelectorAll<HTMLButtonElement>('.erp-tab').forEach((b) => {
-        const active = b.dataset.erpTab === target;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-selected', String(active));
-      });
-      document.querySelectorAll<HTMLElement>('.erp-panel').forEach((p) => {
-        p.hidden = p.dataset.erpPanel !== target;
-      });
+  // Tabs (with URL #hash routing so /admin Management links jump directly to the right tab)
+  function switchErpTab(target?: string) {
+    if (!target) return;
+    const valid = document.querySelector<HTMLElement>(`.erp-panel[data-erp-panel="${target}"]`);
+    if (!valid) return;
+    document.querySelectorAll<HTMLButtonElement>('.erp-tab').forEach((b) => {
+      const active = b.dataset.erpTab === target;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
     });
+    document.querySelectorAll<HTMLElement>('.erp-panel').forEach((p) => {
+      p.hidden = p.dataset.erpPanel !== target;
+    });
+    if (location.hash !== `#${target}`) history.replaceState(null, '', `#${target}`);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.erp-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchErpTab(btn.dataset.erpTab));
   });
+
+  if (location.hash.length > 1) switchErpTab(location.hash.slice(1));
 
   // Adjustment entity toggle
   document.getElementById('adj-entity-type')?.addEventListener('change', (e) => {

@@ -93,29 +93,48 @@ for (const p of DEFAULT_PRODUCTS) {
           <div class="subtab-panel" id="tab-management">
             <div class="admin-block">
               <div class="admin-block-head">
-                <h2>Management</h2>
+                <h2>Daily operations</h2>
+                <div class="period-pills">
+                  <a href="/inventory" class="btn btn-secondary btn-sm">Open Inventory ↗</a>
+                  <a href="/erp" class="btn btn-primary btn-sm">Open ERP ↗</a>
+                </div>
               </div>
               <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                <a href="/erp#procurement" class="stat-card" style="text-decoration:none;color:inherit;">
+                  <dt>1 · BUY</dt>
+                  <dd style="font-size:1.25rem;margin-top:0.25rem;">Suppliers &amp; Orders ↗</dd>
+                  <span style="display:block;font-size:0.78rem;color:var(--text-secondary);margin-top:0.35rem;">Order bulk ingredients &amp; pouches.</span>
+                </a>
+                <a href="/erp#materials" class="stat-card" style="text-decoration:none;color:inherit;">
+                  <dt>2 · RECIPES</dt>
+                  <dd style="font-size:1.25rem;margin-top:0.25rem;">Materials &amp; Recipes ↗</dd>
+                  <span style="display:block;font-size:0.78rem;color:var(--text-secondary);margin-top:0.35rem;">Track raw stock &amp; pack cost.</span>
+                </a>
+                <a href="/erp#production" class="stat-card" style="text-decoration:none;color:inherit;">
+                  <dt>3 · PACK</dt>
+                  <dd style="font-size:1.25rem;margin-top:0.25rem;">Batches &amp; QC ↗</dd>
+                  <span style="display:block;font-size:0.78rem;color:var(--text-secondary);margin-top:0.35rem;">Release packs to live store stock.</span>
+                </a>
                 <a href="/inventory" class="stat-card" style="text-decoration:none;color:inherit;">
-                  <dt>WAREHOUSE</dt>
-                  <dd style="font-size:1.35rem;margin-top:0.25rem;">Inventory ↗</dd>
-                  <span style="display:block;font-size:0.8rem;color:var(--text-secondary);margin-top:0.35rem;">Opening stock, restocks &amp; sales.</span>
+                  <dt>4 · STOCK</dt>
+                  <dd style="font-size:1.25rem;margin-top:0.25rem;">Live Inventory ↗</dd>
+                  <span style="display:block;font-size:0.78rem;color:var(--text-secondary);margin-top:0.35rem;">Check what is ready to sell now.</span>
                 </a>
-                <a href="/erp" class="stat-card" style="text-decoration:none;color:inherit;">
-                  <dt>OPERATIONS &amp; B2B</dt>
-                  <dd style="font-size:1.35rem;margin-top:0.25rem;">ERP ↗</dd>
-                  <span style="display:block;font-size:0.8rem;color:var(--text-secondary);margin-top:0.35rem;">Materials, BOM, POs, batches &amp; partners.</span>
+                <a href="/erp#partners" class="stat-card" style="text-decoration:none;color:inherit;">
+                  <dt>5 · WHOLESALE</dt>
+                  <dd style="font-size:1.25rem;margin-top:0.25rem;">Partners (B2B) ↗</dd>
+                  <span style="display:block;font-size:0.78rem;color:var(--text-secondary);margin-top:0.35rem;">Approve businesses &amp; ship bulk.</span>
                 </a>
-                <a href="/reports" class="stat-card" style="text-decoration:none;color:inherit;">
-                  <dt>COMPLIANCE</dt>
-                  <dd style="font-size:1.35rem;margin-top:0.25rem;">Lab Reports ↗</dd>
-                  <span style="display:block;font-size:0.8rem;color:var(--text-secondary);margin-top:0.35rem;">NABL PDFs &amp; nutrition sheets.</span>
+                <a href="/erp#margins" class="stat-card" style="text-decoration:none;color:inherit;">
+                  <dt>6 · PROFIT</dt>
+                  <dd style="font-size:1.25rem;margin-top:0.25rem;">Profit &amp; Export ↗</dd>
+                  <span style="display:block;font-size:0.78rem;color:var(--text-secondary);margin-top:0.35rem;">Retail vs Club vs Partner margins.</span>
                 </a>
-                <a href="/partners" class="stat-card" style="text-decoration:none;color:inherit;">
-                  <dt>WHOLESALE</dt>
-                  <dd style="font-size:1.35rem;margin-top:0.25rem;">Partner Page ↗</dd>
-                  <span style="display:block;font-size:0.8rem;color:var(--text-secondary);margin-top:0.35rem;">Public B2B signup form.</span>
-                </a>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:0.65rem;margin-top:1rem;">
+                <a href="/erp#ledger" class="btn btn-secondary btn-sm">Stock History ↗</a>
+                <a href="/reports" class="btn btn-secondary btn-sm">Lab Reports ↗</a>
+                <a href="/partners" class="btn btn-secondary btn-sm">Public Partner Form ↗</a>
               </div>
             </div>
           </div>
