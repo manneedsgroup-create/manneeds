@@ -260,13 +260,14 @@ html.dark .storefront .cat-filter-btn.active {
 .storefront .product-desc {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   overflow: hidden;
   color: var(--text-secondary);
   font-size: .77rem;
-  line-height: 1.5;
+  line-height: 1.45;
   margin-bottom: .32rem;
 }
+.storefront .product-flavour { display: none; }
 .storefront .product-rating {
   display: flex;
   gap: .22rem;

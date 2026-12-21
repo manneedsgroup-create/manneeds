@@ -87,7 +87,7 @@ const initialReels = (await getReels(8))
       <div class="section-header-flex">
         <div>
           <h2 class="section-title" data-scroll-scale>Pantry favourites</h2>
-          <p class="section-subtitle">Find something for your snack break, your spice shelf or your morning toast.</p>
+          <p class="section-subtitle">Pure, oil-free essentials for every shelf.</p>
         </div>
         <span class="catalog-count" id="product-count-label" aria-live="polite">{bestsellers.length} products</span>
       </div>
@@ -213,14 +213,12 @@ const initialReels = (await getReels(8))
     <div class="container">
       <div class="tea-section-head">
         <div>
-          <span class="tea-eyebrow">MANNEEDS TEA COLLECTION · REBRANDED</span>
-          <h2 class="section-title" id="tea-collection-title" data-scroll-scale>Single-origin &amp; CTC Indian teas</h2>
-          <p class="section-subtitle">
-            From brisk Assam CTC granules to aromatic Darjeeling whole-leaf, BOP/FOP grades, green tea, and organic reserves.
-          </p>
+          <span class="tea-eyebrow">TEA COLLECTION</span>
+          <h2 class="section-title" id="tea-collection-title" data-scroll-scale>Indian teas</h2>
+          <p class="section-subtitle">Assam CTC, Darjeeling leaf, green tea &amp; organic reserves.</p>
         </div>
         <button type="button" class="btn btn-secondary tea-filter-jump" id="tea-filter-jump">
-          Shop &amp; add to bag ↑
+          Shop teas ↑
         </button>
       </div>
 
@@ -237,8 +235,7 @@ const initialReels = (await getReels(8))
               <h3 class="tea-card-title">
                 <a href={`/product/${tea.id}`}>{name}</a>
               </h3>
-              {tea.flavour && <p class="tea-card-flavour">{tea.flavour}</p>}
-              <p class="tea-card-desc">{tea.desc}</p>
+              <p class="tea-card-desc" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;">{tea.desc}</p>
               <div class="tea-card-foot">
                 <div class="tea-price-group">
                   <strong class="tea-price">{tea.price}</strong>
@@ -258,9 +255,9 @@ const initialReels = (await getReels(8))
   <!-- Good things go together Section -->
   <section class="section bundle-section" id="bundles">
     <div class="container">
-      <div class="section-header" style="text-align:center;margin-bottom:2.5rem;">
-        <h2 class="section-title" data-scroll-scale>Good things go together</h2>
-        <p class="section-subtitle">Three pantry bundles to order directly with us on WhatsApp.</p>
+      <div class="section-header" style="text-align:center;margin-bottom:2rem;">
+        <h2 class="section-title" data-scroll-scale>Bundles</h2>
+        <p class="section-subtitle">Order curated boxes on WhatsApp.</p>
       </div>
       <div class="bundle-grid">
         <div class="bundle-card">
@@ -346,9 +343,9 @@ const initialReels = (await getReels(8))
     <div class="container">
       <h2 class="section-title" id="quality-title" data-scroll-scale>Know what you’re buying</h2>
       <ul class="quality-grid">
-        <li><h3>Ingredients and flavours</h3><p>Check the flavour and listed ingredients on each product page before choosing a pack.</p></li>
-        <li><h3>Nutrition and lab reports</h3><p>See nutrition per 100 g and lab report details where they’re available.</p></li>
-        <li><h3>Storage and shelf life</h3><p>Find storage guidance on the product page and check the pack for its best-before date.</p></li>
+        <li><h3>Clear ingredients</h3><p>Full ingredient lists on every product page.</p></li>
+        <li><h3>Lab tested</h3><p>NABL nutrition &amp; safety reports available.</p></li>
+        <li><h3>Honest shelf life</h3><p>Storage tips and best-before dates on every pack.</p></li>
       </ul>
       <div style="display:flex;flex-wrap:wrap;gap:1.25rem;align-items:center;">
         <a href="#bestsellers" class="story-shop-link">Browse daily essentials <span aria-hidden="true">↗</span></a>
