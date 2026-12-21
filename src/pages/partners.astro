@@ -1,0 +1,145 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+---
+
+<MainLayout
+  title="Become a Business Partner | MANNEEDS Wholesale & B2B"
+  description="Partner with MANNEEDS for wholesale pricing on NABL-tested dried foods, raw honey, botanical powders, fruit slices, and artisanal teas."
+>
+  <section class="partner-hero">
+    <div class="container">
+      <span class="partner-eyebrow">MANNEEDS B2B &amp; WHOLESALE</span>
+      <h1>Partner with MANNEEDS</h1>
+      <p>Supply pure, oil-free, NABL lab-tested Indian pantry essentials to your store, café, hotel, or corporate gifting clients — with GST invoicing, batch traceability, and tiered partner pricing.</p>
+    </div>
+  </section>
+
+  <section class="partner-section">
+    <div class="container">
+      <div class="tier-grid">
+        <div class="tier-card">
+          <span class="tier-badge">Silver</span>
+          <strong>20% OFF</strong>
+          <p>Ideal for boutique retailers, health stores &amp; small resellers.</p>
+          <ul>
+            <li>Advance / COD payment terms</li>
+            <li>GST invoice &amp; NABL lab PDFs</li>
+            <li>All 37+ SKUs available</li>
+          </ul>
+        </div>
+        <div class="tier-card tier-gold">
+          <span class="tier-badge">Gold</span>
+          <strong>28% OFF</strong>
+          <p>For cafés, HoReCa kitchens &amp; repeat regional stockists.</p>
+          <ul>
+            <li>Net 15 credit options</li>
+            <li>Priority batch reservation</li>
+            <li>Bulk 500g / 1kg packing options</li>
+          </ul>
+        </div>
+        <div class="tier-card">
+          <span class="tier-badge">Platinum</span>
+          <strong>35% OFF</strong>
+          <p>For state distributors &amp; large corporate gifting orders.</p>
+          <ul>
+            <li>Net 30 credit terms</li>
+            <li>Dedicated account manager</li>
+            <li>Custom hampers &amp; white-label inquiry</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="partner-form-card">
+        <h2>Apply as a Business Partner</h2>
+        <p class="form-sub">Submit your business details below. Our team will review and approve your partner account in our ERP within 24–48 hours.</p>
+
+        <form id="partner-apply-form" class="partner-form">
+          <div class="pf-row">
+            <label>Company / Store Name *<input name="company_name" required placeholder="e.g. Green Leaf Organic Mart" /></label>
+            <label>Business Type *
+              <select name="partner_type" required>
+                <option value="retailer">Retail Store / Supermarket</option>
+                <option value="distributor">Distributor / Wholesaler</option>
+                <option value="cafe_horeca">Café / Restaurant / HoReCa</option>
+                <option value="corporate">Corporate Gifting</option>
+                <option value="reseller">Online Reseller</option>
+              </select>
+            </label>
+          </div>
+          <div class="pf-row">
+            <label>Contact Person *<input name="contact_name" required placeholder="Full name" /></label>
+            <label>Phone / WhatsApp *<input name="phone" required placeholder="+91 98765 43210" /></label>
+          </div>
+          <div class="pf-row">
+            <label>Business Email *<input name="email" type="email" required placeholder="buyer@company.com" /></label>
+            <label>City &amp; State *<input name="city" required placeholder="e.g. Kolkata, WB" /></label>
+          </div>
+          <label>GSTIN (optional)<input name="gstin" placeholder="19XXXXX0000X1Z5" /></label>
+          <label>Products &amp; Monthly Volume Notes
+            <textarea name="notes" rows="3" placeholder="Tell us which categories (powders, teas, honey, snacks, dried fruit) and approximate monthly volume you're interested in."></textarea>
+          </label>
+          <button type="submit" class="btn btn-primary" id="partner-submit-btn">Submit Partner Application</button>
+          <p class="pf-msg" id="partner-msg" hidden role="status"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</MainLayout>
+
+<style>
+  .partner-hero { padding: 4rem 0 2.5rem; background: var(--bg-base); text-align: center; }
+  .partner-eyebrow { display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; color: var(--mn-cta); margin-bottom: 0.5rem; }
+  .partner-hero h1 { font-family: var(--font-editorial); font-size: clamp(2.4rem, 4.8vw, 3.6rem); font-weight: 400; margin: 0 0 0.75rem; }
+  .partner-hero p { max-width: 62ch; margin: 0 auto; color: var(--text-secondary); line-height: 1.65; }
+  .partner-section { padding: 1.5rem 0 4.5rem; background: var(--bg-base); }
+  .tier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 2.5rem; }
+  .tier-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem; }
+  .tier-gold { border-color: var(--mn-cta); box-shadow: 0 0 0 1px var(--border-accent); }
+  .tier-badge { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; background: var(--bg-tint-orange); color: var(--mn-cta); margin-bottom: 0.6rem; }
+  .tier-card strong { display: block; font-family: var(--font-heading); font-size: 1.85rem; font-weight: 900; margin-bottom: 0.35rem; }
+  .tier-card p { font-size: 0.88rem; color: var(--text-secondary); margin: 0 0 0.85rem; }
+  .tier-card ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.84rem; color: var(--text-primary); }
+  .tier-card li::before { content: "✓ "; color: var(--mn-cta); font-weight: 800; }
+  .partner-form-card { max-width: 720px; margin: 0 auto; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 2rem; }
+  .partner-form-card h2 { font-family: var(--font-editorial); font-size: 2rem; font-weight: 400; margin: 0 0 0.35rem; }
+  .form-sub { color: var(--text-secondary); font-size: 0.9rem; margin: 0 0 1.25rem; }
+  .partner-form { display: flex; flex-direction: column; gap: 0.85rem; }
+  .pf-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; }
+  .partner-form label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
+  .partner-form input, .partner-form select, .partner-form textarea { padding: 0.65rem 0.8rem; border-radius: 10px; border: 1px solid var(--border-medium); background: var(--bg-base); color: var(--text-primary); font-size: 0.92rem; }
+  .pf-msg { margin: 0.5rem 0 0; padding: 0.75rem 1rem; border-radius: 10px; background: var(--bg-tint-green); color: var(--text-primary); font-size: 0.88rem; }
+  .pf-msg.is-error { background: rgba(192, 57, 43, 0.14); }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase';
+
+  const form = document.getElementById('partner-apply-form') as HTMLFormElement | null;
+  const btn = document.getElementById('partner-submit-btn') as HTMLButtonElement | null;
+  const msg = document.getElementById('partner-msg') as HTMLElement | null;
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!btn || !msg) return;
+    btn.disabled = true;
+    btn.textContent = 'Submitting…';
+    msg.hidden = true;
+
+    try {
+      const data = Object.fromEntries(new FormData(form).entries());
+      const { error } = await supabase.rpc('submit_partner_application', { p_data: data });
+      if (error) throw error;
+      form.reset();
+      msg.textContent = 'Thank you! Your business partner application has been received. Our team will reach out within 24–48 hours.';
+      msg.classList.remove('is-error');
+      msg.hidden = false;
+    } catch (err: any) {
+      msg.textContent = `Could not submit right now: ${err?.message || 'Please WhatsApp us on +91 97489 73335.'}`;
+      msg.classList.add('is-error');
+      msg.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Submit Partner Application';
+    }
+  });
+</script>

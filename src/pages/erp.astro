@@ -48,6 +48,7 @@ import MainLayout from '../layouts/MainLayout.astro';
       <!-- Tabs -->
       <div class="erp-tabs" role="tablist" aria-label="ERP modules">
         <button type="button" class="erp-tab active" data-erp-tab="overview" role="tab" aria-selected="true">Overview</button>
+        <button type="button" class="erp-tab" data-erp-tab="partners" role="tab" aria-selected="false">B2B Partners</button>
         <button type="button" class="erp-tab" data-erp-tab="materials" role="tab" aria-selected="false">Materials &amp; BOM</button>
         <button type="button" class="erp-tab" data-erp-tab="procurement" role="tab" aria-selected="false">Suppliers &amp; POs</button>
         <button type="button" class="erp-tab" data-erp-tab="production" role="tab" aria-selected="false">Production Batches</button>
@@ -260,11 +261,90 @@ import MainLayout from '../layouts/MainLayout.astro';
       <section class="erp-panel" data-erp-panel="margins" hidden>
         <div class="erp-card">
           <div class="erp-card-head">
-            <h3>SKU unit costing &amp; margin analysis</h3>
+            <h3>SKU unit costing &amp; channel margin analysis (B2C vs Club vs B2B Partner)</h3>
             <button type="button" class="btn btn-secondary btn-sm" id="erp-export-csv">Export CSV ↓</button>
           </div>
           <div class="erp-table-wrap">
-            <table class="erp-table"><thead><tr><th>Product</th><th>Pack</th><th>Selling</th><th>Club (−15%)</th><th>BOM COGS</th><th>Total COGS</th><th>Margin</th><th>Club Margin</th><th>Stock</th></tr></thead><tbody id="margins-table-body"></tbody></table>
+            <table class="erp-table"><thead><tr><th>Product</th><th>Pack</th><th>Retail (B2C)</th><th>Club (−15%)</th><th>Partner (−20%)</th><th>Total COGS</th><th>Retail Margin</th><th>Partner Margin</th><th>Stock</th></tr></thead><tbody id="margins-table-body"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. B2B PARTNERS (WHOLESALE CHANNEL) -->
+      <section class="erp-panel" data-erp-panel="partners" hidden>
+        <div class="erp-setup-banner" id="b2b-setup-banner" hidden>
+          <strong>B2B Partner tables not initialized yet.</strong>
+          <span>Run <code>supabase/erp_05_b2b_partners.sql</code> in Supabase SQL Editor, then refresh. Public partner sign-up page is live at <a href="/partners">/partners</a>.</span>
+        </div>
+
+        <div class="erp-kpis">
+          <div class="erp-kpi"><span>B2C Retail (30d)</span><strong id="kpi-b2c-rev">₹0</strong></div>
+          <div class="erp-kpi"><span>B2B Partner (30d)</span><strong id="kpi-b2b-rev">₹0</strong></div>
+          <div class="erp-kpi"><span>Approved Partners</span><strong id="kpi-b2b-approved">0</strong></div>
+          <div class="erp-kpi"><span>Pending Approvals</span><strong id="kpi-b2b-pending">0</strong></div>
+          <div class="erp-kpi"><span>Receivables Due</span><strong id="kpi-b2b-due">₹0</strong></div>
+        </div>
+
+        <div class="erp-grid-2">
+          <div class="erp-card">
+            <h3>Add business partner</h3>
+            <form id="erp-partner-form" class="erp-form">
+              <div class="erp-form-row">
+                <label>Company / Store Name *<input name="company_name" required placeholder="e.g. Green Leaf Organic Mart" /></label>
+                <label>Type<select name="partner_type"><option value="retailer">Retailer / Store</option><option value="distributor">Distributor</option><option value="cafe_horeca">Café / HoReCa</option><option value="corporate">Corporate Gifting</option><option value="reseller">Reseller</option></select></label>
+              </div>
+              <div class="erp-form-row">
+                <label>Contact Name<input name="contact_name" placeholder="Owner / Buyer" /></label>
+                <label>Phone<input name="phone" placeholder="+91…" /></label>
+                <label>Email<input name="email" type="email" placeholder="buyer@company.com" /></label>
+              </div>
+              <div class="erp-form-row">
+                <label>City<input name="city" placeholder="Kolkata" /></label>
+                <label>GSTIN<input name="gstin" placeholder="Optional" /></label>
+                <label>Tier<select name="tier"><option value="silver">Silver (20% off)</option><option value="gold">Gold (28% off)</option><option value="platinum">Platinum (35% off)</option></select></label>
+              </div>
+              <div class="erp-form-row">
+                <label>Credit Limit (₹)<input name="credit_limit" type="number" min="0" value="0" /></label>
+                <label>Payment Terms<select name="payment_terms"><option value="Advance">Advance</option><option value="Net 15">Net 15</option><option value="Net 30">Net 30</option><option value="COD">COD</option></select></label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Add Approved Partner</button>
+            </form>
+          </div>
+
+          <div class="erp-card">
+            <h3>Create B2B wholesale order</h3>
+            <form id="erp-b2b-order-form" class="erp-form">
+              <label>Business Partner *<select name="partner_id" id="b2b-partner-select" required></select></label>
+              <div class="erp-form-row">
+                <label>Product *<select name="product_id" id="b2b-product-select" required></select></label>
+                <label>Pack Weight<input name="variant_weight" value="100g" required /></label>
+                <label>Qty (packs) *<input name="quantity" type="number" min="1" value="20" required /></label>
+              </div>
+              <div class="erp-form-row">
+                <label>Retail Price (₹) *<input name="retail_price" id="b2b-retail-price" type="number" step="0.01" min="0" required /></label>
+                <label>GST %<input name="gst_rate" type="number" step="0.01" min="0" value="5" /></label>
+                <label>Batch # (trace)<input name="batch_no" placeholder="Optional" /></label>
+              </div>
+              <label>Notes<input name="notes" placeholder="Auto-applies partner tier discount" /></label>
+              <button type="submit" class="btn btn-primary btn-sm">Create Wholesale Order</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="erp-card">
+          <h3>B2B wholesale orders (dispatch deducts live storefront stock)</h3>
+          <div class="erp-table-wrap">
+            <table class="erp-table"><thead><tr><th>Order #</th><th>Partner</th><th>Items</th><th>Total</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead><tbody id="b2b-orders-body"></tbody></table>
+          </div>
+        </div>
+
+        <div class="erp-card">
+          <div class="erp-card-head">
+            <h3>Business partners &amp; applications</h3>
+            <a href="/partners" class="btn btn-secondary btn-sm" target="_blank">Public Signup Form ↗</a>
+          </div>
+          <div class="erp-table-wrap">
+            <table class="erp-table"><thead><tr><th>Company</th><th>Type</th><th>City / Contact</th><th>Tier</th><th>Total Ordered</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody id="b2b-partners-body"></tbody></table>
           </div>
         </div>
       </section>
@@ -320,16 +400,18 @@ import MainLayout from '../layouts/MainLayout.astro';
   import { createFirebaseDataClient, supabase } from '../lib/supabase';
   import { getProducts, type Product } from '../lib/db';
   import { escapeHtml } from '../lib/html';
-  import { erpApi, setErpClient, type ErpSkuMargin, type ErpWorkspace } from '../lib/erp';
+  import { erpApi, setErpClient, type ErpB2bWorkspace, type ErpSkuMargin, type ErpWorkspace } from '../lib/erp';
 
   const accessBox = document.getElementById('erp-access')!;
   const accessMsg = document.getElementById('erp-access-msg')!;
   const appEl = document.getElementById('erp-app')!;
   const toastEl = document.getElementById('erp-toast')!;
   const setupBanner = document.getElementById('erp-setup-banner')!;
+  const b2bSetupBanner = document.getElementById('b2b-setup-banner')!;
 
   let products: Product[] = [];
   let workspace: ErpWorkspace | null = null;
+  let b2bWorkspace: ErpB2bWorkspace | null = null;
   let margins: ErpSkuMargin[] = [];
 
   const money = (n: number | undefined | null) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -447,20 +529,71 @@ import MainLayout from '../layouts/MainLayout.astro';
           <td>${escapeHtml(mv.reason || '—')}</td><td>${escapeHtml(mv.actor_email || '—')}</td></tr>`).join('')
       : '<tr><td colspan="7">No movements recorded yet.</td></tr>';
 
-    // Margins
+    // Margins (Retail B2C vs Club vs B2B Partner Silver -20%)
     document.getElementById('margins-table-body')!.innerHTML = margins.length
       ? margins.map((m) => {
           const club = Math.round(m.selling_price * 0.85);
+          const partner = Math.round(m.selling_price * 0.80);
           const margin = m.selling_price - m.total_cogs;
           const pct = m.selling_price > 0 ? Math.round((margin / m.selling_price) * 100) : 0;
-          const clubMargin = club - m.total_cogs;
-          const clubPct = club > 0 ? Math.round((clubMargin / club) * 100) : 0;
-          const cls = m.total_cogs <= 0 ? '' : (clubPct < 20 ? 'badge-bad' : clubPct < 35 ? 'badge-warn' : 'badge-ok');
-          return `<tr><td>${escapeHtml(m.product_name)}</td><td>${escapeHtml(m.variant_weight)}</td><td>${money(m.selling_price)}</td><td>${money(club)}</td>
-            <td>${money(m.bom_cogs)}</td><td>${money(m.total_cogs)}</td>
-            <td>${money(margin)} (${pct}%)</td><td><span class="badge-pill ${cls}">${money(clubMargin)} (${clubPct}%)</span></td><td>${m.available_stock}</td></tr>`;
+          const pMargin = partner - m.total_cogs;
+          const pPct = partner > 0 ? Math.round((pMargin / partner) * 100) : 0;
+          const cls = m.total_cogs <= 0 ? '' : (pPct < 15 ? 'badge-bad' : pPct < 30 ? 'badge-warn' : 'badge-ok');
+          return `<tr><td>${escapeHtml(m.product_name)}</td><td>${escapeHtml(m.variant_weight)}</td><td>${money(m.selling_price)}</td><td>${money(club)}</td><td>${money(partner)}</td>
+            <td>${money(m.total_cogs)}</td>
+            <td>${money(margin)} (${pct}%)</td><td><span class="badge-pill ${cls}">${money(pMargin)} (${pPct}%)</span></td><td>${m.available_stock}</td></tr>`;
         }).join('')
       : '<tr><td colspan="9">No SKUs found.</td></tr>';
+
+    // B2B Partners tab
+    const b2bProdSel = document.getElementById('b2b-product-select');
+    if (b2bProdSel) {
+      b2bProdSel.innerHTML = products.map((p) => {
+        const numPrice = Number(String(p.variants?.[0]?.price || p.price || '').replace(/[^\d.]/g, '')) || 0;
+        return `<option value="${p.id}" data-price="${numPrice}">#${p.id} ${escapeHtml(p.name)} (${money(numPrice)})</option>`;
+      }).join('');
+      const firstPrice = (b2bProdSel as HTMLSelectElement).selectedOptions[0]?.dataset.price;
+      const priceInput = document.getElementById('b2b-retail-price') as HTMLInputElement | null;
+      if (priceInput && !priceInput.value && firstPrice) priceInput.value = firstPrice;
+    }
+
+    if (b2bWorkspace) {
+      const s = b2bWorkspace.summary;
+      document.getElementById('kpi-b2c-rev')!.textContent = money(s.b2c_revenue_30d);
+      document.getElementById('kpi-b2b-rev')!.textContent = money(s.b2b_revenue_30d);
+      document.getElementById('kpi-b2b-approved')!.textContent = String(s.approved_partners);
+      document.getElementById('kpi-b2b-pending')!.textContent = String(s.pending_applications);
+      document.getElementById('kpi-b2b-due')!.textContent = money(s.receivables_due);
+
+      const approved = b2bWorkspace.partners.filter((p) => p.status === 'approved');
+      document.getElementById('b2b-partner-select')!.innerHTML = approved.length
+        ? approved.map((p) => `<option value="${p.id}">${escapeHtml(p.company_name)} (${escapeHtml(p.tier)} · ${p.discount_pct}% off)</option>`).join('')
+        : '<option value="">Approve or add a partner first</option>';
+
+      document.getElementById('b2b-orders-body')!.innerHTML = b2bWorkspace.orders.length
+        ? b2bWorkspace.orders.map((o) => `<tr><td>${escapeHtml(o.order_no)}</td><td>${escapeHtml(o.company_name)}</td>
+            <td>${o.items.map((i) => `${escapeHtml(i.product_name)} × ${i.quantity}`).join(', ')}</td>
+            <td>${money(o.total_amount)}</td>
+            <td><span class="badge-pill ${o.status === 'dispatched' || o.status === 'delivered' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(o.status)}</span></td>
+            <td><span class="badge-pill ${o.payment_status === 'paid' ? 'badge-ok' : 'badge-bad'}">${escapeHtml(o.payment_status)}</span></td>
+            <td>
+              ${o.status !== 'dispatched' && o.status !== 'delivered' ? `<button type="button" class="btn-xs btn-xs-cta" data-b2b-dispatch="${o.id}">Dispatch</button>` : ''}
+              ${o.payment_status !== 'paid' ? `<button type="button" class="btn-xs" data-b2b-paid="${o.id}">Mark Paid</button>` : 'Settled'}
+            </td></tr>`).join('')
+        : '<tr><td colspan="7">No B2B wholesale orders yet.</td></tr>';
+
+      document.getElementById('b2b-partners-body')!.innerHTML = b2bWorkspace.partners.length
+        ? b2bWorkspace.partners.map((p) => `<tr><td>${escapeHtml(p.company_name)}</td><td>${escapeHtml(p.partner_type)}</td>
+            <td>${escapeHtml(p.city || '—')} · ${escapeHtml(p.phone || p.email || '')}</td>
+            <td>${escapeHtml(p.tier)} (${p.discount_pct}%)</td><td>${money(p.total_ordered)}</td><td>${money(p.outstanding_balance)}</td>
+            <td><span class="badge-pill ${p.status === 'approved' ? 'badge-ok' : p.status === 'pending' ? 'badge-warn' : 'badge-bad'}">${escapeHtml(p.status)}</span></td>
+            <td>
+              ${p.status === 'pending' ? `<button type="button" class="btn-xs btn-xs-cta" data-partner-status="${p.id}" data-next="approved">Approve</button>` : ''}
+              ${p.status === 'approved' ? `<button type="button" class="btn-xs" data-partner-status="${p.id}" data-next="suspended">Suspend</button>` : ''}
+              ${p.status === 'suspended' ? `<button type="button" class="btn-xs btn-xs-cta" data-partner-status="${p.id}" data-next="approved">Re-activate</button>` : ''}
+            </td></tr>`).join('')
+        : '<tr><td colspan="8">No partners yet. Add one above or share /partners.</td></tr>';
+    }
   }
 
   async function loadAll() {
@@ -483,6 +616,14 @@ import MainLayout from '../layouts/MainLayout.astro';
       document.getElementById('kpi-expiring')!.textContent = String(summary.expiring_within_60d);
       document.getElementById('kpi-fin-units')!.textContent = String(summary.finished_units);
       document.getElementById('kpi-low-prod')!.textContent = String(summary.low_products);
+
+      try {
+        b2bWorkspace = await erpApi.getB2bWorkspace();
+        b2bSetupBanner.hidden = true;
+      } catch {
+        b2bWorkspace = null;
+        b2bSetupBanner.hidden = false;
+      }
       renderAll();
     } catch (err: any) {
       const msg = String(err?.message || err);
@@ -660,7 +801,75 @@ import MainLayout from '../layouts/MainLayout.astro';
         showToast(`Batch released! +${actual} packs added to live storefront stock.`);
         await loadAll();
       } catch (err: any) { showToast(err.message, true); }
+      return;
     }
+    const partnerStatusBtn = t.closest<HTMLButtonElement>('[data-partner-status]');
+    if (partnerStatusBtn) {
+      try {
+        await erpApi.upsertPartner({ id: Number(partnerStatusBtn.dataset.partnerStatus), status: partnerStatusBtn.dataset.next });
+        showToast(`Partner status updated to ${partnerStatusBtn.dataset.next}.`);
+        await loadAll();
+      } catch (err: any) { showToast(err.message, true); }
+      return;
+    }
+    const dispBtn = t.closest<HTMLButtonElement>('[data-b2b-dispatch]');
+    if (dispBtn) {
+      const inv = window.prompt('GST Invoice number (optional):') || '';
+      try {
+        await erpApi.dispatchB2bOrder(Number(dispBtn.dataset.b2bDispatch), inv);
+        showToast('B2B order dispatched & live stock deducted!');
+        await loadAll();
+      } catch (err: any) { showToast(err.message, true); }
+      return;
+    }
+    const paidBtn = t.closest<HTMLButtonElement>('[data-b2b-paid]');
+    if (paidBtn) {
+      try {
+        await erpApi.markB2bPaid(Number(paidBtn.dataset.b2bPaid));
+        showToast('B2B invoice marked paid.');
+        await loadAll();
+      } catch (err: any) { showToast(err.message, true); }
+    }
+  });
+
+  // B2B form listeners
+  document.getElementById('b2b-product-select')?.addEventListener('change', (e) => {
+    const sel = e.target as HTMLSelectElement;
+    const price = sel.selectedOptions[0]?.dataset.price || '';
+    const input = document.getElementById('b2b-retail-price') as HTMLInputElement | null;
+    if (input && price) input.value = price;
+  });
+
+  document.getElementById('erp-partner-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    try {
+      await erpApi.upsertPartner({ ...Object.fromEntries(f.entries()), status: 'approved' });
+      (e.target as HTMLFormElement).reset();
+      showToast('Business partner added & approved.');
+      await loadAll();
+    } catch (err: any) { showToast(err.message, true); }
+  });
+
+  document.getElementById('erp-b2b-order-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    try {
+      await erpApi.createB2bOrder({
+        p_partner_id: Number(f.get('partner_id')),
+        p_notes: String(f.get('notes') || ''),
+        p_items: [{
+          product_id: Number(f.get('product_id')),
+          variant_weight: String(f.get('variant_weight') || '100g'),
+          quantity: Number(f.get('quantity')),
+          retail_price: Number(f.get('retail_price')),
+          gst_rate: Number(f.get('gst_rate') || 5),
+          batch_no: String(f.get('batch_no') || '')
+        }]
+      });
+      showToast('B2B wholesale order created.');
+      await loadAll();
+    } catch (err: any) { showToast(err.message, true); }
   });
 
   // Export margins CSV

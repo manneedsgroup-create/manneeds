@@ -157,6 +157,68 @@ export interface ErpSkuMargin {
   available_stock: number;
 }
 
+export interface ErpPartner {
+  id: number;
+  company_name: string;
+  partner_type: 'distributor' | 'retailer' | 'cafe_horeca' | 'corporate' | 'reseller';
+  contact_name?: string;
+  email?: string;
+  phone?: string;
+  gstin?: string;
+  city?: string;
+  tier: 'silver' | 'gold' | 'platinum';
+  discount_pct: number;
+  credit_limit: number;
+  payment_terms: string;
+  status: 'pending' | 'approved' | 'suspended';
+  total_ordered: number;
+  outstanding_balance: number;
+  notes?: string;
+}
+
+export interface ErpB2bOrder {
+  id: number;
+  order_no: string;
+  partner_id: number;
+  company_name: string;
+  partner_tier: string;
+  status: string;
+  payment_status: string;
+  invoice_no?: string;
+  subtotal: number;
+  discount_amount: number;
+  gst_amount: number;
+  total_amount: number;
+  order_date: string;
+  dispatched_at?: string;
+  paid_at?: string;
+  notes?: string;
+  items: {
+    id: number;
+    product_id: number;
+    product_name: string;
+    variant_weight: string;
+    quantity: number;
+    retail_price: number;
+    discount_pct: number;
+    unit_price: number;
+    gst_rate: number;
+    batch_no?: string;
+  }[];
+}
+
+export interface ErpB2bWorkspace {
+  summary: {
+    b2c_revenue_30d: number;
+    b2b_revenue_30d: number;
+    approved_partners: number;
+    pending_applications: number;
+    receivables_due: number;
+  };
+  partners: ErpPartner[];
+  orders: ErpB2bOrder[];
+}
+
 async function rpc<T>(fn: string, params?: Record<string, unknown>): Promise<T> {
   const { data, error } = await activeErpClient.rpc(fn, params);
   if (error) throw new Error(error.message);
@@ -212,5 +274,23 @@ export const erpApi = {
     p_variant_weight: string;
     p_qty_delta: number;
     p_reason: string;
-  }) => rpc('erp_log_adjustment', params)
+  }) => rpc('erp_log_adjustment', params),
+  getB2bWorkspace: () => rpc<ErpB2bWorkspace>('erp_get_b2b_workspace'),
+  upsertPartner: (data: Record<string, unknown>) => rpc<ErpPartner>('erp_upsert_partner', { p_data: data }),
+  createB2bOrder: (params: {
+    p_partner_id: number;
+    p_notes: string;
+    p_items: {
+      product_id: number;
+      variant_weight: string;
+      quantity: number;
+      retail_price: number;
+      discount_pct?: number;
+      gst_rate: number;
+      batch_no?: string;
+    }[];
+  }) => rpc('erp_create_b2b_order', params),
+  dispatchB2bOrder: (orderId: number, invoiceNo?: string) =>
+    rpc('erp_dispatch_b2b_order', { p_order_id: orderId, p_invoice_no: invoiceNo || null }),
+  markB2bPaid: (orderId: number) => rpc('erp_mark_b2b_paid', { p_order_id: orderId })
 };
