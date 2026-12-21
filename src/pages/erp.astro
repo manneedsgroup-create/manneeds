@@ -926,7 +926,7 @@ import MainLayout from '../layouts/MainLayout.astro';
     }
   });
 
-  async function sendInvoiceNotification(inv: ErpInvoice, via: 'whatsapp' | 'sms') {
+  async function sendInvoiceNotification(inv: ErpInvoice, via: 'whatsapp' | 'sms' | 'auto') {
     try {
       const res = await fetch('/api/send-invoice', {
         method: 'POST',
@@ -934,13 +934,13 @@ import MainLayout from '../layouts/MainLayout.astro';
         body: JSON.stringify({ invoice: inv, channel: via, phone: inv.customer_phone })
       });
       const result = await res.json();
+      const ch: 'whatsapp' | 'sms' = result.channel === 'sms' ? 'sms' : (via === 'sms' ? 'sms' : 'whatsapp');
       if (result.sent) {
-        await erpApi.markInvoiceSent(inv.id, via, 'sent', `Sent via ${result.provider}`);
-        showToast(`Invoice sent via ${result.provider}!`);
+        await erpApi.markInvoiceSent(inv.id, ch, 'sent', `Sent silently via ${result.provider}`);
+        showToast(`Invoice ${inv.invoice_no} sent silently via ${result.provider}.`);
       } else {
-        await erpApi.markInvoiceSent(inv.id, via, 'pending', result.reason || 'Manual link opened');
-        if (result.whatsappUrl) window.open(result.whatsappUrl, '_blank', 'noopener');
-        showToast(result.reason || 'Opened pre-filled WhatsApp link.');
+        await erpApi.markInvoiceSent(inv.id, ch, 'failed', result.reason || 'Backend provider not configured');
+        showToast(result.reason || 'Silent sending not configured on Vercel yet.', true);
       }
       await loadAll();
     } catch (err: any) {
@@ -989,7 +989,7 @@ import MainLayout from '../layouts/MainLayout.astro';
       });
       form.reset();
       showToast(`Invoice ${created.invoice_no} created with auto batch #!`);
-      await sendInvoiceNotification(created, 'whatsapp');
+      await sendInvoiceNotification(created, 'auto');
     } catch (err: any) {
       showToast(err?.message || 'Failed to generate invoice', true);
     }

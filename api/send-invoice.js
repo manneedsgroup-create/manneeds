@@ -45,7 +45,9 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
     const invoice = body.invoice || {};
-    const channel = body.channel === 'sms' ? 'sms' : 'whatsapp';
+    const channel = body.channel === 'sms' ? 'sms' : (body.channel === 'auto' ? 'auto' : 'whatsapp');
+    const tryWhatsApp = channel === 'whatsapp' || channel === 'auto';
+    const trySms = channel === 'sms' || channel === 'auto';
     const phone = normalizeIndianPhone(body.phone || invoice.customer_phone);
     const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://manneeds.vercel.app').replace(/\/+$/, '');
 
@@ -61,14 +63,14 @@ export default async function handler(req, res) {
     if (!phone) {
       return res.status(200).json({
         sent: false,
-        provider: 'wa_link',
+        provider: 'none',
         whatsappUrl: waLink,
         reason: 'Missing customer phone number'
       });
     }
 
-    // 1) Meta WhatsApp Cloud API
-    if (channel === 'whatsapp' && process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID) {
+    // 1) Meta WhatsApp Cloud API (silent backend send)
+    if (tryWhatsApp && process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID) {
       const waRes = await fetch(
         `https://graph.facebook.com/v20.0/${process.env.WHATSAPP_PHONE_ID}/messages`,
         {
@@ -86,18 +88,23 @@ export default async function handler(req, res) {
         }
       );
       if (waRes.ok) {
-        return res.status(200).json({ sent: true, provider: 'meta_whatsapp', whatsappUrl: waLink });
+        return res.status(200).json({ sent: true, channel: 'whatsapp', provider: 'meta_whatsapp', whatsappUrl: waLink });
       }
       const errText = await waRes.text();
-      return res.status(200).json({ sent: false, provider: 'wa_link', whatsappUrl: waLink, reason: `WhatsApp API ${waRes.status}: ${errText.slice(0, 120)}` });
+      if (channel !== 'auto') {
+        return res.status(200).json({ sent: false, channel: 'whatsapp', provider: 'meta_whatsapp', whatsappUrl: waLink, reason: `WhatsApp API ${waRes.status}: ${errText.slice(0, 120)}` });
+      }
     }
 
-    // 2) Twilio WhatsApp or SMS
+    // 2) Twilio WhatsApp or SMS (silent backend send)
     if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
-      const from = channel === 'whatsapp' ? process.env.TWILIO_FROM_WHATSAPP : process.env.TWILIO_FROM_SMS;
-      if (from) {
-        const toAddr = channel === 'whatsapp' ? `whatsapp:+${phone}` : `+${phone}`;
-        const params = new URLSearchParams({ From: from, To: toAddr, Body: message });
+      const attempts = [];
+      if (tryWhatsApp && process.env.TWILIO_FROM_WHATSAPP) attempts.push({ ch: 'whatsapp', from: process.env.TWILIO_FROM_WHATSAPP });
+      if (trySms && process.env.TWILIO_FROM_SMS) attempts.push({ ch: 'sms', from: process.env.TWILIO_FROM_SMS });
+
+      for (const att of attempts) {
+        const toAddr = att.ch === 'whatsapp' ? `whatsapp:+${phone}` : `+${phone}`;
+        const params = new URLSearchParams({ From: att.from, To: toAddr, Body: message });
         const auth = Buffer.from(`${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
         const twRes = await fetch(
           `https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Messages.json`,
@@ -111,14 +118,13 @@ export default async function handler(req, res) {
           }
         );
         if (twRes.ok) {
-          return res.status(200).json({ sent: true, provider: `twilio_${channel}`, whatsappUrl: waLink });
+          return res.status(200).json({ sent: true, channel: att.ch, provider: `twilio_${att.ch}`, whatsappUrl: waLink });
         }
-        return res.status(200).json({ sent: false, provider: 'wa_link', whatsappUrl: waLink, reason: `Twilio HTTP ${twRes.status}` });
       }
     }
 
-    // 3) Fast2SMS (India SMS)
-    if (channel === 'sms' && process.env.FAST2SMS_API_KEY) {
+    // 3) Fast2SMS India SMS (silent backend send)
+    if (trySms && process.env.FAST2SMS_API_KEY) {
       const num10 = phone.slice(-10);
       const smsRes = await fetch('https://www.fast2sms.com/dev/bulkV2', {
         method: 'POST',
@@ -134,18 +140,17 @@ export default async function handler(req, res) {
         })
       });
       if (smsRes.ok) {
-        return res.status(200).json({ sent: true, provider: 'fast2sms', whatsappUrl: waLink });
+        return res.status(200).json({ sent: true, channel: 'sms', provider: 'fast2sms', whatsappUrl: waLink });
       }
-      return res.status(200).json({ sent: false, provider: 'wa_link', whatsappUrl: waLink, reason: `Fast2SMS HTTP ${smsRes.status}` });
+      return res.status(200).json({ sent: false, channel: 'sms', provider: 'fast2sms', whatsappUrl: waLink, reason: `Fast2SMS HTTP ${smsRes.status}` });
     }
 
-    // 4) Zero-config fallback (no paid API keys set on Vercel yet)
+    // 4) No credentials configured yet
     return res.status(200).json({
       sent: false,
-      provider: 'wa_link',
+      provider: 'not_configured',
       whatsappUrl: waLink,
-      message,
-      reason: `No ${channel.toUpperCase()} API keys configured on Vercel yet — opening pre-filled WhatsApp link.`
+      reason: 'Add WHATSAPP_TOKEN + WHATSAPP_PHONE_ID (or FAST2SMS_API_KEY / TWILIO_*) in Vercel Environment Variables to enable silent sending.'
     });
   } catch (err) {
     return res.status(500).json({ error: err?.message || 'Invoice send failed' });
