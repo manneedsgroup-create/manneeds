@@ -1,4 +1,11 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+
+let activeErpClient: SupabaseClient = supabase;
+
+export function setErpClient(client: SupabaseClient) {
+  activeErpClient = client;
+}
 
 export interface ErpSummary {
   raw_material_value: number;
@@ -151,7 +158,7 @@ export interface ErpSkuMargin {
 }
 
 async function rpc<T>(fn: string, params?: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.rpc(fn, params);
+  const { data, error } = await activeErpClient.rpc(fn, params);
   if (error) throw new Error(error.message);
   return data as T;
 }

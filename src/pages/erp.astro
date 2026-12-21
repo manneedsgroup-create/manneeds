@@ -317,10 +317,10 @@ import MainLayout from '../layouts/MainLayout.astro';
 
 <script>
   import { firebaseAuth, onAuthStateChanged } from '../lib/firebase';
-  import { supabase } from '../lib/supabase';
+  import { createFirebaseDataClient, supabase } from '../lib/supabase';
   import { getProducts, type Product } from '../lib/db';
   import { escapeHtml } from '../lib/html';
-  import { erpApi, type ErpSkuMargin, type ErpWorkspace } from '../lib/erp';
+  import { erpApi, setErpClient, type ErpSkuMargin, type ErpWorkspace } from '../lib/erp';
 
   const accessBox = document.getElementById('erp-access')!;
   const accessMsg = document.getElementById('erp-access-msg')!;
@@ -495,9 +495,15 @@ import MainLayout from '../layouts/MainLayout.astro';
 
   async function checkAccess() {
     try {
-      const { data: role, error } = await supabase.rpc('store_staff_role');
+      const fbUser = firebaseAuth.currentUser;
+      const client = fbUser ? createFirebaseDataClient(() => fbUser.getIdToken()) : supabase;
+      setErpClient(client);
+
+      const { data: role, error } = await client.rpc('store_staff_role');
       if (error || !role) {
-        accessMsg.textContent = 'Sign in with a MANNEEDS staff account in Store Admin to open the ERP.';
+        accessMsg.textContent = fbUser
+          ? `Signed in as ${fbUser.email || 'user'}, but this account is not authorized in store_staff_accounts.`
+          : 'Sign in with a MANNEEDS staff account in Store Admin to open the ERP.';
         accessBox.hidden = false;
         appEl.hidden = true;
         return;
