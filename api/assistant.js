@@ -352,7 +352,7 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             model: modelName,
             temperature: 0.4,
-            max_tokens: 1200,
+            max_tokens: 3000,
             ...(openAiCompatible.mode === 'openrouter' ? { reasoning: { exclude: true } } : {}),
             ...(openAiCompatible.mode === 'groq-llama' ? { response_format: { type: 'json_object' } } : {}),
             messages: [
