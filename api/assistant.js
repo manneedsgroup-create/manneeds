@@ -325,7 +325,46 @@ export default async function handler(req, res) {
 
     let fallbackReason = 'no_api_key';
 
-    // 1) Open-Source LLMs via Groq / OpenRouter / any OpenAI-compatible endpoint
+    // 1) Gemini Flash first when configured (fast ~1s structured JSON replies)
+    const geminiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_MANNEEDS;
+    if (geminiKey) {
+      const gCtrl = new AbortController();
+      const gTimer = setTimeout(() => gCtrl.abort(), 8000);
+      try {
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: 'POST',
+            signal: gCtrl.signal,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: promptText }] }],
+              generationConfig: {
+                responseMimeType: 'application/json',
+                temperature: 0.35,
+                maxOutputTokens: 1200
+              }
+            })
+          }
+        );
+
+        if (geminiRes.ok) {
+          const geminiJson = await geminiRes.json();
+          const out = normalizeOutput(geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text, 'gemini');
+          if (out) return res.status(200).json({ ...out, model: 'gemini-2.5-flash' });
+          fallbackReason = 'gemini_empty_response';
+        } else {
+          const gErr = await geminiRes.text().catch(() => '');
+          fallbackReason = `gemini_http_${geminiRes.status}:${gErr.slice(0, 80)}`;
+        }
+      } catch {
+        fallbackReason = 'gemini_timeout_or_err';
+      } finally {
+        clearTimeout(gTimer);
+      }
+    }
+
+    // 2) Open-Source LLMs via Groq / OpenRouter / any OpenAI-compatible endpoint
     const openAiCompatible = process.env.GROQ_API_KEY
       ? {
           url: 'https://api.groq.com/openai/v1/chat/completions',
@@ -407,35 +446,6 @@ export default async function handler(req, res) {
         } finally {
           clearTimeout(timer);
         }
-      }
-    }
-
-    // 2) Gemini fallback if configured
-    const geminiKey = process.env.GEMINI_API_KEY;
-    if (geminiKey) {
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: promptText }] }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              temperature: 0.4,
-              maxOutputTokens: 500
-            }
-          })
-        }
-      );
-
-      if (geminiRes.ok) {
-        const geminiJson = await geminiRes.json();
-        const out = normalizeOutput(geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text, 'gemini');
-        if (out) return res.status(200).json(out);
-        fallbackReason = 'gemini_empty_response';
-      } else {
-        fallbackReason = `gemini_http_${geminiRes.status}`;
       }
     }
 
