@@ -69,24 +69,61 @@ export default async function handler(req, res) {
       });
     }
 
-    // 1) Meta WhatsApp Cloud API (silent backend send)
+    // 1) Meta WhatsApp Cloud API (silent backend send via approved Utility Template `manneeds_invoice` or text)
     if (tryWhatsApp && process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID) {
-      const waRes = await fetch(
-        `https://graph.facebook.com/v20.0/${process.env.WHATSAPP_PHONE_ID}/messages`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            messaging_product: 'whatsapp',
-            to: phone,
-            type: 'text',
-            text: { body: message, preview_url: true }
-          })
-        }
-      );
+      const items = Array.isArray(invoice.items) ? invoice.items : [];
+      const batchSummary = items.map((i) => i.batch_no).filter(Boolean).join(', ') || 'See invoice PDF';
+      const invUrl = `${siteUrl}/invoice?no=${encodeURIComponent(invoice.invoice_no)}`;
+      const templateName = process.env.WHATSAPP_TEMPLATE_NAME || 'manneeds_invoice';
+      const templateLang = process.env.WHATSAPP_TEMPLATE_LANG || 'en';
+
+      const waEndpoint = `https://graph.facebook.com/v20.0/${process.env.WHATSAPP_PHONE_ID}/messages`;
+      const waHeaders = {
+        Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
+        'Content-Type': 'application/json'
+      };
+
+      // First try the approved Utility Template (works for ANY customer, even outside the 24h window)
+      const tmplRes = await fetch(waEndpoint, {
+        method: 'POST',
+        headers: waHeaders,
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: phone,
+          type: 'template',
+          template: {
+            name: templateName,
+            language: { code: templateLang },
+            components: [
+              {
+                type: 'body',
+                parameters: [
+                  { type: 'text', text: String(invoice.customer_name || 'Customer') },
+                  { type: 'text', text: String(invoice.invoice_no) },
+                  { type: 'text', text: Number(invoice.total_amount || 0).toFixed(2) },
+                  { type: 'text', text: batchSummary },
+                  { type: 'text', text: invUrl }
+                ]
+              }
+            ]
+          }
+        })
+      });
+      if (tmplRes.ok) {
+        return res.status(200).json({ sent: true, channel: 'whatsapp', provider: 'meta_whatsapp_template', whatsappUrl: waLink });
+      }
+
+      // Fallback to free-form text (works if customer messaged in the last 24h)
+      const waRes = await fetch(waEndpoint, {
+        method: 'POST',
+        headers: waHeaders,
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: phone,
+          type: 'text',
+          text: { body: message, preview_url: true }
+        })
+      });
       if (waRes.ok) {
         return res.status(200).json({ sent: true, channel: 'whatsapp', provider: 'meta_whatsapp', whatsappUrl: waLink });
       }
