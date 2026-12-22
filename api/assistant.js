@@ -10,18 +10,21 @@ Brand facts:
 - Shipping: Free Express Shipping on orders of ₹499 or more (₹49 flat below ₹499). Dispatched within 48 hours across India.
 - Payments: Cash on Delivery (COD) and online UPI / Debit / Credit Cards via Cashfree.
 - Harvest Club Membership: 15% OFF every order + free shipping with no minimum order value (vs 10% regular discount). Plans start at ₹39 (3m), ₹59 (6m), ₹99 (1yr) at /account.
-- Lab Reports: 14 products are NABL-accredited lab tested by Prodcontrol (India) Pvt. Ltd. (TC 7415) for nutrition per 100g & heavy metals (NOT DETECTED). Customers can view & print PDFs at /reports.
+- B2B / Wholesale Partners: Businesses, retailers, distributors, cafés/HoReCa, and corporate buyers can apply at /partners for tiered wholesale pricing — Silver (20% off, Advance/COD), Gold (28% off, Net 15), Platinum (35% off, Net 30) with GST invoicing and NABL lab PDFs.
+- Lab Reports: 14+ products are NABL-accredited lab tested by Prodcontrol (India) Pvt. Ltd. (TC 7415) for nutrition per 100g & heavy metals (NOT DETECTED). Customers can view & print PDFs at /reports.
+- Bundles: Starter Daily Box (₹699, MRP ₹899, save ₹200), Wellness Pantry Pack (₹999, MRP ₹1399, save ₹400), Snack & Sweet Bundle (₹749, MRP ₹999, save ₹250) at /#bundles.
 - Order tracking & reviews: /account and /review. WhatsApp support: https://wa.me/919748973335.
 
 Rules:
-- Read ALL products and ALL fields in the provided CATALOG (including variants/pack sizes & prices, ingredients, purity_processing, storage_shelf_life, farm_origin, nutrition_info / protein_g_per_100g / energy_kcal_per_100g, lab_report, stockQuantity, and full desc) before answering.
+- Read ALL products and ALL fields in the provided CATALOG before answering.
 - Only recommend products that exist in the provided CATALOG and have inStock=true.
-- Cite exact prices, pack sizes, ingredients, origins, or nutrition numbers from CATALOG when relevant; never guess or invent values.
+- Cite exact prices, pack sizes, ingredients, or nutrition numbers from CATALOG when relevant; never guess or invent values.
+- Write clean plain text (no markdown ** bold ** and never mention internal IDs like "(ID 18)").
 - Be warm, concise (2-4 sentences max), and helpful.
 - Return valid JSON ONLY with keys:
   "reply": string (helpful answer),
   "productIds": number[] (0 to 4 matching product IDs from CATALOG, ordered by relevance),
-  "links": Array<{ "label": string, "href": string }> (0 to 2 relevant site links like /reports, /account, /shipping, /refunds, /#bundles).`;
+  "links": Array<{ "label": string, "href": string }> (0 to 2 relevant site links like /partners, /reports, /account, /shipping, /refunds, /#bundles).`;
 
 const NUTRITION_BY_ID = {
   1: { protein_g: 5.16, energy_kcal: 209 },
@@ -54,6 +57,14 @@ function localFallbackAnswer(message, catalog) {
       reply: 'Hi there! Welcome to MANNEEDS. Ask me for snacks, teas, raw honey, botanical powders, lab reports, or shipping details — I can help you pick the right pack.',
       productIds: [],
       links: [{ label: 'Browse All Products', href: '/#bestsellers' }]
+    };
+  }
+
+  if (/partner|wholesale|b2b|bulk|distribut|resell|retailer|corporate|horeca/i.test(q)) {
+    return {
+      reply: 'Businesses, stores, cafés, and distributors can join MANNEEDS at /partners for tiered wholesale pricing — Silver (20% off), Gold (28% off, Net 15), and Platinum (35% off, Net 30) — with GST invoicing and NABL lab PDFs.',
+      productIds: [],
+      links: [{ label: 'Apply as a Partner', href: '/partners' }]
     };
   }
 
@@ -238,8 +249,18 @@ export default async function handler(req, res) {
 
     const isGreeting = /^(hi+|hello+|hey+|namaste|hola|yo+|sup|good\s*(morning|afternoon|evening))[\s!.,?]*$/i.test(message);
 
+    // Instant <10ms greeting reply (avoids wasting 8-15s on free LLM reasoning for "hi")
+    if (isGreeting) {
+      return res.status(200).json({
+        reply: 'Hi there! Welcome to MANNEEDS. Ask me about our oil-free snacks, raw honey, botanical powders, teas, NABL lab reports, bundles, or wholesale partnerships.',
+        productIds: [],
+        links: [{ label: 'Browse All Products', href: '/#bestsellers' }],
+        mode: 'instant'
+      });
+    }
+
     // Compact token-efficient representation of ALL products (no repeated boilerplate lab metadata)
-    const compactCatalog = isGreeting ? [] : catalog.map((p) => {
+    const compactCatalog = catalog.map((p) => {
       const nutri = NUTRITION_BY_ID[Number(p.id)] || {};
       const ni = p.nutrition_info && typeof p.nutrition_info === 'object' ? p.nutrition_info : {};
       const protein = ni.protein_g ?? nutri.protein_g;
@@ -336,7 +357,7 @@ export default async function handler(req, res) {
 
       for (const modelName of modelsToTry) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 14000);
+        const timer = setTimeout(() => controller.abort(), 10000);
         try {
           const ossRes = await fetch(openAiCompatible.url, {
             method: 'POST',
@@ -354,7 +375,7 @@ export default async function handler(req, res) {
             body: JSON.stringify({
               model: modelName,
               temperature: 0.35,
-              max_tokens: isGreeting ? 400 : 1800,
+              max_tokens: 1800,
               ...(openAiCompatible.mode === 'openrouter' ? { reasoning: { exclude: true } } : {}),
               ...(openAiCompatible.mode === 'groq-llama' ? { response_format: { type: 'json_object' } } : {}),
               messages: [
