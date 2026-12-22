@@ -327,8 +327,13 @@ export default async function handler(req, res) {
           : null;
 
     if (openAiCompatible) {
-      const modelsToTry = openAiCompatible.mode === 'openrouter' && openAiCompatible.model !== 'openrouter/free'
-        ? [openAiCompatible.model, 'openrouter/free']
+      const modelsToTry = openAiCompatible.mode === 'openrouter'
+        ? Array.from(new Set([
+            openAiCompatible.model,
+            'google/gemma-3-27b-it:free',
+            'meta-llama/llama-3.3-70b-instruct:free',
+            'openrouter/free'
+          ]))
         : [openAiCompatible.model];
 
       for (const modelName of modelsToTry) {
@@ -347,7 +352,8 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             model: modelName,
             temperature: 0.4,
-            max_tokens: 500,
+            max_tokens: 1200,
+            ...(openAiCompatible.mode === 'openrouter' ? { reasoning: { exclude: true } } : {}),
             ...(openAiCompatible.mode === 'groq-llama' ? { response_format: { type: 'json_object' } } : {}),
             messages: [
               { role: 'system', content: `${SYSTEM_RULES}\n\nCATALOG: ${JSON.stringify(compactCatalog)}` },
@@ -358,8 +364,10 @@ export default async function handler(req, res) {
         });
         if (ossRes.ok) {
           const ossJson = await ossRes.json();
-          const out = normalizeOutput(ossJson?.choices?.[0]?.message?.content, openAiCompatible.mode);
-          if (out) return res.status(200).json(out);
+          const msgObj = ossJson?.choices?.[0]?.message;
+          const rawContent = msgObj?.content || msgObj?.text || '';
+          const out = normalizeOutput(rawContent, openAiCompatible.mode);
+          if (out) return res.status(200).json({ ...out, model: ossJson?.model || modelName });
           fallbackReason = `${openAiCompatible.mode}_empty_response`;
         } else {
           fallbackReason = `${openAiCompatible.mode}_http_${ossRes.status}`;
