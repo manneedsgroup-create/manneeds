@@ -236,33 +236,35 @@ export default async function handler(req, res) {
       catalog = body.catalog;
     }
 
-    const compactCatalog = catalog.map((p) => {
+    const isGreeting = /^(hi+|hello+|hey+|namaste|hola|yo+|sup|good\s*(morning|afternoon|evening))[\s!.,?]*$/i.test(message);
+
+    // Compact token-efficient representation of ALL products (no repeated boilerplate lab metadata)
+    const compactCatalog = isGreeting ? [] : catalog.map((p) => {
       const nutri = NUTRITION_BY_ID[Number(p.id)] || {};
-      const mergedNutrition = {
-        ...(p.nutrition_info && typeof p.nutrition_info === 'object' ? p.nutrition_info : {}),
-        ...(nutri.protein_g != null && p.nutrition_info?.protein_g == null ? { protein_g: nutri.protein_g } : {}),
-        ...(nutri.energy_kcal != null && p.nutrition_info?.energy_kcal == null ? { energy_kcal: nutri.energy_kcal } : {})
-      };
+      const ni = p.nutrition_info && typeof p.nutrition_info === 'object' ? p.nutrition_info : {};
+      const protein = ni.protein_g ?? nutri.protein_g;
+      const kcal = ni.energy_kcal ?? nutri.energy_kcal;
+      const fibre = ni.dietary_fibre_g;
+      const carbs = ni.carbohydrates_g;
+      const fat = ni.total_fat_g;
+      const packs = Array.isArray(p.variants) && p.variants.length
+        ? p.variants.map((v) => `${v.weight}:${v.price}${v.stock != null ? `(${v.stock})` : ''}`).join(',')
+        : p.price;
       return {
         id: p.id,
         name: p.name,
-        category: p.category,
-        ...(p.flavour ? { flavour: p.flavour } : {}),
+        cat: p.category,
         price: p.price,
-        ...(p.originalPrice ? { originalPrice: p.originalPrice } : {}),
-        ...(p.discount ? { discount: p.discount } : {}),
-        ...(p.rating != null ? { rating: p.rating } : {}),
-        ...(p.badge ? { badge: p.badge } : {}),
+        packs,
         inStock: p.inStock !== false,
-        ...(p.stockQuantity != null ? { stockQuantity: p.stockQuantity } : {}),
-        ...(Array.isArray(p.variants) && p.variants.length ? { variants: p.variants } : {}),
-        ...(p.desc ? { desc: String(p.desc) } : {}),
-        ...(p.ingredients ? { ingredients: p.ingredients } : {}),
-        ...(p.purity_processing ? { purity_processing: p.purity_processing } : {}),
-        ...(p.storage_shelf_life ? { storage_shelf_life: p.storage_shelf_life } : {}),
-        ...(p.farm_origin ? { farm_origin: p.farm_origin } : {}),
-        ...(Object.keys(mergedNutrition).length ? { nutrition_per_100g: mergedNutrition } : {}),
-        ...(p.lab_report && Object.keys(p.lab_report).length ? { lab_report: p.lab_report } : {})
+        ...(protein != null ? { prot: protein } : {}),
+        ...(kcal != null ? { kcal } : {}),
+        ...(carbs != null ? { carbs } : {}),
+        ...(fat != null ? { fat } : {}),
+        ...(fibre != null ? { fibre } : {}),
+        ...(p.ingredients ? { ing: p.ingredients } : {}),
+        ...(p.lab_report?.nabl_cert ? { nabl: p.lab_report.report_no || p.lab_report.nabl_cert } : {}),
+        ...(p.desc ? { desc: String(p.desc).slice(0, 180) } : {})
       };
     });
 
@@ -327,52 +329,62 @@ export default async function handler(req, res) {
           : null;
 
     if (openAiCompatible) {
+      // Go straight to configured model or openrouter/free (no wasted sequential retries on rate-limited models)
       const modelsToTry = openAiCompatible.mode === 'openrouter'
-        ? Array.from(new Set([
-            openAiCompatible.model,
-            'google/gemma-3-27b-it:free',
-            'meta-llama/llama-3.3-70b-instruct:free',
-            'openrouter/free'
-          ]))
+        ? (process.env.AI_MODEL ? [process.env.AI_MODEL, 'openrouter/free'] : ['openrouter/free'])
         : [openAiCompatible.model];
 
       for (const modelName of modelsToTry) {
-        const ossRes = await fetch(openAiCompatible.url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${openAiCompatible.key}`,
-            ...(openAiCompatible.mode === 'openrouter'
-              ? {
-                  'HTTP-Referer': 'https://manneeds.vercel.app',
-                  'X-Title': 'MANNEEDS Assistant'
-                }
-              : {})
-          },
-          body: JSON.stringify({
-            model: modelName,
-            temperature: 0.4,
-            max_tokens: 3000,
-            ...(openAiCompatible.mode === 'openrouter' ? { reasoning: { exclude: true } } : {}),
-            ...(openAiCompatible.mode === 'groq-llama' ? { response_format: { type: 'json_object' } } : {}),
-            messages: [
-              { role: 'system', content: `${SYSTEM_RULES}\n\nCATALOG: ${JSON.stringify(compactCatalog)}` },
-              ...history.map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.text })),
-              { role: 'user', content: message }
-            ]
-          })
-        });
-        if (ossRes.ok) {
-          const ossJson = await ossRes.json();
-          const choice = ossJson?.choices?.[0];
-          const msgObj = choice?.message;
-          const rawContent = msgObj?.content || msgObj?.text || '';
-          const out = normalizeOutput(rawContent, openAiCompatible.mode);
-          if (out) return res.status(200).json({ ...out, model: ossJson?.model || modelName });
-          fallbackReason = `${modelName}:finish=${choice?.finish_reason || 'none'}:err=${ossJson?.error?.message || 'empty'}:keys=${Object.keys(msgObj || {}).join(',')}`;
-        } else {
-          const errBody = await ossRes.text().catch(() => '');
-          fallbackReason = `${modelName}:http_${ossRes.status}:${errBody.slice(0, 80)}`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 14000);
+        try {
+          const ossRes = await fetch(openAiCompatible.url, {
+            method: 'POST',
+            signal: controller.signal,
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${openAiCompatible.key}`,
+              ...(openAiCompatible.mode === 'openrouter'
+                ? {
+                    'HTTP-Referer': 'https://manneeds.vercel.app',
+                    'X-Title': 'MANNEEDS Assistant'
+                  }
+                : {})
+            },
+            body: JSON.stringify({
+              model: modelName,
+              temperature: 0.35,
+              max_tokens: isGreeting ? 400 : 1800,
+              ...(openAiCompatible.mode === 'openrouter' ? { reasoning: { exclude: true } } : {}),
+              ...(openAiCompatible.mode === 'groq-llama' ? { response_format: { type: 'json_object' } } : {}),
+              messages: [
+                {
+                  role: 'system',
+                  content: isGreeting
+                    ? SYSTEM_RULES
+                    : `${SYSTEM_RULES}\n\nCATALOG: ${JSON.stringify(compactCatalog)}`
+                },
+                ...history.map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: h.text })),
+                { role: 'user', content: message }
+              ]
+            })
+          });
+          if (ossRes.ok) {
+            const ossJson = await ossRes.json();
+            const choice = ossJson?.choices?.[0];
+            const msgObj = choice?.message;
+            const rawContent = msgObj?.content || msgObj?.text || '';
+            const out = normalizeOutput(rawContent, openAiCompatible.mode);
+            if (out) return res.status(200).json({ ...out, model: ossJson?.model || modelName });
+            fallbackReason = `${modelName}:finish=${choice?.finish_reason || 'none'}:err=${ossJson?.error?.message || 'empty'}`;
+          } else {
+            const errBody = await ossRes.text().catch(() => '');
+            fallbackReason = `${modelName}:http_${ossRes.status}:${errBody.slice(0, 80)}`;
+          }
+        } catch (e) {
+          fallbackReason = `${modelName}:timeout_or_err`;
+        } finally {
+          clearTimeout(timer);
         }
       }
     }
