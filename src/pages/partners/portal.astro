@@ -1,0 +1,317 @@
+---
+import MainLayout from '../../layouts/MainLayout.astro';
+---
+
+<MainLayout
+  title="Partner Portal | MANNEEDS B2B"
+  description="Manage wholesale orders, view custom partner pricing, and download invoices and NABL lab reports."
+  noindex
+>
+  <section class="pp-wrap">
+    <div class="container">
+      <!-- Auth Gate -->
+      <div class="pp-card pp-auth" id="pp-auth">
+        <span class="pp-eyebrow">B2B PARTNER PORTAL</span>
+        <h1>Sign in to your partner account</h1>
+        <p id="pp-auth-msg">Use the Google account linked to your MANNEEDS partner application.</p>
+        <div class="pp-auth-btns">
+          <button type="button" class="btn btn-primary" id="pp-google-btn">Continue with Google</button>
+          <a href="/partners" class="btn btn-secondary">Apply as a Partner</a>
+        </div>
+      </div>
+
+      <!-- Portal Dashboard -->
+      <div id="pp-app" hidden>
+        <div class="pp-topbar">
+          <div>
+            <span class="pp-eyebrow" id="pp-tier-label">PARTNER</span>
+            <h1 id="pp-company-name">Partner Portal</h1>
+            <p class="pp-sub" id="pp-offer-note">Wholesale offers are applied dynamically once announced by MANNEEDS.</p>
+          </div>
+          <div class="pp-top-actions">
+            <a href="/reports" class="btn btn-secondary btn-sm">Lab PDFs ↗</a>
+            <button type="button" class="btn btn-secondary btn-sm" id="pp-signout">Sign out</button>
+          </div>
+        </div>
+
+        <div class="pp-toast" id="pp-toast" hidden role="status"></div>
+
+        <div class="pp-tabs" role="tablist">
+          <button type="button" class="pp-tab active" data-pp-tab="catalog">Catalog &amp; Order</button>
+          <button type="button" class="pp-tab" data-pp-tab="orders">My Orders</button>
+          <button type="button" class="pp-tab" data-pp-tab="invoices">Invoices</button>
+          <button type="button" class="pp-tab" data-pp-tab="account">Account</button>
+        </div>
+
+        <!-- Catalog & Quick Order -->
+        <section class="pp-panel" data-pp-panel="catalog">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <h3>Submit wholesale order request</h3>
+              <span class="pp-offer-pill" id="pp-discount-pill">Offers announced later</span>
+            </div>
+            <form id="pp-order-form" class="pp-form">
+              <div class="pp-form-row">
+                <label>Product *<select name="product_id" id="pp-product-select" required></select></label>
+                <label>Pack<input name="variant_weight" value="100g" required /></label>
+                <label>Qty (packs) *<input name="quantity" type="number" min="1" value="10" required /></label>
+              </div>
+              <label>Notes / Delivery preference<input name="notes" placeholder="Optional note or custom pack request" /></label>
+              <button type="submit" class="btn btn-primary btn-sm">Submit Order Request</button>
+            </form>
+          </div>
+
+          <div class="pp-card">
+            <h3>Live catalog &amp; stock</h3>
+            <div class="pp-table-wrap">
+              <table class="pp-table">
+                <thead><tr><th>Product</th><th>Category</th><th>Pack</th><th>Retail</th><th>Partner Rate</th><th>Available</th></tr></thead>
+                <tbody id="pp-catalog-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- My Orders -->
+        <section class="pp-panel" data-pp-panel="orders" hidden>
+          <div class="pp-card">
+            <h3>Your B2B orders</h3>
+            <div class="pp-table-wrap">
+              <table class="pp-table">
+                <thead><tr><th>Order #</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th><th>Payment</th></tr></thead>
+                <tbody id="pp-orders-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Invoices -->
+        <section class="pp-panel" data-pp-panel="invoices" hidden>
+          <div class="pp-card">
+            <h3>Invoices &amp; batch traceability</h3>
+            <div class="pp-table-wrap">
+              <table class="pp-table">
+                <thead><tr><th>Invoice #</th><th>Date</th><th>Order Ref</th><th>Batches</th><th>Total</th><th>PDF</th></tr></thead>
+                <tbody id="pp-invoices-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Account -->
+        <section class="pp-panel" data-pp-panel="account" hidden>
+          <div class="pp-kpis" id="pp-account-grid"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</MainLayout>
+
+<style>
+  .pp-wrap { padding: 2.5rem 0 4.5rem; background: var(--bg-base); min-height: 75vh; }
+  .pp-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem; margin-bottom: 1.25rem; }
+  .pp-auth { max-width: 520px; margin: 2rem auto; text-align: center; padding: 2.5rem 2rem; }
+  .pp-eyebrow { display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; color: var(--mn-cta); margin-bottom: 0.35rem; }
+  .pp-auth h1, .pp-topbar h1 { font-family: var(--font-editorial); font-size: clamp(2rem, 3.8vw, 2.8rem); font-weight: 400; margin: 0 0 0.35rem; }
+  .pp-sub, .pp-auth p { color: var(--text-secondary); margin: 0; font-size: 0.92rem; }
+  .pp-auth-btns { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem; }
+  .pp-topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .pp-top-actions { display: flex; gap: 0.6rem; }
+  .pp-toast { margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: 12px; background: var(--bg-tint-green); border: 1px solid var(--border-green); font-size: 0.88rem; }
+  .pp-toast.is-error { background: rgba(192, 57, 43, 0.12); border-color: rgba(192, 57, 43, 0.4); }
+  .pp-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .pp-tab { padding: 0.55rem 1rem; border-radius: 999px; border: 1px solid var(--border-medium); background: var(--bg-surface); color: var(--text-secondary); font-weight: 600; font-size: 0.84rem; cursor: pointer; }
+  .pp-tab.active { background: var(--mn-cta); border-color: var(--mn-cta); color: #fff; }
+  .pp-card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
+  .pp-card h3 { margin: 0 0 0.85rem; font-size: 1.05rem; }
+  .pp-card-head h3 { margin: 0; }
+  .pp-offer-pill { display: inline-block; padding: 0.25rem 0.65rem; border-radius: 999px; background: var(--bg-tint-orange); color: var(--mn-cta); font-size: 0.76rem; font-weight: 700; }
+  .pp-form { display: flex; flex-direction: column; gap: 0.75rem; }
+  .pp-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; }
+  .pp-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); }
+  .pp-form input, .pp-form select { padding: 0.55rem 0.7rem; border-radius: 10px; border: 1px solid var(--border-medium); background: var(--bg-base); color: var(--text-primary); font-size: 0.88rem; }
+  .pp-table-wrap { overflow-x: auto; }
+  .pp-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  .pp-table th, .pp-table td { text-align: left; padding: 0.6rem; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+  .pp-table th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
+  .pp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; }
+  .pp-kpi { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 1.1rem; }
+  .pp-kpi span { display: block; font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 0.25rem; }
+  .pp-kpi strong { font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800; }
+  .pill { display: inline-block; padding: 0.18rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: var(--bg-subtle); }
+  .pill-ok { background: var(--bg-tint-green); color: #3d8b5a; }
+  .pill-warn { background: var(--bg-tint-orange); color: var(--mn-cta); }
+</style>
+
+<script>
+  import { firebaseAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, fbSignOut } from '../../lib/firebase';
+  import { createFirebaseDataClient, supabase } from '../../lib/supabase';
+  import { getProducts, type Product } from '../../lib/db';
+  import { escapeHtml } from '../../lib/html';
+
+  const authBox = document.getElementById('pp-auth')!;
+  const authMsg = document.getElementById('pp-auth-msg')!;
+  const appEl = document.getElementById('pp-app')!;
+  const toastEl = document.getElementById('pp-toast')!;
+
+  let activeClient = supabase;
+  let partnerData: any = null;
+  let products: Product[] = [];
+
+  const money = (n: number | string | undefined | null) =>
+    `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
+  function showToast(msg: string, isError = false) {
+    toastEl.textContent = msg;
+    toastEl.classList.toggle('is-error', isError);
+    toastEl.hidden = false;
+    setTimeout(() => { toastEl.hidden = true; }, 4500);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.pp-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.ppTab;
+      document.querySelectorAll<HTMLButtonElement>('.pp-tab').forEach((b) => b.classList.toggle('active', b.dataset.ppTab === target));
+      document.querySelectorAll<HTMLElement>('.pp-panel').forEach((p) => { p.hidden = p.dataset.ppPanel !== target; });
+    });
+  });
+
+  document.getElementById('pp-google-btn')?.addEventListener('click', async () => {
+    try { await signInWithPopup(firebaseAuth, new GoogleAuthProvider()); }
+    catch (err: any) { authMsg.textContent = err?.message || 'Sign-in cancelled.'; }
+  });
+
+  document.getElementById('pp-signout')?.addEventListener('click', async () => {
+    await fbSignOut(firebaseAuth).catch(() => {});
+    await supabase.auth.signOut().catch(() => {});
+  });
+
+  function renderPortal(payload: any) {
+    const p = payload.partner;
+    const disc = Number(p.discount_pct || 0);
+    document.getElementById('pp-company-name')!.textContent = p.company_name;
+    document.getElementById('pp-tier-label')!.textContent = `${String(p.tier || 'partner').toUpperCase()} · ${String(p.status).toUpperCase()}`;
+    document.getElementById('pp-offer-note')!.textContent = disc > 0
+      ? `Active partner offer: ${disc}% off retail · Terms: ${p.payment_terms || 'Advance'}`
+      : 'Offers will be updated here once declared by MANNEEDS.';
+    document.getElementById('pp-discount-pill')!.textContent = disc > 0 ? `${disc}% partner rate active` : 'Custom quote on approval';
+
+    document.getElementById('pp-product-select')!.innerHTML = products.map((prod) => {
+      const priceNum = Number(String(prod.variants?.[0]?.price || prod.price || '').replace(/[^\d.]/g, '')) || 0;
+      return `<option value="${prod.id}" data-price="${priceNum}">${escapeHtml(prod.name)} (${money(priceNum)})</option>`;
+    }).join('');
+
+    document.getElementById('pp-catalog-body')!.innerHTML = products.map((prod) => {
+      const priceNum = Number(String(prod.variants?.[0]?.price || prod.price || '').replace(/[^\d.]/g, '')) || 0;
+      const partnerRate = disc > 0 ? money(priceNum * (1 - disc / 100)) : 'On quote';
+      const stock = prod.inStock === false ? 0 : Number(prod.stockQuantity ?? 0);
+      return `<tr>
+        <td><strong>${escapeHtml(prod.name)}</strong></td>
+        <td>${escapeHtml(prod.category)}</td>
+        <td>${escapeHtml(prod.variants?.[0]?.weight || '100g')}</td>
+        <td>${money(priceNum)}</td>
+        <td>${partnerRate}</td>
+        <td><span class="pill ${stock > 0 ? 'pill-ok' : 'pill-warn'}">${stock > 0 ? `${stock} in stock` : 'Restocking'}</span></td>
+      </tr>`;
+    }).join('');
+
+    const orders = payload.orders || [];
+    document.getElementById('pp-orders-body')!.innerHTML = orders.length
+      ? orders.map((o: any) => `<tr>
+          <td><strong>${escapeHtml(o.order_no)}</strong></td>
+          <td>${escapeHtml(o.order_date || '')}</td>
+          <td>${(o.items || []).map((i: any) => `${escapeHtml(i.product_name)} × ${i.quantity}`).join(', ')}</td>
+          <td>${money(o.total_amount)}</td>
+          <td><span class="pill ${o.status === 'dispatched' || o.status === 'delivered' ? 'pill-ok' : 'pill-warn'}">${escapeHtml(o.status)}</span></td>
+          <td>${escapeHtml(o.payment_status)}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="6">No B2B orders yet.</td></tr>';
+
+    const invs = payload.invoices || [];
+    document.getElementById('pp-invoices-body')!.innerHTML = invs.length
+      ? invs.map((i: any) => {
+          const batches = (i.items || []).map((it: any) => it.batch_no).filter(Boolean).join(', ') || '—';
+          return `<tr>
+            <td><strong>${escapeHtml(i.invoice_no)}</strong></td>
+            <td>${escapeHtml(new Date(i.created_at).toLocaleDateString('en-IN'))}</td>
+            <td>${escapeHtml(i.order_id || '—')}</td>
+            <td>${escapeHtml(batches)}</td>
+            <td>${money(i.total_amount)}</td>
+            <td><a class="btn btn-secondary btn-sm" href="/invoice?no=${encodeURIComponent(i.invoice_no)}" target="_blank">PDF ↗</a></td>
+          </tr>`;
+        }).join('')
+      : '<tr><td colspan="6">No invoices issued yet.</td></tr>';
+
+    document.getElementById('pp-account-grid')!.innerHTML = `
+      <div class="pp-kpi"><span>Company</span><strong>${escapeHtml(p.company_name)}</strong></div>
+      <div class="pp-kpi"><span>Partner Type</span><strong>${escapeHtml(p.partner_type)}</strong></div>
+      <div class="pp-kpi"><span>GSTIN</span><strong>${escapeHtml(p.gstin || '—')}</strong></div>
+      <div class="pp-kpi"><span>Payment Terms</span><strong>${escapeHtml(p.payment_terms || 'Advance')}</strong></div>
+      <div class="pp-kpi"><span>Total Ordered</span><strong>${money(p.total_ordered)}</strong></div>
+      <div class="pp-kpi"><span>Balance Due</span><strong>${money(p.outstanding_balance)}</strong></div>
+    `;
+  }
+
+  async function loadPortal() {
+    const fbUser = firebaseAuth.currentUser;
+    activeClient = fbUser ? createFirebaseDataClient(() => fbUser.getIdToken()) : supabase;
+    if (!fbUser) {
+      authBox.hidden = false;
+      appEl.hidden = true;
+      return;
+    }
+
+    const { data, error } = await activeClient.rpc('partner_portal_me');
+    if (error) {
+      authMsg.textContent = `Portal tables not ready yet: ${error.message}`;
+      authBox.hidden = false;
+      appEl.hidden = true;
+      return;
+    }
+    if (!data?.partner) {
+      authMsg.textContent = `Signed in as ${fbUser.email}, but no partner application matches this email yet.`;
+      authBox.hidden = false;
+      appEl.hidden = true;
+      return;
+    }
+    if (data.partner.status !== 'approved') {
+      authMsg.textContent = `${data.partner.company_name} is currently "${data.partner.status}". You will get full access once approved.`;
+      authBox.hidden = false;
+      appEl.hidden = true;
+      return;
+    }
+
+    partnerData = data;
+    products = await getProducts();
+    authBox.hidden = true;
+    appEl.hidden = false;
+    renderPortal(data);
+  }
+
+  document.getElementById('pp-order-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const f = new FormData(form);
+    const sel = document.getElementById('pp-product-select') as HTMLSelectElement;
+    const price = sel.selectedOptions[0]?.dataset.price || '0';
+    try {
+      const { error } = await activeClient.rpc('partner_portal_place_order', {
+        p_items: [{
+          product_id: Number(f.get('product_id')),
+          variant_weight: String(f.get('variant_weight') || '100g'),
+          quantity: Number(f.get('quantity') || 1),
+          retail_price: Number(price)
+        }],
+        p_notes: String(f.get('notes') || '')
+      });
+      if (error) throw error;
+      form.reset();
+      showToast('Order request submitted! Our team will confirm pricing & dispatch.');
+      await loadPortal();
+    } catch (err: any) {
+      showToast(err?.message || 'Could not submit order request.', true);
+    }
+  });
+
+  onAuthStateChanged(firebaseAuth, loadPortal);
+</script>
