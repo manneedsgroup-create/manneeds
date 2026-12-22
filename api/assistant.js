@@ -364,13 +364,15 @@ export default async function handler(req, res) {
         });
         if (ossRes.ok) {
           const ossJson = await ossRes.json();
-          const msgObj = ossJson?.choices?.[0]?.message;
+          const choice = ossJson?.choices?.[0];
+          const msgObj = choice?.message;
           const rawContent = msgObj?.content || msgObj?.text || '';
           const out = normalizeOutput(rawContent, openAiCompatible.mode);
           if (out) return res.status(200).json({ ...out, model: ossJson?.model || modelName });
-          fallbackReason = `${openAiCompatible.mode}_empty_response`;
+          fallbackReason = `${modelName}:finish=${choice?.finish_reason || 'none'}:err=${ossJson?.error?.message || 'empty'}:keys=${Object.keys(msgObj || {}).join(',')}`;
         } else {
-          fallbackReason = `${openAiCompatible.mode}_http_${ossRes.status}`;
+          const errBody = await ossRes.text().catch(() => '');
+          fallbackReason = `${modelName}:http_${ossRes.status}:${errBody.slice(0, 80)}`;
         }
       }
     }
