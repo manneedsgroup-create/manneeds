@@ -341,8 +341,9 @@ export default async function handler(req, res) {
               contents: [{ role: 'user', parts: [{ text: promptText }] }],
               generationConfig: {
                 responseMimeType: 'application/json',
-                temperature: 0.35,
-                maxOutputTokens: 1200
+                temperature: 0.1,
+                maxOutputTokens: 1200,
+                thinkingConfig: { thinkingBudget: 0 }
               }
             })
           }
