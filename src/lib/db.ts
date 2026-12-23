@@ -90,8 +90,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     name: 'Mango Candy',
     category: 'Real Fruit Candies',
     flavour: 'Alphonso Mango',
-    price: '₹199',
-    originalPrice: '₹199',
+    price: '₹100',
+    originalPrice: '₹100',
     discount: '',
     rating: 0,
     reviews: '0',
@@ -104,31 +104,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     variants: [
-      { weight: '100g', price: '₹199', originalPrice: '₹199', stock: 5 },
-      { weight: '200g', price: '₹369', originalPrice: '₹369', stock: 3 }
-    ]
-  },
-  {
-    id: 5,
-    name: 'Jackfruit Candy',
-    category: 'Real Fruit Candies',
-    flavour: 'Ripe Kathal Honey',
-    price: '₹219',
-    originalPrice: '₹219',
-    discount: '',
-    rating: 0,
-    reviews: '0',
-    badge: 'Exotic Plant Bite',
-    desc: 'Sweet and aromatic fruit chewies hand-crafted from farm-fresh ripe jackfruit pulp. Rich in natural dietary fiber.',
-    stockQuantity: 26,
-    inStock: true,
-    folder: '5-jackfruit-candy',
-    image: '',
-    images: [],
-    videos: [],
-    variants: [
-      { weight: '100g', price: '₹219', originalPrice: '₹219', stock: 16 },
-      { weight: '200g', price: '₹399', originalPrice: '₹399', stock: 10 }
+      { weight: '100g', price: '₹100', originalPrice: '₹100', stock: 5 },
+      { weight: '200g', price: '₹200', originalPrice: '₹200', stock: 3 }
     ]
   },
   {
@@ -740,7 +717,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     discount: '',
     rating: 0,
     reviews: '0',
-    badge: 'Pocket Pack',
+    badge: 'Pocket Pack & Jar',
     desc: 'Chewy, naturally fruity candy bites made from assorted real fruits dried with cane sugar and a touch of lemon juice to stay fresh naturally.',
     stockQuantity: 50,
     inStock: true,
@@ -749,7 +726,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     ingredients: 'Assorted Real Fruits, Cane Sugar, Little Lemon Juice',
-    variants: [{ weight: '40g', price: '₹40', originalPrice: '₹40', stock: 30 }, { weight: '100g', price: '₹120', originalPrice: '₹120', stock: 20 }]
+    variants: [{ weight: '40g', price: '₹40', originalPrice: '₹40', stock: 30 }, { weight: '100g Jar', price: '₹100', originalPrice: '₹100', stock: 20 }]
   }
 ];
 
