@@ -69,7 +69,26 @@ function localFallbackAnswer(message, catalog) {
     };
   }
 
-  if (/ship|deliver|free|cod|pay|upi|card|track|order|refund|return/i.test(q)) {
+  if (/harvest\s*club|membership|member/i.test(q) && !/bundle|combo/i.test(q)) {
+    return {
+      reply: 'Harvest Club gives you 15% OFF every order + free shipping with no minimum order value. Plans are ₹39 (3 months), ₹59 (6 months), and ₹99 (1 year) at /account.',
+      productIds: [],
+      links: [{ label: 'Join Harvest Club', href: '/account' }]
+    };
+  }
+
+  if (/harvest\s*club|membership/i.test(q) && /bundle|combo/i.test(q)) {
+    return {
+      reply: 'Harvest Club plans are ₹39 (3 months), ₹59 (6 months), and ₹99 (1 year) for 15% off + free shipping. Our bundles are Starter Daily Box (₹699), Snack & Sweet Bundle (₹749), and Wellness Pantry Pack (₹999).',
+      productIds: [],
+      links: [
+        { label: 'Harvest Club', href: '/account' },
+        { label: 'Explore Bundles', href: '/#bundles' }
+      ]
+    };
+  }
+
+  if (/\b(ship|shipping|deliver|delivery|free|cod|pay|payment|upi|card|track|order|refund|return)\b/i.test(q)) {
     if (/track|order/i.test(q)) links.push({ label: 'Track order in My Account', href: '/account' });
     if (/refund|return/i.test(q)) links.push({ label: 'Refund Policy', href: '/refunds' });
     links.push({ label: 'Shipping Policy', href: '/shipping' });
@@ -333,7 +352,7 @@ export default async function handler(req, res) {
     const geminiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_MANNEEDS;
     if (geminiKey) {
       const gCtrl = new AbortController();
-      const gTimer = setTimeout(() => gCtrl.abort(), 8000);
+      const gTimer = setTimeout(() => gCtrl.abort(), 5000);
       try {
         const geminiRes = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
@@ -401,7 +420,7 @@ export default async function handler(req, res) {
 
       for (const modelName of modelsToTry) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 10000);
+        const timer = setTimeout(() => controller.abort(), 4500);
         try {
           const ossRes = await fetch(openAiCompatible.url, {
             method: 'POST',
