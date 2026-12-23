@@ -32,8 +32,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Healthy Snacks',
     flavour: 'Fiery Peri Peri',
     price: '₹150',
-    originalPrice: '₹189',
-    discount: '21% OFF',
+    originalPrice: '₹150',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Hot Seller',
@@ -44,7 +44,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹150', originalPrice: '₹189', stock: 30 }, { weight: '200g', price: '₹280', originalPrice: '₹349', stock: 15 }]
+    variants: [{ weight: '100g', price: '₹150', originalPrice: '₹150', stock: 30 }, { weight: '200g', price: '₹280', originalPrice: '₹280', stock: 15 }]
   },
   {
     id: 2,
@@ -52,8 +52,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Healthy Snacks',
     flavour: 'Tangy Desi Chat',
     price: '₹150',
-    originalPrice: '₹189',
-    discount: '21% OFF',
+    originalPrice: '₹150',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Customer Favorite',
@@ -64,7 +64,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹150', originalPrice: '₹189', stock: 30 }, { weight: '200g', price: '₹280', originalPrice: '₹349', stock: 15 }]
+    variants: [{ weight: '100g', price: '₹150', originalPrice: '₹150', stock: 30 }, { weight: '200g', price: '₹280', originalPrice: '₹280', stock: 15 }]
   },
   {
     id: 3,
@@ -72,8 +72,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Healthy Snacks',
     flavour: 'Classic Pink Salt',
     price: '₹150',
-    originalPrice: '₹189',
-    discount: '21% OFF',
+    originalPrice: '₹150',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Clean Munch',
@@ -84,7 +84,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹150', originalPrice: '₹189', stock: 30 }, { weight: '200g', price: '₹280', originalPrice: '₹349', stock: 15 }]
+    variants: [{ weight: '100g', price: '₹150', originalPrice: '₹150', stock: 30 }, { weight: '200g', price: '₹280', originalPrice: '₹280', stock: 15 }]
   },
 
   // --- REAL FRUIT CANDIES ---
@@ -94,8 +94,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Real Fruit Candies',
     flavour: 'Alphonso Mango',
     price: '₹199',
-    originalPrice: '₹249',
-    discount: '20% OFF',
+    originalPrice: '₹199',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Only 8 Left!',
@@ -107,8 +107,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     variants: [
-      { weight: '100g', price: '₹199', originalPrice: '₹249', stock: 5 },
-      { weight: '200g', price: '₹369', originalPrice: '₹479', stock: 3 }
+      { weight: '100g', price: '₹199', originalPrice: '₹199', stock: 5 },
+      { weight: '200g', price: '₹369', originalPrice: '₹369', stock: 3 }
     ]
   },
   {
@@ -117,8 +117,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Real Fruit Candies',
     flavour: 'Ripe Kathal Honey',
     price: '₹219',
-    originalPrice: '₹269',
-    discount: '18% OFF',
+    originalPrice: '₹219',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Exotic Plant Bite',
@@ -130,8 +130,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     variants: [
-      { weight: '100g', price: '₹219', originalPrice: '₹269', stock: 16 },
-      { weight: '200g', price: '₹399', originalPrice: '₹499', stock: 10 }
+      { weight: '100g', price: '₹219', originalPrice: '₹219', stock: 16 },
+      { weight: '200g', price: '₹399', originalPrice: '₹399', stock: 10 }
     ]
   },
   {
@@ -140,8 +140,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Real Fruit Candies',
     flavour: 'Caramelized Banana',
     price: '₹179',
-    originalPrice: '₹219',
-    discount: '18% OFF',
+    originalPrice: '₹179',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Pocket Energy',
@@ -153,8 +153,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     variants: [
-      { weight: '100g', price: '₹179', originalPrice: '₹219', stock: 8 },
-      { weight: '200g', price: '₹329', originalPrice: '₹419', stock: 4 }
+      { weight: '100g', price: '₹179', originalPrice: '₹179', stock: 8 },
+      { weight: '200g', price: '₹329', originalPrice: '₹329', stock: 4 }
     ]
   },
   {
@@ -163,8 +163,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Real Fruit Candies',
     flavour: 'Spiced Pumpkin Gold',
     price: '₹189',
-    originalPrice: '₹239',
-    discount: '21% OFF',
+    originalPrice: '₹189',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Nutrient Dense',
@@ -176,8 +176,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     variants: [
-      { weight: '100g', price: '₹189', originalPrice: '₹239', stock: 15 },
-      { weight: '200g', price: '₹349', originalPrice: '₹449', stock: 8 }
+      { weight: '100g', price: '₹189', originalPrice: '₹189', stock: 15 },
+      { weight: '200g', price: '₹349', originalPrice: '₹349', stock: 8 }
     ]
   },
 
@@ -188,8 +188,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Dried Fruit Chips',
     flavour: 'Sweet Alphonso Slices',
     price: '₹100',
-    originalPrice: '₹135',
-    discount: '26% OFF',
+    originalPrice: '₹100',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Bestseller Crunch',
@@ -200,7 +200,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹135', stock: 30 }, { weight: '150g', price: '₹200', originalPrice: '₹259', stock: 25 }]
+    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹100', stock: 30 }, { weight: '150g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
   {
     id: 9,
@@ -208,8 +208,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Dried Fruit Chips',
     flavour: 'Golden Kathal Slices',
     price: '₹100',
-    originalPrice: '₹135',
-    discount: '26% OFF',
+    originalPrice: '₹100',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Mega Stocked (111)',
@@ -220,7 +220,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹135', stock: 30 }, { weight: '150g', price: '₹200', originalPrice: '₹259', stock: 25 }]
+    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹100', stock: 30 }, { weight: '150g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
   {
     id: 10,
@@ -228,8 +228,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Dried Fruit Chips',
     flavour: 'Crisp Nendran Banana',
     price: '₹199',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹199',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Traditional Crunch',
@@ -241,8 +241,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     variants: [
-      { weight: '100g', price: '₹199', originalPrice: '₹259', stock: 25 },
-      { weight: '200g', price: '₹369', originalPrice: '₹489', stock: 13 }
+      { weight: '100g', price: '₹199', originalPrice: '₹199', stock: 25 },
+      { weight: '200g', price: '₹369', originalPrice: '₹369', stock: 13 }
     ]
   },
 
@@ -253,8 +253,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Pure Raw Amchur',
     price: '₹200',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹200',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Kitchen Staple',
@@ -265,7 +265,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹259', stock: 20 }]
+    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹200', stock: 20 }]
   },
   {
     id: 12,
@@ -273,8 +273,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Gotu Kola Leaf Extract',
     price: '₹200',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹200',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Only 2 In Stock!',
@@ -285,7 +285,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹259', stock: 20 }]
+    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹200', stock: 20 }]
   },
   {
     id: 13,
@@ -293,8 +293,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Pure Ash Gourd Alkaline',
     price: '₹220',
-    originalPrice: '₹279',
-    discount: '21% OFF',
+    originalPrice: '₹220',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Daily Detox',
@@ -305,7 +305,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '150g', price: '₹220', originalPrice: '₹279', stock: 20 }]
+    variants: [{ weight: '150g', price: '₹220', originalPrice: '₹220', stock: 20 }]
   },
   {
     id: 14,
@@ -313,8 +313,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Zesty Citrus Vitamin C',
     price: '₹200',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹200',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Vitamin C Boost',
@@ -325,7 +325,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹259', stock: 20 }]
+    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹200', stock: 20 }]
   },
   {
     id: 15,
@@ -333,8 +333,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Miracle Leaf Green',
     price: '₹200',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹200',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Superfood Powerhouse',
@@ -345,7 +345,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹200', originalPrice: '₹259', stock: 25 }]
+    variants: [{ weight: '100g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
   {
     id: 16,
@@ -353,8 +353,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Raw Plantain Prebiotic',
     price: '₹279',
-    originalPrice: '₹359',
-    discount: '22% OFF',
+    originalPrice: '₹279',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Gut Prebiotic (10)',
@@ -366,8 +366,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     variants: [
-      { weight: '100g', price: '₹279', originalPrice: '₹359', stock: 7 },
-      { weight: '200g', price: '₹519', originalPrice: '₹689', stock: 3 }
+      { weight: '100g', price: '₹279', originalPrice: '₹279', stock: 7 },
+      { weight: '200g', price: '₹519', originalPrice: '₹519', stock: 3 }
     ]
   },
 
@@ -378,8 +378,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Pure Ladyfinger Extract',
     price: '₹200',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹200',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Blood Sugar & Fiber',
@@ -390,7 +390,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹259', stock: 20 }]
+    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹200', stock: 20 }]
   },
   {
     id: 18,
@@ -398,8 +398,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Ayurvedic Iron Elixir',
     price: '₹200',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹200',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Hemoglobin Booster',
@@ -410,7 +410,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹200', originalPrice: '₹259', stock: 20 }]
+    variants: [{ weight: '100g', price: '₹200', originalPrice: '₹200', stock: 20 }]
   },
   {
     id: 19,
@@ -418,8 +418,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Elephant Apple Tang',
     price: '₹250',
-    originalPrice: '₹319',
-    discount: '22% OFF',
+    originalPrice: '₹250',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Traditional Digestive',
@@ -430,7 +430,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '150g', price: '₹250', originalPrice: '₹319', stock: 20 }]
+    variants: [{ weight: '150g', price: '₹250', originalPrice: '₹250', stock: 20 }]
   },
   {
     id: 20,
@@ -438,8 +438,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Vanilla Malt Berry',
     price: '₹200',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹200',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Complete Daily Nutrition',
@@ -450,7 +450,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹200', originalPrice: '₹259', stock: 25 }]
+    variants: [{ weight: '100g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
   {
     id: 21,
@@ -458,8 +458,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Pure Indian Gooseberry',
     price: '₹325',
-    originalPrice: '₹419',
-    discount: '22% OFF',
+    originalPrice: '₹325',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Vitamin C Powerhouse',
@@ -470,7 +470,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '200g', price: '₹325', originalPrice: '₹419', stock: 20 }]
+    variants: [{ weight: '200g', price: '₹325', originalPrice: '₹325', stock: 20 }]
   },
   {
     id: 22,
@@ -478,8 +478,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Raw Honey & Pure Elixirs',
     flavour: 'Wild Sundarban Floral',
     price: '₹95',
-    originalPrice: '₹125',
-    discount: '24% OFF',
+    originalPrice: '₹95',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: '100% Pure Forest Raw',
@@ -490,7 +490,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹95', originalPrice: '₹125', stock: 20 }, { weight: '400g', price: '₹350', originalPrice: '₹449', stock: 15 }]
+    variants: [{ weight: '100g', price: '₹95', originalPrice: '₹95', stock: 20 }, { weight: '400g', price: '₹350', originalPrice: '₹350', stock: 15 }]
   },
   {
     id: 23,
@@ -498,8 +498,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Raw Honey & Pure Elixirs',
     flavour: 'Ajwain Blossom Nectar',
     price: '₹115',
-    originalPrice: '₹149',
-    discount: '23% OFF',
+    originalPrice: '₹115',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Acidity & Digestion',
@@ -510,7 +510,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹115', originalPrice: '₹149', stock: 20 }, { weight: '400g', price: '₹400', originalPrice: '₹499', stock: 15 }]
+    variants: [{ weight: '100g', price: '₹115', originalPrice: '₹115', stock: 20 }, { weight: '400g', price: '₹400', originalPrice: '₹400', stock: 15 }]
   },
   {
     id: 24,
@@ -518,8 +518,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Sweet Dehydrated Red Carrot',
     price: '₹199',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹199',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Rich in Beta Carotene',
@@ -531,8 +531,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     variants: [
-      { weight: '100g', price: '₹199', originalPrice: '₹259', stock: 18 },
-      { weight: '200g', price: '₹369', originalPrice: '₹499', stock: 12 }
+      { weight: '100g', price: '₹199', originalPrice: '₹199', stock: 18 },
+      { weight: '200g', price: '₹369', originalPrice: '₹369', stock: 12 }
     ]
   },
   {
@@ -541,8 +541,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Pure Centella Asiatica Leaf',
     price: '₹200',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹200',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Cognitive & Wellness Herb',
@@ -553,7 +553,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹259', stock: 25 }]
+    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
   {
     id: 26,
@@ -561,8 +561,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Artisanal Indian Teas',
     flavour: 'Strong Assam CTC Granules',
     price: '₹100',
-    originalPrice: '₹129',
-    discount: '22% OFF',
+    originalPrice: '₹100',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Strong Daily Brew',
@@ -574,7 +574,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     ingredients: '100% Pure Assam CTC Tea',
-    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹129', stock: 30 }]
+    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹100', stock: 30 }]
   },
   {
     id: 27,
@@ -582,8 +582,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Artisanal Indian Teas',
     flavour: 'Royal Reserve Assam CTC',
     price: '₹185',
-    originalPrice: '₹235',
-    discount: '21% OFF',
+    originalPrice: '₹185',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Royal Assam Blend',
@@ -595,7 +595,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     ingredients: '100% Select-Garden Assam CTC Tea',
-    variants: [{ weight: '100g', price: '₹185', originalPrice: '₹235', stock: 25 }]
+    variants: [{ weight: '100g', price: '₹185', originalPrice: '₹185', stock: 25 }]
   },
   {
     id: 28,
@@ -603,8 +603,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Artisanal Indian Teas',
     flavour: 'Aromatic Himalayan Whole Leaf',
     price: '₹199',
-    originalPrice: '₹249',
-    discount: '20% OFF',
+    originalPrice: '₹199',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'First Flush Aroma',
@@ -617,8 +617,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     videos: [],
     ingredients: '100% Pure Darjeeling Whole Leaf Tea',
     variants: [
-      { weight: '50g', price: '₹199', originalPrice: '₹249', stock: 15 },
-      { weight: '100g', price: '₹369', originalPrice: '₹459', stock: 15 }
+      { weight: '50g', price: '₹199', originalPrice: '₹199', stock: 15 },
+      { weight: '100g', price: '₹369', originalPrice: '₹369', stock: 15 }
     ]
   },
   {
@@ -627,8 +627,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Artisanal Indian Teas',
     flavour: 'Crisp Unfermented Whole Leaf',
     price: '₹169',
-    originalPrice: '₹219',
-    discount: '23% OFF',
+    originalPrice: '₹169',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Antioxidant Leaf',
@@ -641,8 +641,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     videos: [],
     ingredients: '100% Pure Green Tea Leaves',
     variants: [
-      { weight: '50g', price: '₹169', originalPrice: '₹219', stock: 15 },
-      { weight: '100g', price: '₹299', originalPrice: '₹389', stock: 15 }
+      { weight: '50g', price: '₹169', originalPrice: '₹169', stock: 15 },
+      { weight: '100g', price: '₹299', originalPrice: '₹299', stock: 15 }
     ]
   },
   {
@@ -651,8 +651,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Artisanal Indian Teas',
     flavour: 'BOP Small Leaf Grade',
     price: '₹75',
-    originalPrice: '₹99',
-    discount: '24% OFF',
+    originalPrice: '₹75',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'BOP Small Leaf',
@@ -664,7 +664,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     ingredients: '100% Darjeeling BOP Small Leaf Tea',
-    variants: [{ weight: '50g', price: '₹75', originalPrice: '₹99', stock: 30 }]
+    variants: [{ weight: '50g', price: '₹75', originalPrice: '₹75', stock: 30 }]
   },
   {
     id: 31,
@@ -672,8 +672,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Artisanal Indian Teas',
     flavour: 'FOP Big Leaf Grade',
     price: '₹195',
-    originalPrice: '₹249',
-    discount: '22% OFF',
+    originalPrice: '₹195',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'FOP Big Leaf',
@@ -685,7 +685,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     ingredients: '100% Darjeeling FOP Big Leaf Tea',
-    variants: [{ weight: '100g', price: '₹195', originalPrice: '₹249', stock: 25 }]
+    variants: [{ weight: '100g', price: '₹195', originalPrice: '₹195', stock: 25 }]
   },
   {
     id: 32,
@@ -693,8 +693,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Artisanal Indian Teas',
     flavour: 'Pure Single-Origin Garden Leaf',
     price: '₹229',
-    originalPrice: '₹289',
-    discount: '21% OFF',
+    originalPrice: '₹229',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Organic Reserve',
@@ -707,8 +707,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     videos: [],
     ingredients: '100% Organic Tea Leaves',
     variants: [
-      { weight: '50g', price: '₹229', originalPrice: '₹289', stock: 15 },
-      { weight: '100g', price: '₹419', originalPrice: '₹529', stock: 15 }
+      { weight: '50g', price: '₹229', originalPrice: '₹229', stock: 15 },
+      { weight: '100g', price: '₹419', originalPrice: '₹419', stock: 15 }
     ]
   },
   {
@@ -717,8 +717,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Golden Curcumin Root',
     price: '₹285',
-    originalPrice: '₹359',
-    discount: '21% OFF',
+    originalPrice: '₹285',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Anti-Inflammatory Root',
@@ -739,7 +739,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       total_fat_g: 3.3,
       added_sugar_g: 0
     },
-    variants: [{ weight: '150g', price: '₹285', originalPrice: '₹359', stock: 25 }]
+    variants: [{ weight: '150g', price: '₹285', originalPrice: '₹285', stock: 25 }]
   },
   {
     id: 34,
@@ -747,8 +747,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Aromatic Kadi Patta Leaf',
     price: '₹200',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹200',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Iron & Calcium Rich',
@@ -769,7 +769,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       total_fat_g: 3.8,
       added_sugar_g: 0
     },
-    variants: [{ weight: '100g', price: '₹200', originalPrice: '₹259', stock: 25 }]
+    variants: [{ weight: '100g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
   {
     id: 35,
@@ -777,8 +777,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Crisp Dehydrated Hari Mirch',
     price: '₹200',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹200',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Capsaicin & Fibre Boost',
@@ -799,7 +799,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       total_fat_g: 14.3,
       added_sugar_g: 0
     },
-    variants: [{ weight: '100g', price: '₹200', originalPrice: '₹259', stock: 25 }]
+    variants: [{ weight: '100g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
   {
     id: 36,
@@ -807,8 +807,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Pure Dehydrated Red Beetroot',
     price: '₹200',
-    originalPrice: '₹259',
-    discount: '23% OFF',
+    originalPrice: '₹200',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'NABL Tested · Stamina & Iron',
@@ -831,7 +831,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       calcium_mg: 128,
       iron_mg: 6.4
     },
-    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹259', stock: 25 }]
+    variants: [{ weight: '150g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
   {
     id: 37,
@@ -839,8 +839,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Pure Sun-Dried Sonth Root',
     price: '₹235',
-    originalPrice: '₹299',
-    discount: '21% OFF',
+    originalPrice: '₹235',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Digestion & Immunity',
@@ -861,7 +861,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       total_fat_g: 4.24,
       added_sugar_g: 0
     },
-    variants: [{ weight: '100g', price: '₹235', originalPrice: '₹299', stock: 25 }]
+    variants: [{ weight: '100g', price: '₹235', originalPrice: '₹235', stock: 25 }]
   },
   {
     id: 38,
@@ -869,8 +869,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Healthy Snacks',
     flavour: 'Assorted Crisp Fruit Medley',
     price: '₹150',
-    originalPrice: '₹189',
-    discount: '21% OFF',
+    originalPrice: '₹150',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Oil-Free Crunch',
@@ -882,7 +882,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     ingredients: 'Assorted Dehydrated Real Fruits, Oil-Free',
-    variants: [{ weight: '100g', price: '₹150', originalPrice: '₹189', stock: 25 }, { weight: '200g', price: '₹280', originalPrice: '₹349', stock: 15 }]
+    variants: [{ weight: '100g', price: '₹150', originalPrice: '₹150', stock: 25 }, { weight: '200g', price: '₹280', originalPrice: '₹280', stock: 15 }]
   },
   {
     id: 39,
@@ -890,8 +890,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Herbal & Superfood Powders',
     flavour: 'Pure Dehydrated Ash Gourd (Benincasa hispida)',
     price: '₹220',
-    originalPrice: '₹279',
-    discount: '21% OFF',
+    originalPrice: '₹220',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Cooling & Alkaline',
@@ -903,7 +903,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     ingredients: '100% Pure Dehydrated Ash Gourd (Benincasa hispida), Oil-Free',
-    variants: [{ weight: '150g', price: '₹220', originalPrice: '₹279', stock: 25 }]
+    variants: [{ weight: '150g', price: '₹220', originalPrice: '₹220', stock: 25 }]
   },
   {
     id: 40,
@@ -911,8 +911,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Dried Fruit Chips',
     flavour: 'Pure Dehydrated Ripe Banana',
     price: '₹100',
-    originalPrice: '₹135',
-    discount: '26% OFF',
+    originalPrice: '₹100',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Natural Energy',
@@ -924,7 +924,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     ingredients: '100% Pure Dehydrated Ripe Banana Pulp, Oil-Free',
-    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹135', stock: 30 }]
+    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹100', stock: 30 }]
   },
   {
     id: 41,
@@ -932,8 +932,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: 'Real Fruit Candies',
     flavour: 'Assorted Real Fruit Bites',
     price: '₹40',
-    originalPrice: '₹55',
-    discount: '27% OFF',
+    originalPrice: '₹40',
+    discount: '',
     rating: 0,
     reviews: '0',
     badge: 'Pocket Pack',
@@ -945,7 +945,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     images: [],
     videos: [],
     ingredients: 'Assorted Real Fruits, Cane Sugar, Little Lemon Juice',
-    variants: [{ weight: '40g', price: '₹40', originalPrice: '₹55', stock: 30 }, { weight: '100g', price: '₹120', originalPrice: '₹155', stock: 20 }]
+    variants: [{ weight: '40g', price: '₹40', originalPrice: '₹40', stock: 30 }, { weight: '100g', price: '₹120', originalPrice: '₹120', stock: 20 }]
   }
 ];
 
