@@ -2133,6 +2133,17 @@
       }
       switchView('checkout');
       checkoutBackBtn?.focus({ preventScroll: true });
+      try {
+        const { finalTotal } = calculateCartTotals();
+        const numItems = cart.reduce((s, i) => s + i.quantity, 0);
+        (window as any).mnTrack?.('InitiateCheckout', {
+          content_ids: cart.map((i) => String(i.id)),
+          content_type: 'product',
+          num_items: numItems,
+          value: finalTotal,
+          currency: 'INR'
+        });
+      } catch {}
     });
   }
 
@@ -2241,6 +2252,17 @@
     if (successOrderId) successOrderId.textContent = orderReference(order.order_id);
     if (successPaymentMode) successPaymentMode.textContent = method === 'cod' ? 'Cash on delivery' : 'Paid via Cashfree';
     if (successTotalAmount) successTotalAmount.textContent = `₹${order.total_amount}`;
+    try {
+      const numItems = order.items.reduce((s, i) => s + i.quantity, 0);
+      (window as any).mnTrack?.('Purchase', {
+        content_ids: order.items.map((i) => String(i.id)),
+        content_type: 'product',
+        num_items: numItems,
+        value: Number(order.total_amount) || 0,
+        currency: 'INR',
+        order_id: orderReference(order.order_id)
+      });
+    } catch {}
     for (const purchased of order.items) {
       let remaining = purchased.quantity;
       for (const item of cart) {
