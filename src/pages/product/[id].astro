@@ -997,6 +997,29 @@ const relatedProducts = allProducts
       pinResult.textContent = `Checking delivery availability for ${pin}…`;
     }
     try {
+      const srRes = await fetch(`/api/shiprocket-serviceability?pincode=${encodeURIComponent(pin)}&weight=0.5&cod=1`);
+      if (srRes.ok) {
+        const sr = await srRes.json();
+        if (seq !== pinCheckSeq) return;
+        if (sr?.available) {
+          if (pinResult) {
+            pinResult.style.display = 'block';
+            if (sr.serviceable) {
+              pinResult.style.color = '#15803D';
+              const place = [sr.city, sr.state].filter(Boolean).join(', ');
+              const etdPart = sr.etd ? ` · Est. delivery: ${sr.etd}` : '';
+              const codPart = sr.codAvailable ? ' · COD available' : ' · Prepaid only';
+              const courierPart = sr.courierName ? ` via ${sr.courierName}` : '';
+              pinResult.textContent = `✓ Deliverable${place ? ` to ${place}` : ''} (${pin})${courierPart}${etdPart}${codPart}.`;
+            } else {
+              pinResult.style.color = '#DC2626';
+              pinResult.textContent = sr.message || `Delivery is currently unavailable to ${pin}.`;
+            }
+          }
+          return;
+        }
+      }
+
       const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
       const json = await res.json();
       if (seq !== pinCheckSeq) return;
