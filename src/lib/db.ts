@@ -126,7 +126,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹100', stock: 30 }, { weight: '150g', price: '₹200', originalPrice: '₹200', stock: 25 }]
+    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹100', stock: 30 }, { weight: '200g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
   {
     id: 9,
@@ -146,7 +146,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     image: '',
     images: [],
     videos: [],
-    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹100', stock: 30 }, { weight: '150g', price: '₹200', originalPrice: '₹200', stock: 25 }]
+    variants: [{ weight: '100g', price: '₹100', originalPrice: '₹100', stock: 30 }, { weight: '200g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
   {
     id: 11,
