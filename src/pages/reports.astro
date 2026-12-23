@@ -14,19 +14,54 @@ const NUTRITION_LABELS: Record<string, string> = {
   energy_kcal: 'Energy (kcal)',
   protein_g: 'Protein (g)',
   carbs_g: 'Carbohydrates (g)',
+  carbohydrates_g: 'Carbohydrates (g)',
   sugar_g: 'Total Sugars (g)',
+  added_sugar_g: 'Added Sugar (g)',
   fat_g: 'Total Fat (g)',
+  total_fat_g: 'Total Fat (g)',
   sat_fat_g: 'Saturated Fat (g)',
+  saturated_fat_g: 'Saturated Fat (g)',
+  mufa_g: 'Monounsaturated Fat (g)',
+  pufa_g: 'Polyunsaturated Fat (g)',
   trans_fat_g: 'Trans Fat (g)',
   dietary_fibre_g: 'Dietary Fibre (g)',
+  moisture: 'Moisture',
+  ash: 'Ash Content',
   beta_carotene_mg: 'Beta Carotene (mg)',
   sodium_mg: 'Sodium (mg)',
   cholesterol_mg: 'Cholesterol (mg)',
   calcium_mg: 'Calcium (mg)',
   iron_mg: 'Iron (mg)',
+  phosphorous_mg: 'Phosphorous (mg)',
+  zinc_mg: 'Zinc (mg)',
+  magnesium_mg: 'Magnesium (mg)',
+  manganese_mg: 'Manganese (mg)',
+  chloride_mg: 'Chloride (mg)',
   potassium_mg: 'Potassium (mg)',
+  vitamin_a_mcg: 'Vitamin A (mcg)',
   vitamin_c_mg: 'Vitamin C (mg)',
+  vitamin_e_mcg: 'Vitamin E (mcg)',
+  vitamin_k_mcg: 'Vitamin K (mcg)',
 };
+
+function formatNutritionLabel(key: string): string {
+  if (NUTRITION_LABELS[key]) return NUTRITION_LABELS[key];
+  const m = key.match(/^(.+)_(g|mg|mcg|kcal)$/i);
+  if (m) {
+    const label = m[1].replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    return `${label} (${m[2].toLowerCase()})`;
+  }
+  return key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+const latestBatchDate = testedProducts
+  .map((p) => p.lab_report?.test_date || '')
+  .filter((d) => /^\d{2}\/\d{2}\/\d{4}$/.test(d))
+  .sort((a, b) => {
+    const [da, ma, ya] = a.split('/').map(Number);
+    const [db, mb, yb] = b.split('/').map(Number);
+    return (yb * 10000 + mb * 100 + db) - (ya * 10000 + ma * 100 + da);
+  })[0] || '20/11/2026';
 
 const reportsDir = path.join(process.cwd(), 'public', 'lab-reports');
 const pdfMap = new Map<number, string>();
@@ -61,7 +96,7 @@ for (const p of testedProducts) {
             <span>Heavy metals screen</span>
           </div>
           <div class="reports-stat-pill">
-            <strong>05/11/2026</strong>
+            <strong>{latestBatchDate}</strong>
             <span>Latest batch date</span>
           </div>
         </div>
@@ -102,7 +137,7 @@ for (const p of testedProducts) {
             const pdfUrl = pdfMap.get(Number(product.id)) || '';
             const nutritionEntries = Object.entries(product.nutrition_info || {}).filter(([, v]) => v !== undefined && v !== null);
             const nutritionPayload = nutritionEntries.map(([k, v]) => ({
-              label: NUTRITION_LABELS[k] || k,
+              label: formatNutritionLabel(k),
               value: String(v)
             }));
             return (

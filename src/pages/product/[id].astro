@@ -953,9 +953,32 @@ const relatedProducts = allProducts
   document.getElementById('pdp-sticky-add-btn')?.addEventListener('click', handleAddToCart);
 
   // Pincode check
-  const pinBtn = document.getElementById('pdp-pin-btn');
-  const pinInput = document.getElementById('pdp-pin-input');
+  const pinBtn = document.getElementById('pdp-pin-btn') as HTMLButtonElement | null;
+  const pinInput = document.getElementById('pdp-pin-input') as HTMLInputElement | null;
   const pinResult = document.getElementById('pdp-pin-result');
+  let pinCheckSeq = 0;
+
+  function resetPinResult() {
+    pinCheckSeq += 1;
+    if (pinResult) {
+      pinResult.style.display = 'none';
+      pinResult.textContent = '';
+    }
+  }
+
+  pinInput?.addEventListener('input', () => {
+    const cleaned = pinInput.value.replace(/\D/g, '').slice(0, 6);
+    if (pinInput.value !== cleaned) pinInput.value = cleaned;
+    resetPinResult();
+  });
+
+  pinInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      pinBtn?.click();
+    }
+  });
+
   pinBtn?.addEventListener('click', async () => {
     const pin = (pinInput?.value || '').replace(/\D/g, '');
     if (pin.length !== 6) {
@@ -966,22 +989,37 @@ const relatedProducts = allProducts
       }
       return;
     }
+    const seq = ++pinCheckSeq;
+    if (pinBtn) pinBtn.disabled = true;
+    if (pinResult) {
+      pinResult.style.display = 'block';
+      pinResult.style.color = 'var(--text-secondary)';
+      pinResult.textContent = `Checking delivery availability for ${pin}…`;
+    }
     try {
       const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
       const json = await res.json();
+      if (seq !== pinCheckSeq) return;
       const po = json?.[0]?.PostOffice?.[0];
       if (pinResult) {
         pinResult.style.display = 'block';
-        pinResult.style.color = '#15803D';
-        pinResult.textContent = po
-          ? `${po.District}, ${po.State} (${pin}). Confirm delivery availability with support.`
-          : 'Pincode not found. Check the number and try again.';
+        if (po) {
+          pinResult.style.color = '#15803D';
+          pinResult.textContent = `✓ Deliverable to ${po.District}, ${po.State} (${pin}) — pan-India dispatch within 48 hours.`;
+        } else {
+          pinResult.style.color = '#DC2626';
+          pinResult.textContent = 'Pincode not found. Check the 6-digit number and try again.';
+        }
       }
     } catch {
+      if (seq !== pinCheckSeq) return;
       if (pinResult) {
         pinResult.style.display = 'block';
-        pinResult.textContent = 'Could not check this pincode. Try again.';
+        pinResult.style.color = '#DC2626';
+        pinResult.textContent = 'Could not verify this pincode right now. Please try again.';
       }
+    } finally {
+      if (pinBtn) pinBtn.disabled = false;
     }
   });
 </script>

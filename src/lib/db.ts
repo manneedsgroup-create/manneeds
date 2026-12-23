@@ -1180,12 +1180,16 @@ export async function isReturningCustomer(): Promise<boolean> {
   try {
     const account = await getAccountSession();
     if (!account) return false;
-    const user = account.session?.user;
-    const { count } = await account.client.from('orders').select('id', { count: 'exact', head: true })
+    const { data, error } = await account.client.from('orders')
+      .select('id, status, membership_plan, items')
       .in('status', ['confirmed', 'processing', 'shipped', 'delivered'])
-      .eq(user ? 'user_id' : 'firebase_uid', user?.id || account.firebaseUser?.uid || '')
-      .not('items->0->>id', 'like', 'club_%');
-    return Boolean(count);
+      .limit(20);
+    if (error || !data?.length) return false;
+    return data.some((order: any) => {
+      const items = Array.isArray(order.items) ? order.items : [];
+      if (!order.membership_plan) return true;
+      return items.length > 1 || items.some((i: any) => !String(i?.id || '').startsWith('club_'));
+    });
   } catch {
     return false;
   }
