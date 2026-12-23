@@ -39,12 +39,14 @@ const NUTRITION_BY_ID = {
   17: { protein_g: 1.9, energy_kcal: 33 },
   18: { protein_g: 1.0, energy_kcal: 20 },
   20: { protein_g: 25.0, energy_kcal: 140 },
+  21: { protein_g: 0.88, energy_kcal: 44.0 },
   25: { protein_g: 1.0, energy_kcal: 20 },
-  33: { protein_g: 9.7, energy_kcal: 312 },
-  34: { protein_g: 12.4, energy_kcal: 245 },
+  33: { protein_g: 6.89, energy_kcal: 352.97 },
+  34: { protein_g: 19.48, energy_kcal: 373.80 },
   35: { protein_g: 13.5, energy_kcal: 282 },
   36: { protein_g: 12.38, energy_kcal: 355 },
-  37: { protein_g: 8.98, energy_kcal: 335 }
+  37: { protein_g: 8.98, energy_kcal: 335 },
+  38: { protein_g: 8.1, energy_kcal: 492.4 }
 };
 
 function localFallbackAnswer(message, catalog) {

@@ -423,6 +423,111 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
       status: 'Fit for Human Consumption'
     }
   },
+  21: {
+    ingredients: '100% Dehydrated Amla / Amloki Fruit, Oil-Free',
+    nutrition_info: {
+      moisture: '87.87%',
+      ash: '1.22%',
+      energy_kcal: 44.0,
+      total_fat_g: 0.58,
+      saturated_fat_g: 0,
+      trans_fat_g: 0,
+      carbohydrates_g: 10.18,
+      dietary_fibre_g: 4.3,
+      added_sugar_g: 0,
+      protein_g: 0.88,
+      cholesterol_mg: 0,
+      calcium_mg: 25.0,
+      sodium_mg: 1.0,
+      iron_mg: 0.31,
+      phosphorous_mg: 27.0,
+      zinc_mg: 0.12,
+      vitamin_c_mg: 27.7,
+      vitamin_a_mcg: 15.0,
+      vitamin_e_mcg: 0.37,
+      vitamin_k_mcg: 0.286,
+      potassium_mg: 198.0,
+      magnesium_mg: 10.0
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3593/3',
+      test_date: '20/11/2026',
+      total_plate_count: '200 CFU/g (<10^3)',
+      ecoli: '20 CFU/g (<20)',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
+  33: {
+    ingredients: '100% Pure Dehydrated Turmeric Root (Curcuma longa), Oil-Free',
+    nutrition_info: {
+      moisture: '0.60%',
+      ash: '1.0%',
+      energy_kcal: 352.97,
+      total_fat_g: 3.89,
+      saturated_fat_g: 3.49,
+      mufa_g: 0.15,
+      pufa_g: 0.24,
+      trans_fat_g: 0,
+      carbohydrates_g: 72.60,
+      dietary_fibre_g: 19.82,
+      added_sugar_g: 0,
+      protein_g: 6.89,
+      cholesterol_mg: 0,
+      calcium_mg: 146.0,
+      sodium_mg: 343.0,
+      iron_mg: 32.57,
+      vitamin_c_mg: 14.02,
+      vitamin_a_mcg: 2.70
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3593/2',
+      test_date: '20/11/2026',
+      total_plate_count: '400 CFU/g (<10^3)',
+      ecoli: '50 CFU/g',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
+  34: {
+    ingredients: '100% Pure Shade-Dried Curry Leaves (Murraya koenigii), Oil-Free',
+    nutrition_info: {
+      moisture: '0.88%',
+      ash: '1.22%',
+      energy_kcal: 373.80,
+      total_fat_g: 7.40,
+      saturated_fat_g: 1.78,
+      mufa_g: 1.72,
+      pufa_g: 3.90,
+      trans_fat_g: 0,
+      carbohydrates_g: 57.32,
+      dietary_fibre_g: 0,
+      added_sugar_g: 0,
+      protein_g: 19.48,
+      cholesterol_mg: 0,
+      sodium_mg: 1761.2
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3593/4',
+      test_date: '20/11/2026',
+      total_plate_count: '10 CFU/g (<10^3)',
+      ecoli: 'Absent',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
   36: {
     ingredients: '100% Dehydrated Red Beetroot, Oil-Free',
     nutrition_info: {
@@ -446,6 +551,38 @@ export const PRODUCT_LAB_DETAILS: Record<number, ProductLabDetails> = {
       nabl_cert: 'TC 7415',
       report_no: 'PCL/NN/2026-27/K2090/1',
       test_date: '15/09/2026',
+      total_plate_count: '412 CFU/g (<10^3)',
+      ecoli: '20 CFU/g (<20)',
+      salmonella: 'Absent',
+      yeast_mold: 'Absent',
+      heavy_metals: 'NOT DETECTED',
+      status: 'Fit for Human Consumption'
+    }
+  },
+  38: {
+    ingredients: 'Assorted Dehydrated Fruits & Vegetables, Oil-Free',
+    nutrition_info: {
+      moisture: '1.50%',
+      ash: '0.90%',
+      energy_kcal: 492.4,
+      total_fat_g: 22.1,
+      saturated_fat_g: 6.0,
+      mufa_g: 9.3,
+      pufa_g: 6.7,
+      trans_fat_g: 0.10,
+      carbohydrates_g: 65.4,
+      dietary_fibre_g: 8.6,
+      added_sugar_g: 0.8,
+      protein_g: 8.1,
+      cholesterol_mg: 0.8,
+      sodium_mg: 120.0,
+      iron_mg: 2.0
+    },
+    lab_report: {
+      lab: 'Prodcontrol (India) Private Limited',
+      nabl_cert: 'TC 7415',
+      report_no: 'PCL/NN/2026-27/K3593/1',
+      test_date: '20/11/2026',
       total_plate_count: '412 CFU/g (<10^3)',
       ecoli: '20 CFU/g (<20)',
       salmonella: 'Absent',
