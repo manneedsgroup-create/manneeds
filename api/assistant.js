@@ -9,28 +9,30 @@ Brand facts:
 - MANNEEDS sells 100% pure, oil-free dried foods, raw honey, roasted snacks, dried fruit chips, botanical powders, real fruit candies, and artisanal Indian teas.
 - Shipping: Free Express Shipping on orders of ₹499 or more (₹49 flat below ₹499). Dispatched within 48 hours across India.
 - Payments: Cash on Delivery (COD) and online UPI / Debit / Credit Cards via Cashfree.
-- Harvest Club Membership: 15% OFF every order + free shipping with no minimum order value (vs 10% regular discount). Plans start at ₹39 (3m), ₹59 (6m), ₹99 (1yr) at /account.
-- B2B / Wholesale Partners: Businesses, retailers, distributors, cafés/HoReCa, and corporate buyers can apply at /partners for tiered wholesale pricing — Silver (20% off, Advance/COD), Gold (28% off, Net 15), Platinum (35% off, Net 30) with GST invoicing and NABL lab PDFs.
+- Harvest Club Membership: 15% OFF every order + free shipping with no minimum order value (vs 10% regular discount). Plans are EXACTLY: ₹39 (3 months), ₹59 (6 months), ₹99 (1 year) at /account.
+- B2B / Wholesale Partners: Businesses, retailers, distributors, cafés/HoReCa, and corporate buyers can apply at /partners for tiered wholesale access — Silver (Advance/COD), Gold (Net 15), Platinum (Net 30) — with GST invoicing and NABL lab PDFs. Wholesale offers and discounts are announced upon approval (never quote fixed % discounts).
 - Lab Reports: 14+ products are NABL-accredited lab tested by Prodcontrol (India) Pvt. Ltd. (TC 7415) for nutrition per 100g & heavy metals (NOT DETECTED). Customers can view & print PDFs at /reports.
-- Bundles: Starter Daily Box (₹699, MRP ₹899, save ₹200), Wellness Pantry Pack (₹999, MRP ₹1399, save ₹400), Snack & Sweet Bundle (₹749, MRP ₹999, save ₹250) at /#bundles.
+- Bundles (EXACT prices): Starter Daily Box ₹699 (MRP ₹899, save ₹200), Snack & Sweet Bundle ₹749 (MRP ₹999, save ₹250), Wellness Pantry Pack ₹999 (MRP ₹1399, save ₹400) at /#bundles.
 - Order tracking & reviews: /account and /review. WhatsApp support: https://wa.me/919748973335.
 
 Rules:
 - Read ALL products and ALL fields in the provided CATALOG before answering.
 - Only recommend products that exist in the provided CATALOG and have inStock=true.
-- Cite exact prices, pack sizes, ingredients, or nutrition numbers from CATALOG when relevant; never guess or invent values.
+- Cite exact prices, pack sizes, ingredients, or nutrition numbers from CATALOG when relevant; never guess, round, or invent values.
 - Write clean plain text (no markdown ** bold ** and never mention internal IDs like "(ID 18)").
-- Be warm, concise (2-4 sentences max), and helpful.
+- Be warm, concise (2-3 sentences max), and helpful.
 - Return valid JSON ONLY with keys:
   "reply": string (helpful answer),
   "productIds": number[] (0 to 4 matching product IDs from CATALOG, ordered by relevance),
   "links": Array<{ "label": string, "href": string }> (0 to 2 relevant site links like /partners, /reports, /account, /shipping, /refunds, /#bundles).`;
 
+let _catalogCache = { data: null, ts: 0 };
+const CATALOG_CACHE_TTL_MS = 60 * 1000;
+
 const NUTRITION_BY_ID = {
   1: { protein_g: 5.16, energy_kcal: 209 },
   8: { protein_g: 0, energy_kcal: 140 },
   9: { protein_g: 0, energy_kcal: 140 },
-  10: { protein_g: 0, energy_kcal: 140 },
   11: { protein_g: 0, energy_kcal: 15 },
   13: { protein_g: 0, energy_kcal: 15 },
   14: { protein_g: 0, energy_kcal: 54 },
@@ -38,7 +40,6 @@ const NUTRITION_BY_ID = {
   17: { protein_g: 1.9, energy_kcal: 33 },
   18: { protein_g: 1.0, energy_kcal: 20 },
   20: { protein_g: 25.0, energy_kcal: 140 },
-  24: { protein_g: 8.1, energy_kcal: 341 },
   25: { protein_g: 1.0, energy_kcal: 20 },
   33: { protein_g: 9.7, energy_kcal: 312 },
   34: { protein_g: 12.4, energy_kcal: 245 },
@@ -62,7 +63,7 @@ function localFallbackAnswer(message, catalog) {
 
   if (/partner|wholesale|b2b|bulk|distribut|resell|retailer|corporate|horeca/i.test(q)) {
     return {
-      reply: 'Businesses, stores, cafés, and distributors can join MANNEEDS at /partners for tiered wholesale pricing — Silver (20% off), Gold (28% off, Net 15), and Platinum (35% off, Net 30) — with GST invoicing and NABL lab PDFs.',
+      reply: 'Businesses, stores, cafés, and distributors can apply at /partners for tiered wholesale accounts — Silver (Advance/COD), Gold (Net 15), and Platinum (Net 30) — with GST invoicing and NABL lab PDFs. Wholesale offers are announced upon approval.',
       productIds: [],
       links: [{ label: 'Apply as a Partner', href: '/partners' }]
     };
@@ -185,9 +186,11 @@ export default async function handler(req, res) {
     const message = String(body.message || '').trim().slice(0, 600);
     if (!message) return res.status(400).json({ error: 'Message is required' });
 
-    // Always prefer live Supabase catalog (+ live catalog_stock RPC) so future products & stock changes are read immediately
-    let catalog = [];
-    try {
+    // Cache live Supabase catalog (+ catalog_stock RPC) for 60s on warm instances to cut response latency
+    let catalog = (_catalogCache.data && (Date.now() - _catalogCache.ts < CATALOG_CACHE_TTL_MS))
+      ? _catalogCache.data
+      : [];
+    if (!catalog.length) try {
       const db = createClient(SUPABASE_URL, SUPABASE_KEY);
       const [{ data }, { data: stock }] = await Promise.all([
         db.from('products').select('*').order('id'),
@@ -239,6 +242,7 @@ export default async function handler(req, res) {
             lab_report: p.lab_report
           };
         });
+        _catalogCache = { data: catalog, ts: Date.now() };
       }
     } catch {
       // Fall back to client-supplied catalog below
@@ -285,7 +289,7 @@ export default async function handler(req, res) {
         ...(fibre != null ? { fibre } : {}),
         ...(p.ingredients ? { ing: p.ingredients } : {}),
         ...(p.lab_report?.nabl_cert ? { nabl: p.lab_report.report_no || p.lab_report.nabl_cert } : {}),
-        ...(p.desc ? { desc: String(p.desc).slice(0, 180) } : {})
+        ...(p.desc ? { desc: String(p.desc).slice(0, 90) } : {})
       };
     });
 
@@ -341,8 +345,8 @@ export default async function handler(req, res) {
               contents: [{ role: 'user', parts: [{ text: promptText }] }],
               generationConfig: {
                 responseMimeType: 'application/json',
-                temperature: 0.1,
-                maxOutputTokens: 1200,
+                temperature: 0,
+                maxOutputTokens: 450,
                 thinkingConfig: { thinkingBudget: 0 }
               }
             })
