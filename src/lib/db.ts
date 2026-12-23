@@ -25,7 +25,6 @@ export function cleanProductName(name: string): string {
 
 // All 23 real products from inventory with product-to-product customizable weight variants
 export const DEFAULT_PRODUCTS: Product[] = [
-  // --- HEALTHY SNACKS ---
   {
     id: 1,
     name: 'Peri Peri Snacks',
@@ -86,8 +85,6 @@ export const DEFAULT_PRODUCTS: Product[] = [
     videos: [],
     variants: [{ weight: '100g', price: '₹150', originalPrice: '₹150', stock: 30 }, { weight: '200g', price: '₹280', originalPrice: '₹280', stock: 15 }]
   },
-
-  // --- REAL FRUIT CANDIES ---
   {
     id: 4,
     name: 'Mango Candy',
@@ -135,54 +132,6 @@ export const DEFAULT_PRODUCTS: Product[] = [
     ]
   },
   {
-    id: 6,
-    name: 'Banana Candy',
-    category: 'Real Fruit Candies',
-    flavour: 'Caramelized Banana',
-    price: '₹179',
-    originalPrice: '₹179',
-    discount: '',
-    rating: 0,
-    reviews: '0',
-    badge: 'Pocket Energy',
-    desc: 'Naturally sweet and chewy bite-sized banana fruit gems. An instant healthy stamina boost whenever you need it.',
-    stockQuantity: 12,
-    inStock: true,
-    folder: '6-banana-candy',
-    image: '',
-    images: [],
-    videos: [],
-    variants: [
-      { weight: '100g', price: '₹179', originalPrice: '₹179', stock: 8 },
-      { weight: '200g', price: '₹329', originalPrice: '₹329', stock: 4 }
-    ]
-  },
-  {
-    id: 7,
-    name: 'Pumpkin Candy',
-    category: 'Real Fruit Candies',
-    flavour: 'Spiced Pumpkin Gold',
-    price: '₹189',
-    originalPrice: '₹189',
-    discount: '',
-    rating: 0,
-    reviews: '0',
-    badge: 'Nutrient Dense',
-    desc: 'Soft chewable vitamin-rich fruit bites made with slow-roasted pumpkin purée and natural jaggery.',
-    stockQuantity: 23,
-    inStock: true,
-    folder: '7-pumpkin-candy',
-    image: '',
-    images: [],
-    videos: [],
-    variants: [
-      { weight: '100g', price: '₹189', originalPrice: '₹189', stock: 15 },
-      { weight: '200g', price: '₹349', originalPrice: '₹349', stock: 8 }
-    ]
-  },
-
-  // --- DRIED FRUIT CHIPS ---
-  {
     id: 8,
     name: 'Dried Mango Slices',
     category: 'Dried Fruit Chips',
@@ -222,31 +171,6 @@ export const DEFAULT_PRODUCTS: Product[] = [
     videos: [],
     variants: [{ weight: '100g', price: '₹100', originalPrice: '₹100', stock: 30 }, { weight: '150g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
-  {
-    id: 10,
-    name: 'Dried Banana Chips',
-    category: 'Dried Fruit Chips',
-    flavour: 'Crisp Nendran Banana',
-    price: '₹199',
-    originalPrice: '₹199',
-    discount: '',
-    rating: 0,
-    reviews: '0',
-    badge: 'Traditional Crunch',
-    desc: 'Thinly sliced, slow-crisped raw bananas lightly dusted with sea salt for that authentic, irresistible crunch.',
-    stockQuantity: 38,
-    inStock: true,
-    folder: '10-dried-banana-chips',
-    image: '',
-    images: [],
-    videos: [],
-    variants: [
-      { weight: '100g', price: '₹199', originalPrice: '₹199', stock: 25 },
-      { weight: '200g', price: '₹369', originalPrice: '₹369', stock: 13 }
-    ]
-  },
-
-  // --- HERBAL & SUPERFOOD POWDERS ---
   {
     id: 11,
     name: 'Amchur Powder',
@@ -347,31 +271,6 @@ export const DEFAULT_PRODUCTS: Product[] = [
     videos: [],
     variants: [{ weight: '100g', price: '₹200', originalPrice: '₹200', stock: 25 }]
   },
-  {
-    id: 16,
-    name: 'Banana Powder',
-    category: 'Herbal & Superfood Powders',
-    flavour: 'Raw Plantain Prebiotic',
-    price: '₹279',
-    originalPrice: '₹279',
-    discount: '',
-    rating: 0,
-    reviews: '0',
-    badge: 'Gut Prebiotic (10)',
-    desc: 'Resistant starch-rich green plantain banana flour powder. Promotes beneficial gut flora and smooth digestion.',
-    stockQuantity: 10,
-    inStock: true,
-    folder: '16-banana-powder',
-    image: '',
-    images: [],
-    videos: [],
-    variants: [
-      { weight: '100g', price: '₹279', originalPrice: '₹279', stock: 7 },
-      { weight: '200g', price: '₹519', originalPrice: '₹519', stock: 3 }
-    ]
-  },
-
-  // --- NEW ITEMS ADDED FROM CHAT ---
   {
     id: 17,
     name: 'Okra Powder',
@@ -513,29 +412,6 @@ export const DEFAULT_PRODUCTS: Product[] = [
     variants: [{ weight: '100g', price: '₹115', originalPrice: '₹115', stock: 20 }, { weight: '400g', price: '₹400', originalPrice: '₹400', stock: 15 }]
   },
   {
-    id: 24,
-    name: 'Carrot Powder',
-    category: 'Herbal & Superfood Powders',
-    flavour: 'Sweet Dehydrated Red Carrot',
-    price: '₹199',
-    originalPrice: '₹199',
-    discount: '',
-    rating: 0,
-    reviews: '0',
-    badge: 'Rich in Beta Carotene',
-    desc: '100% oil-free dehydrated red carrot powder, naturally rich in Beta Carotene (5423 mg/100g) and dietary fibre (23.6g/100g). Ideal for smoothies, soups, rotis, and daily nutrition.',
-    stockQuantity: 30,
-    inStock: true,
-    folder: '24-carrot-powder',
-    image: '',
-    images: [],
-    videos: [],
-    variants: [
-      { weight: '100g', price: '₹199', originalPrice: '₹199', stock: 18 },
-      { weight: '200g', price: '₹369', originalPrice: '₹369', stock: 12 }
-    ]
-  },
-  {
     id: 25,
     name: 'Gotu Kola Powder',
     category: 'Herbal & Superfood Powders',
@@ -598,54 +474,6 @@ export const DEFAULT_PRODUCTS: Product[] = [
     variants: [{ weight: '100g', price: '₹185', originalPrice: '₹185', stock: 25 }]
   },
   {
-    id: 28,
-    name: 'Darjeeling Leaf Maharaja',
-    category: 'Artisanal Indian Teas',
-    flavour: 'Aromatic Himalayan Whole Leaf',
-    price: '₹199',
-    originalPrice: '₹199',
-    discount: '',
-    rating: 0,
-    reviews: '0',
-    badge: 'First Flush Aroma',
-    desc: 'Fragrant Darjeeling whole-leaf reserve with delicate floral notes and a bright golden-amber liquor.',
-    stockQuantity: 30,
-    inStock: true,
-    folder: '28-darjeeling-leaf-maharaja',
-    image: '',
-    images: [],
-    videos: [],
-    ingredients: '100% Pure Darjeeling Whole Leaf Tea',
-    variants: [
-      { weight: '50g', price: '₹199', originalPrice: '₹199', stock: 15 },
-      { weight: '100g', price: '₹369', originalPrice: '₹369', stock: 15 }
-    ]
-  },
-  {
-    id: 29,
-    name: 'Green Tea',
-    category: 'Artisanal Indian Teas',
-    flavour: 'Crisp Unfermented Whole Leaf',
-    price: '₹169',
-    originalPrice: '₹169',
-    discount: '',
-    rating: 0,
-    reviews: '0',
-    badge: 'Antioxidant Leaf',
-    desc: 'Light, refreshing unfermented green tea leaves gently dried to preserve natural catechins and clean vegetal notes.',
-    stockQuantity: 30,
-    inStock: true,
-    folder: '29-green-tea',
-    image: '',
-    images: [],
-    videos: [],
-    ingredients: '100% Pure Green Tea Leaves',
-    variants: [
-      { weight: '50g', price: '₹169', originalPrice: '₹169', stock: 15 },
-      { weight: '100g', price: '₹299', originalPrice: '₹299', stock: 15 }
-    ]
-  },
-  {
     id: 30,
     name: 'Darjeeling Premium — Small Leaf',
     category: 'Artisanal Indian Teas',
@@ -686,30 +514,6 @@ export const DEFAULT_PRODUCTS: Product[] = [
     videos: [],
     ingredients: '100% Darjeeling FOP Big Leaf Tea',
     variants: [{ weight: '100g', price: '₹195', originalPrice: '₹195', stock: 25 }]
-  },
-  {
-    id: 32,
-    name: 'Organic Tea',
-    category: 'Artisanal Indian Teas',
-    flavour: 'Pure Single-Origin Garden Leaf',
-    price: '₹229',
-    originalPrice: '₹229',
-    discount: '',
-    rating: 0,
-    reviews: '0',
-    badge: 'Organic Reserve',
-    desc: 'Cultivated without synthetic inputs for a clean, earthy, and naturally sweet finish in every cup.',
-    stockQuantity: 30,
-    inStock: true,
-    folder: '32-organic-tea',
-    image: '',
-    images: [],
-    videos: [],
-    ingredients: '100% Organic Tea Leaves',
-    variants: [
-      { weight: '50g', price: '₹229', originalPrice: '₹229', stock: 15 },
-      { weight: '100g', price: '₹419', originalPrice: '₹419', stock: 15 }
-    ]
   },
   {
     id: 33,
