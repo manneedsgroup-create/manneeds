@@ -323,7 +323,7 @@ const relatedProducts = allProducts
                   <strong>{cleanProductName(rel.name)}</strong>
                   <div class="pdp-rel-price">
                     <span>{rel.price}</span>
-                    {rel.originalPrice && <small>{rel.originalPrice}</small>}
+                    {packDiscount(rel.price, rel.originalPrice) > 0 && <small>{rel.originalPrice}</small>}
                   </div>
                 </div>
               </a>
