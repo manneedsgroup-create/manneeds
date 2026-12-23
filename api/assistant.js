@@ -294,7 +294,12 @@ export default async function handler(req, res) {
       };
     });
 
-    const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+    const history = Array.isArray(body.history)
+      ? body.history.slice(-6).map((h) => ({
+          role: h?.role === 'assistant' ? 'assistant' : 'user',
+          text: String(h?.text || '').slice(0, 300)
+        }))
+      : [];
     const promptText = [
       SYSTEM_RULES,
       `CATALOG: ${JSON.stringify(compactCatalog)}`,

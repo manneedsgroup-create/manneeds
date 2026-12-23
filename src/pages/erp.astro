@@ -928,9 +928,15 @@ import MainLayout from '../layouts/MainLayout.astro';
 
   async function sendInvoiceNotification(inv: ErpInvoice, via: 'whatsapp' | 'sms' | 'auto') {
     try {
+      const fbToken = await firebaseAuth.currentUser?.getIdToken().catch(() => '');
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = fbToken || session?.access_token || '';
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
       const res = await fetch('/api/send-invoice', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ invoice: inv, channel: via, phone: inv.customer_phone })
       });
       const result = await res.json();

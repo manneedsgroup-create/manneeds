@@ -5,7 +5,11 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://aicgtlizgpcacdidoeut.supabase.co';
 const SUPABASE_KEY = process.env.PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_Yu2qHXqF6kH2n2QpOdFqHg_ceIjFQje';
 
-const csvCell = (val) => `"${String(val ?? '').replace(/\r?\n/g, ' ').replace(/"/g, '""')}"`;
+const csvCell = (val) => {
+  const cleaned = String(val ?? '').replace(/\r?\n/g, ' ');
+  const safe = /^[=+\-@\t\r]/.test(cleaned) ? `'${cleaned}` : cleaned;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
 
 export default async function handler(req, res) {
   try {
@@ -15,7 +19,10 @@ export default async function handler(req, res) {
       db.from('products').select('*').order('id', { ascending: true }),
       db.rpc('catalog_stock')
     ]);
-    if (error) return res.status(500).send(error.message);
+    if (error) {
+      console.error('meta-catalog db error', error.message);
+      return res.status(500).send('Catalog feed temporarily unavailable');
+    }
 
     const availabilityMap = new Map();
     for (const row of stock || []) {
@@ -65,6 +72,7 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     return res.status(200).send([header, ...lines].join('\n'));
   } catch (err) {
-    return res.status(500).send(err?.message || 'Catalog feed error');
+    console.error('meta-catalog error', err?.message || err);
+    return res.status(500).send('Catalog feed error');
   }
 }

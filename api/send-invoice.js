@@ -1,9 +1,15 @@
 // Vercel Serverless Endpoint: Auto-send MANNEEDS Invoice via WhatsApp / SMS
+// Protected: requires a valid staff Bearer token verified via Supabase store_staff_role().
 // Supports:
 //   1) Meta WhatsApp Cloud API (WHATSAPP_TOKEN + WHATSAPP_PHONE_ID)
 //   2) Twilio WhatsApp / SMS (TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM_WHATSAPP / TWILIO_FROM_SMS)
 //   3) Fast2SMS India SMS (FAST2SMS_API_KEY)
 //   4) Zero-config fallback: returns a pre-filled wa.me link so staff can send in 1 click.
+
+import { createClient } from '@supabase/supabase-js';
+
+const SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://aicgtlizgpcacdidoeut.supabase.co';
+const SUPABASE_KEY = process.env.PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_Yu2qHXqF6kH2n2QpOdFqHg_ceIjFQje';
 
 function normalizeIndianPhone(raw) {
   const digits = String(raw || '').replace(/\D/g, '');
@@ -43,6 +49,21 @@ export default async function handler(req, res) {
   }
 
   try {
+    // Require authenticated MANNEEDS staff token before sending any WhatsApp / SMS message
+    const authHeader = String(req.headers?.authorization || '');
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!bearerToken) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    const staffClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
+      global: { headers: { Authorization: `Bearer ${bearerToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+    const { data: staffRole, error: roleError } = await staffClient.rpc('store_staff_role');
+    if (roleError || !staffRole) {
+      return res.status(403).json({ error: 'Staff access required' });
+    }
+
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
     const invoice = body.invoice || {};
     const channel = body.channel === 'sms' ? 'sms' : (body.channel === 'auto' ? 'auto' : 'whatsapp');
@@ -129,7 +150,8 @@ export default async function handler(req, res) {
       }
       const errText = await waRes.text();
       if (channel !== 'auto') {
-        return res.status(200).json({ sent: false, channel: 'whatsapp', provider: 'meta_whatsapp', whatsappUrl: waLink, reason: `WhatsApp API ${waRes.status}: ${errText.slice(0, 120)}` });
+        console.error('WhatsApp API error', waRes.status, errText.slice(0, 200));
+        return res.status(200).json({ sent: false, channel: 'whatsapp', provider: 'meta_whatsapp', whatsappUrl: waLink, reason: `WhatsApp delivery failed (HTTP ${waRes.status}).` });
       }
     }
 
@@ -190,6 +212,7 @@ export default async function handler(req, res) {
       reason: 'Add WHATSAPP_TOKEN + WHATSAPP_PHONE_ID (or FAST2SMS_API_KEY / TWILIO_*) in Vercel Environment Variables to enable silent sending.'
     });
   } catch (err) {
-    return res.status(500).json({ error: err?.message || 'Invoice send failed' });
+    console.error('send-invoice error', err?.message || err);
+    return res.status(500).json({ error: 'Invoice send failed' });
   }
 }
