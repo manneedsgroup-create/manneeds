@@ -127,7 +127,6 @@ const {
             <h4 class="footer-heading">Shop Essentials</h4>
             <ul class="footer-list">
               <li><a href="/#bestsellers">Shop all products</a></li>
-              <li><a href="/#bundles">Pantry bundles</a></li>
               {catalogCategories.filter(({ value }) => value !== 'all').map(({ value, label }) => (
                 <li><a href={`/?category=${encodeURIComponent(value)}#bestsellers`}>{label}</a></li>
               ))}

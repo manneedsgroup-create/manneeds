@@ -12,7 +12,6 @@ Brand facts:
 - Harvest Club Membership: 15% OFF every order + free shipping with no minimum order value (vs 10% regular discount). Plans are EXACTLY: ₹39 (3 months), ₹59 (6 months), ₹99 (1 year) at /account.
 - B2B / Wholesale Partners: Businesses, retailers, distributors, cafés/HoReCa, and corporate buyers can apply at /partners for tiered wholesale access — Silver (Advance/COD), Gold (Net 15), Platinum (Net 30) — with GST invoicing and NABL lab PDFs. Wholesale offers and discounts are announced upon approval (never quote fixed % discounts).
 - Lab Reports: 14+ products are NABL-accredited lab tested by Prodcontrol (India) Pvt. Ltd. (TC 7415) for nutrition per 100g & heavy metals (NOT DETECTED). Customers can view & print PDFs at /reports.
-- Bundles (EXACT prices): Starter Daily Box ₹699 (MRP ₹899, save ₹200), Snack & Sweet Bundle ₹749 (MRP ₹999, save ₹250), Wellness Pantry Pack ₹999 (MRP ₹1399, save ₹400) at /#bundles.
 - Order tracking & reviews: /account and /review. WhatsApp support: https://wa.me/919748973335.
 
 Rules:
@@ -24,7 +23,7 @@ Rules:
 - Return valid JSON ONLY with keys:
   "reply": string (helpful answer),
   "productIds": number[] (0 to 4 matching product IDs from CATALOG, ordered by relevance),
-  "links": Array<{ "label": string, "href": string }> (0 to 2 relevant site links like /partners, /reports, /account, /shipping, /refunds, /#bundles).`;
+  "links": Array<{ "label": string, "href": string }> (0 to 2 relevant site links like /partners, /reports, /account, /shipping, /refunds).`;
 
 let _catalogCache = { data: null, ts: 0 };
 const CATALOG_CACHE_TTL_MS = 60 * 1000;
@@ -69,22 +68,11 @@ function localFallbackAnswer(message, catalog) {
     };
   }
 
-  if (/harvest\s*club|membership|member/i.test(q) && !/bundle|combo/i.test(q)) {
+  if (/harvest\s*club|membership|member/i.test(q)) {
     return {
       reply: 'Harvest Club gives you 15% OFF every order + free shipping with no minimum order value. Plans are ₹39 (3 months), ₹59 (6 months), and ₹99 (1 year) at /account.',
       productIds: [],
       links: [{ label: 'Join Harvest Club', href: '/account' }]
-    };
-  }
-
-  if (/harvest\s*club|membership/i.test(q) && /bundle|combo/i.test(q)) {
-    return {
-      reply: 'Harvest Club plans are ₹39 (3 months), ₹59 (6 months), and ₹99 (1 year) for 15% off + free shipping. Our bundles are Starter Daily Box (₹699), Snack & Sweet Bundle (₹749), and Wellness Pantry Pack (₹999).',
-      productIds: [],
-      links: [
-        { label: 'Harvest Club', href: '/account' },
-        { label: 'Explore Bundles', href: '/#bundles' }
-      ]
     };
   }
 
@@ -104,14 +92,6 @@ function localFallbackAnswer(message, catalog) {
       reply: '14 MANNEEDS products are independently tested by NABL-accredited Prodcontrol (TC 7415) for nutrition per 100g and heavy-metal safety (all Passed). You can inspect every certificate or save a PDF on our Lab Reports page.',
       productIds: [24, 15, 22].filter((id) => inStock.some((p) => Number(p.id) === id)),
       links: [{ label: 'Open Lab Reports & PDFs', href: '/reports' }]
-    };
-  }
-
-  if (/bundle|combo|gift|pack|starter/i.test(q)) {
-    return {
-      reply: 'Our curated pantry bundles (Starter Daily Box ₹699, Wellness Pantry Pack ₹999, Snack & Sweet Bundle ₹749) save up to ₹400 and include our top-rated essentials.',
-      productIds: [15, 22, 1].filter((id) => inStock.some((p) => Number(p.id) === id)),
-      links: [{ label: 'Explore Bundles', href: '/#bundles' }]
     };
   }
 
@@ -275,7 +255,7 @@ export default async function handler(req, res) {
     // Instant <10ms greeting reply (avoids wasting 8-15s on free LLM reasoning for "hi")
     if (isGreeting) {
       return res.status(200).json({
-        reply: 'Hi there! Welcome to MANNEEDS. Ask me about our oil-free snacks, raw honey, botanical powders, teas, NABL lab reports, bundles, or wholesale partnerships.',
+        reply: 'Hi there! Welcome to MANNEEDS. Ask me about our oil-free snacks, raw honey, botanical powders, teas, NABL lab reports, or wholesale partnerships.',
         productIds: [],
         links: [{ label: 'Browse All Products', href: '/#bestsellers' }],
         mode: 'instant'
