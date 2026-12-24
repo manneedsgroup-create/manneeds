@@ -3,7 +3,7 @@ import MainLayout from '../layouts/MainLayout.astro';
 ---
 
 <MainLayout
-  title="Invoice | MANNEEDS"
+  title="Tax Invoice | MANNEEDS"
   description="MANNEEDS tax invoice with batch traceability numbers."
   noindex
 >
@@ -14,35 +14,381 @@ import MainLayout from '../layouts/MainLayout.astro';
         <button type="button" class="btn btn-primary btn-sm" id="inv-print-btn" hidden>Print / Save PDF</button>
       </div>
 
-      <div class="inv-sheet" id="inv-sheet">
-        <p id="inv-loading">Loading invoice…</p>
-      </div>
+      <article class="inv-sheet" id="inv-sheet">
+        <p class="inv-loading">Loading invoice…</p>
+      </article>
     </div>
   </section>
 </MainLayout>
 
-<style>
-  .inv-page { padding: 2rem 0 4rem; background: var(--bg-base); min-height: 75vh; }
-  .inv-toolbar { display: flex; justify-content: space-between; align-items: center; max-width: 780px; margin: 0 auto 1rem; gap: 0.75rem; }
-  .inv-sheet { max-width: 780px; margin: 0 auto; background: #fff; color: #1b1815; border: 1px solid #e5ddd2; border-radius: 16px; padding: 2.25rem; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06); }
-  .inv-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-bottom: 2px solid #1E4620; padding-bottom: 1.25rem; margin-bottom: 1.5rem; }
-  .inv-brand { font-family: var(--font-heading); font-size: 1.75rem; font-weight: 900; letter-spacing: -0.02em; }
-  .inv-brand span { color: #D96B27; }
-  .inv-meta { text-align: right; font-size: 0.88rem; line-height: 1.55; }
-  .inv-bill { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; font-size: 0.9rem; }
-  .inv-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; font-size: 0.88rem; }
-  .inv-table th { text-align: left; background: #F5EFE6; padding: 0.65rem; border-bottom: 1px solid #D8D0C5; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
-  .inv-table td { padding: 0.65rem; border-bottom: 1px solid #EAE4DB; vertical-align: top; }
-  .batch-tag { display: inline-block; padding: 0.15rem 0.45rem; border-radius: 6px; background: #EDF4ED; color: #1E4620; font-size: 0.75rem; font-weight: 700; margin-top: 0.2rem; }
-  .inv-totals { max-width: 280px; margin-left: auto; font-size: 0.92rem; }
-  .inv-totals div { display: flex; justify-content: space-between; padding: 0.35rem 0; }
-  .inv-totals .grand { border-top: 2px solid #1E4620; font-weight: 800; font-size: 1.15rem; padding-top: 0.6rem; margin-top: 0.35rem; }
-  .inv-foot { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #EAE4DB; font-size: 0.8rem; color: #5A6268; text-align: center; }
+<style is:global>
+  .inv-page {
+    padding: 2.5rem 0 4.5rem;
+    background: var(--bg-base, #f8f3eb);
+    min-height: 78vh;
+  }
+
+  .inv-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 820px;
+    margin: 0 auto 1.25rem;
+    gap: 0.75rem;
+  }
+
+  .inv-sheet {
+    max-width: 820px;
+    margin: 0 auto;
+    background: #ffffff;
+    color: #1c1917;
+    border: 1px solid #e7dfd3;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(28, 25, 23, 0.08);
+    font-family: var(--font-body, system-ui, -apple-system, sans-serif);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .inv-loading,
+  .inv-empty {
+    padding: 3rem 2rem;
+    text-align: center;
+    color: #57534e;
+    margin: 0;
+  }
+
+  .inv-accent-bar {
+    height: 7px;
+    background: linear-gradient(90deg, #1e4620 0%, #2d6230 58%, #b84a1b 100%);
+  }
+
+  .inv-body {
+    padding: 2.4rem 2.5rem 2.2rem;
+  }
+
+  /* Header */
+  .inv-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+    padding-bottom: 1.6rem;
+    border-bottom: 1px solid #e7dfd3;
+  }
+
+  .inv-brand-mark {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .inv-brand {
+    font-family: var(--font-editorial, Georgia, serif);
+    font-size: 2rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: #1c1917;
+  }
+
+  .inv-brand span {
+    color: #b84a1b;
+  }
+
+  .inv-tagline {
+    margin: 0.4rem 0 0.25rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #1e4620;
+    letter-spacing: 0.01em;
+  }
+
+  .inv-contact {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: #57534e;
+  }
+
+  .inv-meta {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .inv-doc-pill {
+    display: inline-block;
+    padding: 0.28rem 0.72rem;
+    border-radius: 999px;
+    background: #1e4620;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.55rem;
+  }
+
+  .inv-number {
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #1c1917;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .inv-meta-line {
+    font-size: 0.82rem;
+    color: #57534e;
+    margin-top: 0.22rem;
+  }
+
+  .inv-meta-line strong {
+    color: #1c1917;
+    font-weight: 600;
+  }
+
+  /* Bill To / Reference Grid */
+  .inv-info-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 1rem;
+    margin: 1.6rem 0 1.75rem;
+  }
+
+  .inv-info-card {
+    background: #faf6ef;
+    border: 1px solid #ede5d8;
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+  }
+
+  .inv-info-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8c6a4a;
+    margin-bottom: 0.45rem;
+  }
+
+  .inv-info-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1c1917;
+    margin-bottom: 0.2rem;
+  }
+
+  .inv-info-detail {
+    font-size: 0.83rem;
+    color: #44403c;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .inv-info-card.right {
+    text-align: right;
+  }
+
+  .inv-ref-code {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #1c1917;
+    background: #ffffff;
+    border: 1px solid #e7dfd3;
+    border-radius: 6px;
+    padding: 0.2rem 0.5rem;
+    margin-bottom: 0.35rem;
+  }
+
+  /* Table */
+  .inv-table-wrap {
+    border: 1px solid #e7dfd3;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+
+  .inv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.87rem;
+  }
+
+  .inv-table thead th {
+    background: #f3ece0;
+    color: #44403c;
+    font-size: 0.69rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding: 0.8rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #e3d9c9;
+  }
+
+  .inv-table thead th.num,
+  .inv-table tbody td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .inv-table thead th.center,
+  .inv-table tbody td.center {
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .inv-table tbody td {
+    padding: 1rem;
+    border-bottom: 1px solid #f0e9de;
+    vertical-align: top;
+    color: #292524;
+  }
+
+  .inv-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .inv-item-name {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #1c1917;
+  }
+
+  .inv-trace-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.38rem;
+  }
+
+  .batch-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.16rem 0.52rem;
+    border-radius: 999px;
+    background: #ebf4ec;
+    border: 1px solid #cce3ce;
+    color: #1e4620;
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .inv-sub-meta {
+    font-size: 0.74rem;
+    color: #78716c;
+  }
+
+  /* Summary / Totals */
+  .inv-summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1.5rem;
+    margin-top: 0.25rem;
+  }
+
+  .inv-note-box {
+    max-width: 340px;
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: #57534e;
+    background: #faf6ef;
+    border-left: 3px solid #1e4620;
+    border-radius: 0 8px 8px 0;
+    padding: 0.7rem 0.9rem;
+  }
+
+  .inv-note-box strong {
+    color: #1c1917;
+    display: block;
+    margin-bottom: 0.15rem;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .inv-totals {
+    width: 100%;
+    max-width: 300px;
+    margin-left: auto;
+    border: 1px solid #e7dfd3;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .inv-total-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.62rem 1rem;
+    font-size: 0.87rem;
+    color: #44403c;
+    border-bottom: 1px solid #f0e9de;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .inv-total-line.discount {
+    color: #15803d;
+    font-weight: 600;
+  }
+
+  .inv-total-line.grand {
+    background: #1e4620;
+    color: #ffffff;
+    border-bottom: 0;
+    padding: 0.85rem 1rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+
+  /* Footer */
+  .inv-foot {
+    margin-top: 2rem;
+    padding-top: 1.15rem;
+    border-top: 1px solid #e7dfd3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    font-size: 0.77rem;
+    color: #78716c;
+  }
+
+  .inv-foot strong {
+    color: #1c1917;
+  }
+
+  @media (max-width: 640px) {
+    .inv-body { padding: 1.4rem 1.2rem; }
+    .inv-head { flex-direction: column; }
+    .inv-meta { text-align: left; }
+    .inv-info-grid { grid-template-columns: 1fr; }
+    .inv-info-card.right { text-align: left; }
+    .inv-summary-row { flex-direction: column-reverse; align-items: stretch; }
+    .inv-totals, .inv-note-box { max-width: none; }
+    .inv-table-wrap { overflow-x: auto; }
+  }
 
   @media print {
-    .no-print, header, footer, #mn-ai-root { display: none !important; }
-    .inv-page { padding: 0; background: #fff; }
-    .inv-sheet { border: none; box-shadow: none; padding: 0; max-width: none; }
+    @page { size: A4; margin: 12mm; }
+    .no-print, header, footer, #mn-ai-root, .announcement-bar, .fable-scroll-progress { display: none !important; }
+    body, .inv-page { background: #ffffff !important; padding: 0 !important; margin: 0 !important; min-height: auto !important; }
+    .inv-sheet {
+      border: 1px solid #e7dfd3 !important;
+      box-shadow: none !important;
+      max-width: none !important;
+      border-radius: 10px !important;
+    }
+    .inv-body { padding: 1.8rem 1.9rem 1.5rem !important; }
   }
 </style>
 
@@ -57,87 +403,152 @@ import MainLayout from '../layouts/MainLayout.astro';
   const money = (n: number | string | undefined | null) =>
     `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+  const shortRef = (raw: string | null | undefined) => {
+    const val = String(raw || '').trim();
+    if (!val) return '—';
+    if (/^[0-9a-f-]{32,}$/i.test(val)) return `MN-${val.slice(0, 8).toUpperCase()}`;
+    return val;
+  };
+
   printBtn?.addEventListener('click', () => window.print());
 
   async function loadInvoice() {
     if (!invNo) {
-      sheet.innerHTML = '<p>No invoice number provided. Check the link sent via WhatsApp or SMS.</p>';
+      sheet.innerHTML = '<p class="inv-empty">No invoice number provided. Check the link sent via WhatsApp or SMS.</p>';
       return;
     }
 
     const { data, error } = await supabase.rpc('get_public_invoice', { p_invoice_no: invNo });
     if (error || !data) {
-      sheet.innerHTML = `<p>Invoice <strong>${escapeHtml(invNo)}</strong> was not found.</p>`;
+      sheet.innerHTML = `<p class="inv-empty">Invoice <strong>${escapeHtml(invNo)}</strong> was not found.</p>`;
       return;
     }
 
     const items = Array.isArray(data.items) ? data.items : [];
+    const discountAmt = Number(data.discount_amount || 0);
+    const gstAmt = Number(data.gst_amount || 0);
+    const subtotalAmt = Number(data.subtotal || data.total_amount || 0);
+    const totalAmt = Number(data.total_amount || 0);
+    const issuedDate = new Date(data.created_at).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+
     printBtn.hidden = false;
 
     sheet.innerHTML = `
-      <div class="inv-head">
-        <div>
-          <div class="inv-brand">MAN<span>NEEDS.</span></div>
-          <div style="font-size:0.82rem;color:#5A6268;margin-top:0.25rem;">
-            Pure Dried Foods &amp; Botanicals<br />
-            manneedsgroup@gmail.com · +91 97489 73335
+      <div class="inv-accent-bar"></div>
+      <div class="inv-body">
+        <header class="inv-head">
+          <div>
+            <div class="inv-brand-mark">
+              <div class="inv-brand">MANNEEDS<span>.</span></div>
+            </div>
+            <p class="inv-tagline">100% Pure, Oil-Free Dried Foods &amp; Botanicals</p>
+            <p class="inv-contact">
+              Rahara, North 24 Parganas, West Bengal — 700112<br />
+              manneedsgroup@gmail.com · +91 97489 73335
+            </p>
           </div>
-        </div>
-        <div class="inv-meta">
-          <strong style="font-size:1rem;">TAX INVOICE</strong><br />
-          <strong>${escapeHtml(data.invoice_no)}</strong><br />
-          Date: ${escapeHtml(new Date(data.created_at).toLocaleDateString('en-IN'))}<br />
-          Channel: ${data.channel === 'b2b' ? 'B2B Partner' : 'Customer (B2C)'}
-        </div>
-      </div>
 
-      <div class="inv-bill">
-        <div>
-          <strong style="font-size:0.75rem;color:#5A6268;text-transform:uppercase;">Bill To</strong><br />
-          <strong>${escapeHtml(data.customer_name || 'Customer')}</strong><br />
-          ${data.customer_phone ? `${escapeHtml(data.customer_phone)}<br />` : ''}
-          ${data.customer_email ? escapeHtml(data.customer_email) : ''}
+          <div class="inv-meta">
+            <span class="inv-doc-pill">Tax Invoice</span>
+            <div class="inv-number">${escapeHtml(data.invoice_no)}</div>
+            <div class="inv-meta-line">Issued: <strong>${escapeHtml(issuedDate)}</strong></div>
+            <div class="inv-meta-line">Channel: <strong>${data.channel === 'b2b' ? 'B2B Partner' : 'Direct Customer (B2C)'}</strong></div>
+          </div>
+        </header>
+
+        <section class="inv-info-grid">
+          <div class="inv-info-card">
+            <div class="inv-info-label">Billed To</div>
+            <div class="inv-info-name">${escapeHtml(data.customer_name || 'Valued Customer')}</div>
+            <div class="inv-info-detail">
+              ${data.customer_phone ? `${escapeHtml(data.customer_phone)}<br />` : ''}
+              ${data.customer_email ? escapeHtml(data.customer_email) : ''}
+            </div>
+          </div>
+
+          <div class="inv-info-card right">
+            <div class="inv-info-label">Order Reference</div>
+            <div class="inv-ref-code">${escapeHtml(shortRef(data.order_id))}</div>
+            <div class="inv-info-detail">
+              Quality Verified · Batch Traced<br />
+              Currency: INR (₹)
+            </div>
+          </div>
+        </section>
+
+        <div class="inv-table-wrap">
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th>Item &amp; Batch Traceability</th>
+                <th class="center">Pack</th>
+                <th class="center">Qty</th>
+                <th class="num">Rate</th>
+                <th class="num">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map((i: any) => {
+                const qty = Math.max(1, Number(i.quantity || 1));
+                const rate = Number(i.unit_price ?? i.retail_price ?? i.price ?? 0);
+                const lineTotal = qty * rate;
+                const traceParts: string[] = [];
+                if (i.batch_no) traceParts.push(`<span class="batch-tag">Batch: ${escapeHtml(i.batch_no)}</span>`);
+                if (i.expiry_date) traceParts.push(`<span class="inv-sub-meta">Best before: ${escapeHtml(i.expiry_date)}</span>`);
+                if (i.nabl_report_no) traceParts.push(`<span class="inv-sub-meta">NABL: ${escapeHtml(i.nabl_report_no)}</span>`);
+                return `<tr>
+                  <td>
+                    <div class="inv-item-name">${escapeHtml(i.product_name || i.name || 'MANNEEDS Product')}</div>
+                    ${traceParts.length ? `<div class="inv-trace-row">${traceParts.join('')}</div>` : ''}
+                  </td>
+                  <td class="center">${escapeHtml(i.variant_weight || i.weight || '—')}</td>
+                  <td class="center">${qty}</td>
+                  <td class="num">${money(rate)}</td>
+                  <td class="num"><strong>${money(lineTotal)}</strong></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
         </div>
-        <div style="text-align:right;">
-          <strong style="font-size:0.75rem;color:#5A6268;text-transform:uppercase;">Order Ref</strong><br />
-          ${escapeHtml(data.order_id || '—')}
-        </div>
-      </div>
 
-      <table class="inv-table">
-        <thead>
-          <tr><th>Item &amp; Batch #</th><th>Pack</th><th>Qty</th><th>Rate</th><th style="text-align:right;">Amount</th></tr>
-        </thead>
-        <tbody>
-          ${items.map((i: any) => {
-            const qty = Number(i.quantity || 1);
-            const rate = Number(i.unit_price || i.retail_price || i.price || 0);
-            const lineTotal = qty * rate;
-            return `<tr>
-              <td>
-                <strong>${escapeHtml(i.product_name || i.name || 'Product')}</strong><br />
-                ${i.batch_no ? `<span class="batch-tag">Batch: ${escapeHtml(i.batch_no)}</span>` : ''}
-                ${i.expiry_date ? `<div style="font-size:0.74rem;color:#5A6268;margin-top:0.15rem;">Best before: ${escapeHtml(i.expiry_date)}</div>` : ''}
-                ${i.nabl_report_no ? `<div style="font-size:0.74rem;color:#1E4620;">NABL: ${escapeHtml(i.nabl_report_no)}</div>` : ''}
-              </td>
-              <td>${escapeHtml(i.variant_weight || i.weight || '—')}</td>
-              <td>${qty}</td>
-              <td>${money(rate)}</td>
-              <td style="text-align:right;">${money(lineTotal)}</td>
-            </tr>`;
-          }).join('')}
-        </tbody>
-      </table>
+        <section class="inv-summary-row">
+          <div class="inv-note-box">
+            <strong>Purity &amp; Traceability Promise</strong>
+            Every MANNEEDS batch is oil-free, hygienically packed, and traceable to its production lot and NABL-accredited lab certificate (TC 7415).
+          </div>
 
-      <div class="inv-totals">
-        <div><span>Subtotal</span><span>${money(data.subtotal)}</span></div>
-        ${Number(data.discount_amount || 0) > 0 ? `<div><span>Discount</span><span>−${money(data.discount_amount)}</span></div>` : ''}
-        ${Number(data.gst_amount || 0) > 0 ? `<div><span>GST</span><span>${money(data.gst_amount)}</span></div>` : ''}
-        <div class="grand"><span>Grand Total</span><span>${money(data.total_amount)}</span></div>
-      </div>
+          <div class="inv-totals">
+            <div class="inv-total-line">
+              <span>Subtotal</span>
+              <span>${money(subtotalAmt)}</span>
+            </div>
+            ${discountAmt > 0 ? `
+              <div class="inv-total-line discount">
+                <span>Discount</span>
+                <span>−${money(discountAmt)}</span>
+              </div>
+            ` : ''}
+            ${gstAmt > 0 ? `
+              <div class="inv-total-line">
+                <span>GST</span>
+                <span>${money(gstAmt)}</span>
+              </div>
+            ` : ''}
+            <div class="inv-total-line grand">
+              <span>Grand Total</span>
+              <span>${money(totalAmt)}</span>
+            </div>
+          </div>
+        </section>
 
-      <div class="inv-foot">
-        100% pure &amp; oil-free · Batch numbers printed for complete food safety &amp; NABL lab traceability.
+        <footer class="inv-foot">
+          <div>Thank you for choosing <strong>MANNEEDS.</strong></div>
+          <div>This is a computer-generated invoice · No signature required</div>
+        </footer>
       </div>
     `;
   }
