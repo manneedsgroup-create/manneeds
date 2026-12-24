@@ -1,4 +1,4 @@
-// Vercel Cron Endpoint: Automated Daily Fulfillment Batch (7:30 AM IST / 02:00 UTC)
+// Vercel Cron Endpoint: Automated Daily Fulfillment Batch (10:30 AM IST / 05:00 UTC)
 // 1) Pushes all confirmed orders not yet synced to Shiprocket (single morning pickup queue).
 // 2) Sends all pending WhatsApp invoices via the approved `manneeds_invoice` template.
 // Protected: requires CRON_SECRET Bearer token OR valid staff Bearer token (store_staff_role).
