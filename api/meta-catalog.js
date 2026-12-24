@@ -1,5 +1,5 @@
 // Vercel Serverless Endpoint: Live Meta Commerce Manager Catalog CSV Feed
-// Paste https://manneeds.vercel.app/api/meta-catalog into Meta Commerce Manager -> Data Sources -> Data Feed
+// Paste https://www.manneeds.in/api/meta-catalog into Meta Commerce Manager -> Data Sources -> Data Feed
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://aicgtlizgpcacdidoeut.supabase.co';
@@ -13,7 +13,7 @@ const csvCell = (val) => {
 
 export default async function handler(req, res) {
   try {
-    const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://manneeds.vercel.app').replace(/\/+$/, '');
+    const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://www.manneeds.in').replace(/\/+$/, '');
     const db = createClient(SUPABASE_URL, SUPABASE_KEY);
     const [{ data: products, error }, { data: stock }] = await Promise.all([
       db.from('products').select('*').order('id', { ascending: true }),

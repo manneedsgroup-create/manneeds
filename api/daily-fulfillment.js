@@ -55,7 +55,7 @@ export default async function handler(req, res) {
   const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
-  const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://manneeds.vercel.app').replace(/\/+$/, '');
+  const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://www.manneeds.in').replace(/\/+$/, '');
   const { pickupLocation } = getShiprocketConfig();
 
   const summary = {

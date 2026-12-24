@@ -37,7 +37,7 @@ export async function autoSendOrderWhatsAppInvoice(orderId) {
     const phone = normalizeIndianPhone(inv.customer_phone);
     if (!phone) return;
 
-    const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://manneeds.vercel.app').replace(/\/+$/, '');
+    const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://www.manneeds.in').replace(/\/+$/, '');
     const items = Array.isArray(inv.items) ? inv.items : [];
     const batchSummary = items.map((i) => i.batch_no).filter(Boolean).join(', ') || 'See invoice PDF';
     const invUrl = `${siteUrl}/invoice?no=${encodeURIComponent(inv.invoice_no)}`;
