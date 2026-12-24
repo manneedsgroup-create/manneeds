@@ -1,4 +1,10 @@
 {
+  "crons": [
+    {
+      "path": "/api/daily-fulfillment",
+      "schedule": "0 2 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/sb/:path*",
