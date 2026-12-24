@@ -70,7 +70,7 @@ export default async function handler(req, res) {
     const tryWhatsApp = channel === 'whatsapp' || channel === 'auto';
     const trySms = channel === 'sms' || channel === 'auto';
     const phone = normalizeIndianPhone(body.phone || invoice.customer_phone);
-    const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://www.manneeds.in').replace(/\/+$/, '');
+    const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://manneeds.vercel.app').replace(/\/+$/, '');
 
     if (!invoice.invoice_no) {
       return res.status(400).json({ error: 'Invoice object with invoice_no is required' });

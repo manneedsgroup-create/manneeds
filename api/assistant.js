@@ -417,7 +417,7 @@ export default async function handler(req, res) {
               Authorization: `Bearer ${openAiCompatible.key}`,
               ...(openAiCompatible.mode === 'openrouter'
                 ? {
-                    'HTTP-Referer': 'https://www.manneeds.in',
+                    'HTTP-Referer': 'https://manneeds.vercel.app',
                     'X-Title': 'MANNEEDS Assistant'
                   }
                 : {})
