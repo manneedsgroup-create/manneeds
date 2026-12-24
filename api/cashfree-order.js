@@ -2,6 +2,7 @@ import {
   CheckoutError, cashfreeSettings, checkRateLimit, checkoutRequest, createGatewayOrder, database, errorResponse, getBody,
   getIdentity, orderResponse, uuid
 } from '../server/checkout.js';
+import { autoSendOrderWhatsAppInvoice } from '../server/send-whatsapp-invoice.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -21,6 +22,9 @@ export default async function handler(req, res) {
     if (error || !order) throw error || new CheckoutError(503, 'Checkout is temporarily unavailable.');
 
     const response = orderResponse(order);
+    if (order.status === 'confirmed') {
+      await autoSendOrderWhatsAppInvoice(order.id);
+    }
     if (gateway && order.status === 'pending_payment') {
       response.env = gateway.env;
       response.payment_session_id = await createGatewayOrder(order, gateway);

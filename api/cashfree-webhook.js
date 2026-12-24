@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cashfreeSettings, database, reconcilePayment } from '../server/checkout.js';
+import { autoSendOrderWhatsAppInvoice } from '../server/send-whatsapp-invoice.js';
 
 export default {
   async fetch(req) {
@@ -28,6 +29,9 @@ export default {
       if (error) throw error;
       if (!order) return new Response(null, { status: 200 });
       const result = await reconcilePayment(db, order, gateway);
+      if (result.status === 'confirmed') {
+        await autoSendOrderWhatsAppInvoice(result.id);
+      }
       return new Response(null, { status: ['pending_payment', 'expired'].includes(result.status) ? 503 : 200 });
     } catch (error) {
       console.error('Cashfree webhook failed', error?.code || error?.name);
