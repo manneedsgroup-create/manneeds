@@ -730,6 +730,48 @@ export const DEFAULT_PRODUCTS: Product[] = [
     videos: [],
     ingredients: 'Assorted Real Fruits, Cane Sugar, Little Lemon Juice',
     variants: [{ weight: '40g', price: '₹40', originalPrice: '₹40', stock: 30 }, { weight: '100g Jar', price: '₹100', originalPrice: '₹100', stock: 20 }]
+  },
+  {
+    id: 42,
+    name: 'Green Tea',
+    category: 'Artisanal Indian Teas',
+    flavour: 'Whole Leaf Antioxidant Brew',
+    price: '₹110',
+    originalPrice: '₹110',
+    discount: '',
+    rating: 0,
+    reviews: '0',
+    badge: 'Pure Green Leaf',
+    desc: 'Light, refreshing whole-leaf Indian green tea rich in natural antioxidants with a clean, crisp finish and zero bitterness.',
+    stockQuantity: 30,
+    inStock: true,
+    folder: '42-green-tea',
+    image: '',
+    images: [],
+    videos: [],
+    ingredients: '100% Pure Indian Green Tea Leaves',
+    variants: [{ weight: '50g', price: '₹110', originalPrice: '₹110', stock: 30 }]
+  },
+  {
+    id: 43,
+    name: 'Organic Tea',
+    category: 'Artisanal Indian Teas',
+    flavour: 'Pure Single-Origin Organic Leaf',
+    price: '₹195',
+    originalPrice: '₹195',
+    discount: '',
+    rating: 0,
+    reviews: '0',
+    badge: 'Organic Leaf',
+    desc: 'Naturally cultivated organic Indian tea harvested without synthetic pesticides for a smooth, aromatic, chemical-free cup.',
+    stockQuantity: 30,
+    inStock: true,
+    folder: '43-organic-tea',
+    image: '',
+    images: [],
+    videos: [],
+    ingredients: '100% Pure Organic Indian Tea Leaves',
+    variants: [{ weight: '50g', price: '₹195', originalPrice: '₹195', stock: 30 }]
   }
 ];
 
