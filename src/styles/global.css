@@ -1522,11 +1522,11 @@ a,
 
 /* Shared storefront colours and controls */
 :root {
-  --mn-primary: #88401e;
-  --mn-primary-hover: #6e3014;
-  --mn-cta: #a43b14;
-  --mn-cta-hover: #842e10;
-  --mn-accent-gold: #e6a35a;
+  --mn-primary: #c85a17;
+  --mn-primary-hover: #a8470e;
+  --mn-cta: #d96518;
+  --mn-cta-hover: #bf530f;
+  --mn-accent-gold: #f0a442;
   --mn-canvas: #fff7ed;
   --bg-base: #fff7ed;
   --bg-surface: #fffdf8;
@@ -1539,15 +1539,15 @@ a,
   --text-primary: #3b261c;
   --text-secondary: #685044;
   --text-muted: #785b4d;
-  --text-accent: #a43b14;
-  --gradient-primary: linear-gradient(135deg, #b1471d, #a03a14);
-  --gradient-primary-hover: linear-gradient(135deg, #993912, #842e10);
-  --shadow-cta: 0 6px 18px rgba(145, 60, 24, .17);
+  --text-accent: #d96518;
+  --gradient-primary: linear-gradient(135deg, #ea7824, #d96518);
+  --gradient-primary-hover: linear-gradient(135deg, #d96518, #bf530f);
+  --shadow-cta: 0 6px 18px rgba(217, 101, 24, .22);
   --store-action: var(--mn-cta);
   --store-action-hover: var(--mn-cta-hover);
   --store-action-text: #fffaf2;
-  --store-banner: #8e3518;
-  --store-footer: #5b2817;
+  --store-banner: #c95c16;
+  --store-footer: #6e3914;
   --store-hero: #fae0c7;
   --store-image: #f7e5d2;
   --max-width: 1240px;
@@ -1566,12 +1566,12 @@ html.dark {
   --text-primary: #f8eadd;
   --text-secondary: #e0c4ae;
   --text-muted: #c8ae98;
-  --text-accent: #ffad80;
-  --store-action: #f4a16d;
-  --store-action-hover: #ffbb90;
+  --text-accent: #ffa657;
+  --store-action: #f5943d;
+  --store-action-hover: #ffa95c;
   --store-action-text: #391a0e;
-  --store-banner: #6f301a;
-  --store-footer: #3b2117;
+  --store-banner: #8f4313;
+  --store-footer: #3d2414;
   --store-hero: #3e2b20;
   --store-image: #493426;
 }
