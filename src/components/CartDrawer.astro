@@ -98,7 +98,7 @@
           <span>Continue to checkout</span>
         </button>
 
-        <p class="cart-trust-footer">UPI, card or cash on delivery</p>
+        <p class="cart-trust-footer">Secure UPI, debit &amp; credit card checkout</p>
       </div>
     </div>
 
@@ -216,20 +216,8 @@
             </div>
 
             <div class="payment-options-grid">
-              <label class="payment-card active" id="pay-cod-label">
-                <input type="radio" name="payment_method" value="cod" checked />
-                <div class="payment-card-body">
-                  <div class="payment-card-header">
-                    <span class="payment-icon">💵</span>
-                    <span class="payment-title">Cash on Delivery (COD)</span>
-                    <span class="payment-badge">Standard</span>
-                  </div>
-                  <p class="payment-desc">Pay cash or scan UPI when courier delivers to your door.</p>
-                </div>
-              </label>
-
-              <label class="payment-card" id="pay-online-label">
-                <input type="radio" name="payment_method" value="online_upi" />
+              <label class="payment-card active" id="pay-online-label">
+                <input type="radio" name="payment_method" value="online_upi" checked />
                 <div class="payment-card-body">
                   <div class="payment-card-header">
                     <span class="payment-icon">💳</span>
@@ -307,7 +295,7 @@
           </div>
           <div class="success-card-row">
             <span class="sc-label">Payment Mode:</span>
-            <span class="sc-val" id="success-payment-mode">Cash on Delivery</span>
+            <span class="sc-val" id="success-payment-mode">Paid via Cashfree</span>
           </div>
           <div class="success-card-row total-highlight">
             <span class="sc-label">Total Paid / Payable:</span>
@@ -1709,7 +1697,7 @@
   const checkoutError = document.getElementById('checkout-error');
   const placeOrderBtn = document.getElementById('place-order-btn') as HTMLButtonElement | null;
   const checkoutSpinner = document.getElementById('checkout-spinner');
-  const payCodLabel = document.getElementById('pay-cod-label');
+  // Prepaid checkout only — COD removed
   const payOnlineLabel = document.getElementById('pay-online-label');
 
   // View 3 Elements (Success)
@@ -2147,12 +2135,11 @@
     });
   }
 
-  // Payment radio option styling toggle
+  // Prepaid checkout only (Cashfree UPI / Cards)
   const paymentRadios = document.querySelectorAll<HTMLInputElement>('input[name="payment_method"]');
   paymentRadios.forEach((radio) => {
     radio.addEventListener('change', () => {
-      if (payCodLabel && payOnlineLabel) {
-        payCodLabel.classList.toggle('active', radio.value === 'cod' && radio.checked);
+      if (payOnlineLabel) {
         payOnlineLabel.classList.toggle('active', radio.value === 'online_upi' && radio.checked);
       }
     });
@@ -2172,7 +2159,7 @@
       const pincode = (formData.get('pincode') as string || '').trim();
       const city = (formData.get('city') as string || '').trim();
       const state = (formData.get('state') as string || '').trim();
-      const paymentMethod = formData.get('payment_method') === 'online_upi' ? 'online_upi' : 'cod';
+      const paymentMethod = 'online_upi' as const;
 
       // Validation
       if (!name || !phone || !address || !pincode || !city || !state) {
@@ -2250,7 +2237,7 @@
 
   function showConfirmation(order: CheckoutResult, method: string) {
     if (successOrderId) successOrderId.textContent = orderReference(order.order_id);
-    if (successPaymentMode) successPaymentMode.textContent = method === 'cod' ? 'Cash on delivery' : 'Paid via Cashfree';
+    if (successPaymentMode) successPaymentMode.textContent = 'Paid via Cashfree';
     if (successTotalAmount) successTotalAmount.textContent = `₹${order.total_amount}`;
     try {
       const numItems = order.items.reduce((s, i) => s + i.quantity, 0);

@@ -997,7 +997,7 @@ const relatedProducts = allProducts
       pinResult.textContent = `Checking delivery availability for ${pin}…`;
     }
     try {
-      const srRes = await fetch(`/api/shiprocket-serviceability?pincode=${encodeURIComponent(pin)}&weight=0.5&cod=1`);
+      const srRes = await fetch(`/api/shiprocket-serviceability?pincode=${encodeURIComponent(pin)}&weight=0.5&cod=0`);
       if (srRes.ok) {
         const sr = await srRes.json();
         if (seq !== pinCheckSeq) return;
@@ -1008,7 +1008,7 @@ const relatedProducts = allProducts
               pinResult.style.color = '#15803D';
               const place = [sr.city, sr.state].filter(Boolean).join(', ');
               const etdPart = sr.etd ? ` · Est. delivery: ${sr.etd}` : '';
-              const codPart = sr.codAvailable ? ' · COD available' : ' · Prepaid only';
+              const codPart = ' · Prepaid only';
               const courierPart = sr.courierName ? ` via ${sr.courierName}` : '';
               pinResult.textContent = `✓ Deliverable${place ? ` to ${place}` : ''} (${pin})${courierPart}${etdPart}${codPart}.`;
             } else {
