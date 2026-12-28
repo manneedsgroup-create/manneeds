@@ -15,7 +15,7 @@ interface Props {
 
 const {
   noindex = false,
-  title = "ManNeeds — Pure Indian Daily Essentials, Dried Foods, Honey & Healthy Snacks",
+  title = "MANNEEDS — Pure Indian Daily Essentials, Dried Foods, Honey & Healthy Snacks",
   description = "100% pure, oil-free dried foods, daily essentials, raw wild honey & wholesome snacks. Farm fresh, authentic taste, and zero artificial additives."
 } = Astro.props;
 ---
@@ -37,8 +37,20 @@ const {
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MANNEEDS" />
+    <meta name="application-name" content="MANNEEDS" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+
+    <!-- Google Site Name Structured Data -->
+    <script type="application/ld+json" is:inline>
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "MANNEEDS",
+        "url": "https://www.manneeds.in/"
+      }
+    </script>
 
     <!-- Dark Mode Initialization (Zero-Flicker Sync) -->
     <script is:inline>
