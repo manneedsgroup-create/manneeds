@@ -3,6 +3,7 @@ import Navbar from '../components/Navbar.astro';
 import CartDrawer from '../components/CartDrawer.astro';
 import ShoppingAssistant from '../components/ShoppingAssistant.astro';
 import StorefrontLoader from '../components/StorefrontLoader.astro';
+import Analytics from '@vercel/analytics/astro';
 import { catalogCategories } from '../lib/catalog';
 import '../styles/global.css';
 
@@ -88,6 +89,7 @@ const {
       }, true);
     </script>
     <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1850122396267185&ev=PageView&noscript=1" alt="" /></noscript>
+    <Analytics />
     <!-- End Meta Pixel Code -->
   </head>
   <body>

@@ -15,6 +15,7 @@
     "@firebase/app": "0.16.7",
     "@firebase/auth": "1.13.11",
     "@supabase/supabase-js": "^2.118.0",
+    "@vercel/analytics": "^2.0.1",
     "astro": "7.4.13"
   },
   "overrides": {
