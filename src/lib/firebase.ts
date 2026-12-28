@@ -15,7 +15,7 @@ import {
 
 const firebaseConfig = {
   apiKey: import.meta.env.PUBLIC_FIREBASE_API_KEY || 'AIzaSyBIkujkbvIxoc6Yi6UH4-QClkynin3LV-w',
-  authDomain: import.meta.env.PUBLIC_FIREBASE_AUTH_DOMAIN || 'manneeds-763c4.firebaseapp.com',
+  authDomain: import.meta.env.PUBLIC_FIREBASE_AUTH_DOMAIN || 'auth.manneeds.in',
   projectId: import.meta.env.PUBLIC_FIREBASE_PROJECT_ID || 'manneeds-763c4',
   storageBucket: import.meta.env.PUBLIC_FIREBASE_STORAGE_BUCKET || 'manneeds-763c4.firebasestorage.app',
   messagingSenderId: import.meta.env.PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '914911397328',
