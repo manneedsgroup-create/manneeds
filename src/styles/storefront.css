@@ -394,20 +394,41 @@ html.dark .storefront .cat-filter-btn.active {
 .storefront .faq-section { border-top: 1px solid var(--border-subtle); background: var(--bg-base); }
 
 @media (max-width: 1050px) {
-  .storefront .category-filters-container { align-items: start; flex-direction: column; }
+  .storefront .section-header-flex {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .95rem;
+  }
+  .storefront .category-filters-container {
+    width: 100%;
+    min-width: 0;
+    align-items: stretch;
+    flex-direction: column;
+    margin-bottom: 0;
+  }
 }
 @media (max-width: 900px) {
   .storefront .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
-  .storefront .section-header-flex { gap: .55rem; align-items: start; margin-bottom: 1rem; }
-  .storefront .section-title { font-size: clamp(2.3rem, 8.5vw, 3.3rem); }
-  .storefront .section-subtitle { font-size: .82rem; line-height: 1.5; }
+  .storefront .section-header-flex { gap: .8rem; align-items: stretch; margin-bottom: 1rem; }
+  .storefront .section-title { font-size: clamp(2.1rem, 8.5vw, 3rem); }
+  .storefront .section-subtitle { font-size: .84rem; line-height: 1.45; margin-top: .35rem; }
   .catalog-count { padding-top: .5rem; font-size: .66rem; }
-  .storefront .category-filters-container { margin-bottom: 1rem; }
-  .storefront .category-filters-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; width: 100%; padding: 3px 3px 5px; }
-  .storefront .cat-filter-btn { min-height: 38px; font-size: .71rem; padding-inline: .68rem; }
-  .storefront .catalog-search-box { width: 100%; }
+  .storefront .category-filters-container { gap: .6rem; margin-bottom: 0; width: 100%; min-width: 0; }
+  .storefront .category-filters-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100%;
+    max-width: 100%;
+    padding: 2px 2px 4px;
+  }
+  .storefront .category-filters-bar::-webkit-scrollbar { display: none; }
+  .storefront .cat-filter-btn { min-height: 38px; font-size: .74rem; padding-inline: .8rem; flex-shrink: 0; }
+  .storefront .catalog-search-box { width: 100%; max-width: 100%; box-sizing: border-box; }
+  .storefront .most-loved-track { grid-auto-columns: minmax(156px, 44vw); gap: .65rem; }
   .storefront .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
   .storefront .product-content { padding: .62rem .63rem .65rem; }
   .storefront .product-cat-name { font-size: .57rem; }
@@ -578,22 +599,23 @@ html.dark .storefront .cat-filter-btn.active {
   display: flex;
   flex-direction: column;
   text-decoration: none;
-  color: inherit;
+  color: var(--text-primary);
   border-radius: 14px;
-  border: 1px solid var(--border-color, rgba(0, 0, 0, 0.08));
-  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
   overflow: hidden;
   scroll-snap-align: start;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 .storefront .most-loved-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+  border-color: var(--border-medium);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
 }
 .storefront .most-loved-media {
   position: relative;
   aspect-ratio: 4 / 3;
-  background: rgba(34, 84, 41, 0.06);
+  background: var(--bg-subtle);
   overflow: hidden;
 }
 .storefront .most-loved-media img {
@@ -635,6 +657,7 @@ html.dark .storefront .cat-filter-btn.active {
 .storefront .most-loved-name {
   font-size: 0.84rem;
   font-weight: 700;
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -648,7 +671,7 @@ html.dark .storefront .cat-filter-btn.active {
 }
 .storefront .most-loved-rating {
   font-weight: 700;
-  color: #b45309;
+  color: #f59e0b;
 }
 .storefront .most-loved-rating.is-new {
   color: var(--text-secondary);
@@ -656,5 +679,5 @@ html.dark .storefront .cat-filter-btn.active {
 }
 .storefront .most-loved-price {
   font-weight: 800;
-  color: var(--brand-green, #225429);
+  color: var(--text-accent);
 }
