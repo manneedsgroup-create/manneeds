@@ -1665,29 +1665,126 @@ a,
     border-color: var(--mn-primary) !important;
   }
 
+  /* Premium Ambient Mouse-Tracking Background Aura (Compositor-Only) */
+  .mn-cursor-aura {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .mn-cursor-aura {
+      display: block;
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 680px;
+      height: 680px;
+      margin-left: -340px;
+      margin-top: -340px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0;
+      will-change: transform, opacity;
+      background: radial-gradient(
+        circle at center,
+        rgba(235, 118, 38, 0.14) 0%,
+        rgba(244, 172, 76, 0.075) 28%,
+        rgba(217, 101, 24, 0.03) 50%,
+        transparent 70%
+      );
+      transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.dark .mn-cursor-aura,
+    [data-theme="dark"] .mn-cursor-aura {
+      background: radial-gradient(
+        circle at center,
+        rgba(255, 158, 72, 0.17) 0%,
+        rgba(217, 101, 24, 0.085) 30%,
+        rgba(46, 110, 62, 0.035) 54%,
+        transparent 72%
+      );
+    }
+
+    .mn-cursor-aura.is-active {
+      opacity: 1;
+    }
+  }
+
   /* Desktop Card Pointer Spotlight (Hover-capable only) */
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .bundle-card,
     .quality-grid > li,
-    .membership-card {
+    .membership-card,
+    .product-card,
+    .most-loved-card,
+    .tea-card,
+    .testimonial-card,
+    .reel-card,
+    .faq-item {
       position: relative;
       overflow: hidden;
     }
     .bundle-card::before,
     .quality-grid > li::before,
-    .membership-card::before {
+    .membership-card::before,
+    .product-card::before,
+    .most-loved-card::before,
+    .tea-card::before,
+    .testimonial-card::before,
+    .reel-card::before,
+    .faq-item::before {
       content: "";
       position: absolute;
       inset: 0;
+      z-index: 1;
       pointer-events: none;
       opacity: 0;
-      background: radial-gradient(240px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(244, 161, 109, 0.14), transparent 72%);
+      background: radial-gradient(
+        290px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+        rgba(217, 101, 24, 0.12) 0%,
+        rgba(244, 168, 86, 0.055) 38%,
+        transparent 72%
+      );
       transition: opacity 0.28s ease;
+    }
+    html.dark .bundle-card::before,
+    html.dark .quality-grid > li::before,
+    html.dark .membership-card::before,
+    html.dark .product-card::before,
+    html.dark .most-loved-card::before,
+    html.dark .tea-card::before,
+    html.dark .testimonial-card::before,
+    html.dark .reel-card::before,
+    html.dark .faq-item::before {
+      background: radial-gradient(
+        310px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+        rgba(255, 166, 87, 0.16) 0%,
+        rgba(245, 148, 61, 0.075) 38%,
+        transparent 72%
+      );
     }
     .bundle-card:hover::before,
     .quality-grid > li:hover::before,
-    .membership-card:hover::before {
+    .membership-card:hover::before,
+    .product-card:hover::before,
+    .most-loved-card:hover::before,
+    .tea-card:hover::before,
+    .testimonial-card:hover::before,
+    .reel-card:hover::before,
+    .faq-item:hover::before {
       opacity: 1;
+    }
+    .bundle-card:hover,
+    .quality-grid > li:hover,
+    .membership-card:hover,
+    .product-card:hover,
+    .most-loved-card:hover,
+    .tea-card:hover,
+    .testimonial-card:hover,
+    .reel-card:hover,
+    .faq-item:hover {
+      border-color: var(--border-accent);
     }
   }
 
@@ -1861,7 +1958,8 @@ a,
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .fable-scroll-progress { display: none; }
+  .fable-scroll-progress,
+  .mn-cursor-aura { display: none !important; }
   [data-fable-scroll] {
     scale: 1 !important;
     opacity: 1 !important;
