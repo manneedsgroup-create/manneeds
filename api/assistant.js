@@ -27,6 +27,38 @@ Rules:
 
 let _catalogCache = { data: null, ts: 0 };
 const CATALOG_CACHE_TTL_MS = 60 * 1000;
+const RATE_WINDOW_MS = 60 * 1000;
+const RATE_MAX_REQ = 20;
+const _rateHits = new Map();
+
+function checkAssistantRateLimit(req) {
+  const fwd = req.headers?.['x-vercel-forwarded-for'] || req.headers?.['x-forwarded-for'];
+  const ip = (typeof fwd === 'string' && fwd.split(',')[0].trim()) || req.socket?.remoteAddress || 'unknown';
+  const now = Date.now();
+  const prev = (_rateHits.get(ip) || []).filter((ts) => now - ts < RATE_WINDOW_MS);
+  if (prev.length >= RATE_MAX_REQ) {
+    _rateHits.set(ip, prev);
+    return false;
+  }
+  prev.push(now);
+  _rateHits.set(ip, prev);
+  if (_rateHits.size > 500) {
+    for (const [k, list] of _rateHits) {
+      if (!list.some((ts) => now - ts < RATE_WINDOW_MS)) _rateHits.delete(k);
+    }
+  }
+  return true;
+}
+
+function safeLink(link) {
+  const href = String(link?.href || '').trim();
+  const label = String(link?.label || '').trim().slice(0, 60);
+  if (!label || !href) return null;
+  if (/^\/(?!\/)/.test(href) || /^https:\/\//i.test(href)) {
+    return { label, href };
+  }
+  return null;
+}
 
 const NUTRITION_BY_ID = {
   1: { protein_g: 5.16, energy_kcal: 209 },
@@ -181,6 +213,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
+  if (!checkAssistantRateLimit(req)) {
+    return res.status(429).json({ error: 'Too many requests. Please wait a minute and try again.' });
+  }
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
@@ -320,7 +355,9 @@ export default async function handler(req, res) {
           productIds: Array.isArray(parsed.productIds)
             ? parsed.productIds.map(Number).filter((id) => validIds.has(id)).slice(0, 4)
             : [],
-          links: Array.isArray(parsed.links) ? parsed.links.slice(0, 2) : [],
+          links: Array.isArray(parsed.links)
+            ? parsed.links.map(safeLink).filter(Boolean).slice(0, 2)
+            : [],
           mode
         };
       } catch {
@@ -417,7 +454,7 @@ export default async function handler(req, res) {
               Authorization: `Bearer ${openAiCompatible.key}`,
               ...(openAiCompatible.mode === 'openrouter'
                 ? {
-                    'HTTP-Referer': 'https://manneeds.vercel.app',
+                    'HTTP-Referer': 'https://www.manneeds.in',
                     'X-Title': 'MANNEEDS Assistant'
                   }
                 : {})
@@ -460,8 +497,9 @@ export default async function handler(req, res) {
       }
     }
 
-    return res.status(200).json({ ...localFallbackAnswer(message, catalog), mode: 'local', debug: fallbackReason });
+    return res.status(200).json({ ...localFallbackAnswer(message, catalog), mode: 'local' });
   } catch (err) {
-    return res.status(500).json({ error: err?.message || 'Assistant error' });
+    console.error('assistant error', err?.name || 'Error');
+    return res.status(500).json({ error: 'Assistant is temporarily unavailable.' });
   }
 }

@@ -66,9 +66,9 @@ function field(value, max, required = false) {
 
 export function checkoutRequest(body, identity) {
   const { items, payment_method: method, membership_plan: membershipPlan, expected_total: expectedTotal } = body;
-  if (!Array.isArray(items) || items.length > 50 || !['cod', 'online_upi'].includes(method)
+  if (!Array.isArray(items) || items.length > 50 || method !== 'online_upi'
       || !Number.isFinite(expectedTotal) || expectedTotal < 0 || expectedTotal > 1000000) {
-    throw new CheckoutError(400, 'Invalid cart or payment method.');
+    throw new CheckoutError(400, 'Invalid cart or payment method. Prepaid online payment only.');
   }
   const phone = field(body.customer_phone, 10, true);
   const email = field(body.customer_email, 254)?.toLowerCase() || null;
@@ -143,7 +143,7 @@ export function readGatewayOrder(order, gateway) {
 export async function createGatewayOrder(order, gateway) {
   let origin;
   try {
-    const value = new URL(process.env.CHECKOUT_ORIGIN || 'https://manneeds.in');
+    const value = new URL(process.env.CHECKOUT_ORIGIN || 'https://www.manneeds.in');
     if (value.protocol !== 'https:' || value.username || value.password) throw new Error();
     origin = value.origin;
   } catch {

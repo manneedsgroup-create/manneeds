@@ -13,7 +13,7 @@ const csvCell = (val) => {
 
 export default async function handler(req, res) {
   try {
-    const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://manneeds.vercel.app').replace(/\/+$/, '');
+    const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://www.manneeds.in').replace(/\/+$/, '');
     const db = createClient(SUPABASE_URL, SUPABASE_KEY);
     const [{ data: products, error }, { data: stock }] = await Promise.all([
       db.from('products').select('*').order('id', { ascending: true }),

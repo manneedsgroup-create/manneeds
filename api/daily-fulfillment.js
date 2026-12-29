@@ -2,6 +2,7 @@
 // 1) Pushes all confirmed orders not yet synced to Shiprocket (single morning pickup queue).
 // 2) Sends all pending WhatsApp invoices via the approved `manneeds_invoice` template.
 // Protected: requires CRON_SECRET Bearer token OR valid staff Bearer token (store_staff_role).
+import { timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { getShiprocketConfig, shiprocketFetch } from '../server/shiprocket.js';
 
@@ -22,8 +23,12 @@ async function authorize(req) {
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   if (!token) return false;
 
-  if (process.env.CRON_SECRET && token === process.env.CRON_SECRET) {
-    return true;
+  if (process.env.CRON_SECRET) {
+    const a = Buffer.from(token);
+    const b = Buffer.from(process.env.CRON_SECRET);
+    if (a.length === b.length && timingSafeEqual(a, b)) {
+      return true;
+    }
   }
 
   if (SUPABASE_ANON_KEY) {
@@ -55,7 +60,7 @@ export default async function handler(req, res) {
   const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
-  const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://manneeds.vercel.app').replace(/\/+$/, '');
+  const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://www.manneeds.in').replace(/\/+$/, '');
   const { pickupLocation } = getShiprocketConfig();
 
   const summary = {
