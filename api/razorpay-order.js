@@ -1,6 +1,6 @@
 import {
-  CheckoutError, cashfreeSettings, checkRateLimit, checkoutRequest, createGatewayOrder, database, errorResponse, getBody,
-  getIdentity, orderResponse, uuid
+  CheckoutError, checkRateLimit, checkoutRequest, createGatewayOrder, database, errorResponse, getBody,
+  getIdentity, orderResponse, razorpaySettings, uuid
 } from '../server/checkout.js';
 import { autoSendOrderWhatsAppInvoice } from '../server/send-whatsapp-invoice.js';
 
@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     await checkRateLimit(db, req, 'create');
     const key = uuid(body.checkout_key);
     const request = checkoutRequest(body, await getIdentity(req));
-    const gateway = request.payment_method === 'online_upi' ? cashfreeSettings() : null;
+    const gateway = razorpaySettings();
     const { data: order, error } = await db.rpc('prepare_checkout', { p_key: key, p_request: request });
     if (error?.code === 'P0004') {
       return res.status(409).json({ error: error.message, revised_total: Number(error.details) });
@@ -25,9 +25,9 @@ export default async function handler(req, res) {
     if (order.status === 'confirmed') {
       await autoSendOrderWhatsAppInvoice(order.id);
     }
-    if (gateway && order.status === 'pending_payment') {
-      response.env = gateway.env;
-      response.payment_session_id = await createGatewayOrder(order, gateway);
+    if (order.status === 'pending_payment') {
+      response.gateway_order_id = await createGatewayOrder(db, order, gateway);
+      response.razorpay_key_id = gateway.keyId;
     }
     return res.status(200).json(response);
   } catch (error) {

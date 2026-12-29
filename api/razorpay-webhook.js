@@ -1,40 +1,49 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { cashfreeSettings, database, reconcilePayment } from '../server/checkout.js';
+import { database, razorpaySettings, reconcilePayment } from '../server/checkout.js';
 import { autoSendOrderWhatsAppInvoice } from '../server/send-whatsapp-invoice.js';
 
 export default {
   async fetch(req) {
     if (req.method !== 'POST') return new Response(null, { status: 405 });
     try {
-      const signature = req.headers.get('x-webhook-signature');
-      const timestamp = req.headers.get('x-webhook-timestamp');
-      if (!signature || !timestamp || !/^\d{10,16}$/.test(timestamp)) return new Response(null, { status: 401 });
-      const gateway = cashfreeSettings();
+      const signature = req.headers.get('x-razorpay-signature');
+      if (!signature || !/^[a-f0-9]{64}$/i.test(signature)) {
+        return new Response(null, { status: 401 });
+      }
+      const gateway = razorpaySettings();
+      if (!gateway.webhookSecret) return new Response(null, { status: 503 });
       if (Number(req.headers.get('content-length')) > 65536) return new Response(null, { status: 413 });
       const payload = Buffer.from(await req.arrayBuffer());
       if (payload.length > 65536) return new Response(null, { status: 413 });
-      const expected = createHmac('sha256', gateway.secret).update(timestamp).update(payload).digest();
-      const actual = Buffer.from(signature, 'base64');
+
+      const expected = createHmac('sha256', gateway.webhookSecret).update(payload).digest();
+      const actual = Buffer.from(signature, 'hex');
       if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
         return new Response(null, { status: 401 });
       }
+
       const event = JSON.parse(payload.toString('utf8'));
-      const id = event.data?.order?.order_id;
-      if (event.type !== 'PAYMENT_SUCCESS_WEBHOOK' || typeof id !== 'string') {
+      const handled = event.event === 'payment.captured' || event.event === 'order.paid';
+      if (!handled) return new Response(null, { status: 200 });
+
+      const orderId = event.payload?.order?.entity?.id || event.payload?.payment?.entity?.order_id;
+      if (typeof orderId !== 'string' || !orderId.startsWith('order_')) {
         return new Response(null, { status: 200 });
       }
+
       const db = database();
       const { data: order, error } = await db.from('orders').select('*')
-        .eq('gateway_order_id', id).eq('payment_method', 'online_upi').maybeSingle();
+        .eq('gateway_order_id', orderId).eq('payment_method', 'online_upi').maybeSingle();
       if (error) throw error;
       if (!order) return new Response(null, { status: 200 });
+
       const result = await reconcilePayment(db, order, gateway);
       if (result.status === 'confirmed') {
         await autoSendOrderWhatsAppInvoice(result.id);
       }
       return new Response(null, { status: ['pending_payment', 'expired'].includes(result.status) ? 503 : 200 });
     } catch (error) {
-      console.error('Cashfree webhook failed', error?.code || error?.name);
+      console.error('Razorpay webhook failed', error?.code || error?.name);
       return new Response(null, { status: 503 });
     }
   }

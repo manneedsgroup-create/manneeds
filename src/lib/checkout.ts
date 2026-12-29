@@ -2,7 +2,7 @@ import { getAccountSession } from './accountSession';
 
 export interface CheckoutInput {
   items: { product_id: number | string; weight: string; quantity: number }[];
-  payment_method: 'cod' | 'online_upi';
+  payment_method: 'online_upi';
   expected_total: number;
   membership_plan?: string;
   customer_name: string;
@@ -19,9 +19,10 @@ export interface CheckoutResult {
   gateway_order_id: string | null;
   status: 'pending_payment' | 'confirmed' | 'payment_review' | 'expired';
   total_amount: number;
+  amount_paise?: number;
+  currency?: string;
+  razorpay_key_id?: string;
   items: { id: number; weight: string; quantity: number }[];
-  env?: 'sandbox' | 'production';
-  payment_session_id?: string;
 }
 
 interface PendingCheckout {
@@ -29,6 +30,11 @@ interface PendingCheckout {
   gateway_order_id: string;
   checkout_key: string;
   kind: 'cart' | 'membership';
+}
+
+interface RazorpayProof {
+  razorpay_payment_id: string;
+  razorpay_signature: string;
 }
 
 const pendingStorage = 'manneeds_pending_checkout';
@@ -70,10 +76,64 @@ async function checkoutRequest(path: string, body: object, token?: string): Prom
   return data;
 }
 
-export function verifyCheckout(pending: PendingCheckout) {
-  return checkoutRequest('/api/cashfree-verify', {
+export function verifyCheckout(pending: PendingCheckout, proof?: RazorpayProof) {
+  return checkoutRequest('/api/razorpay-verify', {
     order_id: pending.order_id,
-    checkout_key: pending.checkout_key
+    checkout_key: pending.checkout_key,
+    ...(proof && {
+      razorpay_payment_id: proof.razorpay_payment_id,
+      razorpay_signature: proof.razorpay_signature
+    })
+  });
+}
+
+function openRazorpayModal(order: CheckoutResult, input: CheckoutInput): Promise<RazorpayProof> {
+  return new Promise((resolve, reject) => {
+    const RazorpayCtor = (window as any).Razorpay;
+    if (typeof RazorpayCtor !== 'function') {
+      reject(new Error('The payment window is still loading. Try again.'));
+      return;
+    }
+    let settled = false;
+    const rzp = new RazorpayCtor({
+      key: order.razorpay_key_id,
+      amount: order.amount_paise ?? Math.round(Number(order.total_amount) * 100),
+      currency: order.currency || 'INR',
+      name: 'MANNEEDS',
+      description: `Order ${orderReference(order.order_id)}`,
+      order_id: order.gateway_order_id,
+      prefill: {
+        name: input.customer_name,
+        email: input.customer_email || undefined,
+        contact: input.customer_phone
+      },
+      theme: { color: '#D96518' },
+      handler: (response: any) => {
+        if (settled) return;
+        settled = true;
+        if (!response?.razorpay_payment_id || !response?.razorpay_signature) {
+          reject(new Error('Payment confirmation details were missing.'));
+          return;
+        }
+        resolve({
+          razorpay_payment_id: String(response.razorpay_payment_id),
+          razorpay_signature: String(response.razorpay_signature)
+        });
+      },
+      modal: {
+        ondismiss: () => {
+          if (settled) return;
+          settled = true;
+          reject(new Error('Payment was cancelled.'));
+        }
+      }
+    });
+    rzp.on('payment.failed', (resp: any) => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(resp?.error?.description || 'Payment failed. Please try again.'));
+    });
+    rzp.open();
   });
 }
 
@@ -108,7 +168,7 @@ export async function placeCheckout(input: CheckoutInput) {
 
   let order;
   try {
-    order = await checkoutRequest('/api/cashfree-order', {
+    order = await checkoutRequest('/api/razorpay-order', {
       ...details, expected_total: attempt.acceptedTotal ?? expectedTotal, checkout_key: key
     }, account?.token);
   } catch (error) {
@@ -119,17 +179,21 @@ export async function placeCheckout(input: CheckoutInput) {
     if (order.status === 'confirmed') clearPendingCheckout(kind);
     return order;
   }
-  if (!order.gateway_order_id || !order.payment_session_id) throw new Error('Online payment could not start.');
-  const newPending = { order_id: order.order_id, gateway_order_id: order.gateway_order_id, checkout_key: key, kind };
+  if (!order.gateway_order_id || !order.razorpay_key_id) {
+    throw new Error('Online payment could not start.');
+  }
+  const newPending: PendingCheckout = {
+    order_id: order.order_id,
+    gateway_order_id: order.gateway_order_id,
+    checkout_key: key,
+    kind
+  };
   try { sessionStorage.setItem(`${pendingStorage}_${kind}`, JSON.stringify(newPending)); } catch {}
-  const cashfree = (window as any).Cashfree;
-  if (typeof cashfree !== 'function') throw new Error('The payment window is still loading. Try again.');
-  const result = await cashfree({ mode: order.env }).checkout({
-    paymentSessionId: order.payment_session_id,
-    redirectTarget: '_modal'
-  });
-  if (result?.error) throw new Error(result.error.message || 'Payment was cancelled.');
-  const confirmedOrder = await verifyCheckout(newPending);
-  if (confirmedOrder.status === 'confirmed' || confirmedOrder.status === 'expired') clearPendingCheckout(kind);
+
+  const proof = await openRazorpayModal(order, input);
+  const confirmedOrder = await verifyCheckout(newPending, proof);
+  if (confirmedOrder.status === 'confirmed' || confirmedOrder.status === 'expired') {
+    clearPendingCheckout(kind);
+  }
   return confirmedOrder;
 }

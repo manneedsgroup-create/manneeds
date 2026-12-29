@@ -1,5 +1,5 @@
 import {
-  CheckoutError, cashfreeSettings, checkRateLimit, database, errorResponse, getBody, orderResponse, reconcilePayment, uuid
+  CheckoutError, checkRateLimit, database, errorResponse, getBody, orderResponse, razorpaySettings, reconcilePayment, uuid
 } from '../server/checkout.js';
 import { autoSendOrderWhatsAppInvoice } from '../server/send-whatsapp-invoice.js';
 
@@ -15,7 +15,15 @@ export default async function handler(req, res) {
       .eq('payment_method', 'online_upi').maybeSingle();
     if (error) throw error;
     if (!order) throw new CheckoutError(404, 'Checkout was not found.');
-    const result = await reconcilePayment(db, order, cashfreeSettings());
+
+    const paymentProof = (body.razorpay_payment_id && body.razorpay_signature)
+      ? {
+          razorpay_payment_id: String(body.razorpay_payment_id),
+          razorpay_signature: String(body.razorpay_signature)
+        }
+      : null;
+
+    const result = await reconcilePayment(db, order, razorpaySettings(), paymentProof);
     if (result.status === 'confirmed') {
       await autoSendOrderWhatsAppInvoice(result.id);
     }

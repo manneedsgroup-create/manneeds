@@ -222,7 +222,7 @@
                   <div class="payment-card-header">
                     <span class="payment-icon">💳</span>
                     <span class="payment-title">UPI, Debit &amp; Credit Cards</span>
-                    <span class="payment-badge-online">Cashfree</span>
+                    <span class="payment-badge-online">Razorpay</span>
                   </div>
                   <p class="payment-desc">Pay securely via GPay, PhonePe, Paytm UPI, or Visa / Mastercard / RuPay Debit &amp; Credit Cards.</p>
                 </div>
@@ -295,7 +295,7 @@
           </div>
           <div class="success-card-row">
             <span class="sc-label">Payment Mode:</span>
-            <span class="sc-val" id="success-payment-mode">Paid via Cashfree</span>
+            <span class="sc-val" id="success-payment-mode">Paid via Razorpay</span>
           </div>
           <div class="success-card-row total-highlight">
             <span class="sc-label">Total Paid / Payable:</span>
@@ -2135,7 +2135,7 @@
     });
   }
 
-  // Prepaid checkout only (Cashfree UPI / Cards)
+  // Prepaid checkout only (Razorpay UPI / Cards)
   const paymentRadios = document.querySelectorAll<HTMLInputElement>('input[name="payment_method"]');
   paymentRadios.forEach((radio) => {
     radio.addEventListener('change', () => {
@@ -2237,7 +2237,7 @@
 
   function showConfirmation(order: CheckoutResult, method: string) {
     if (successOrderId) successOrderId.textContent = orderReference(order.order_id);
-    if (successPaymentMode) successPaymentMode.textContent = 'Paid via Cashfree';
+    if (successPaymentMode) successPaymentMode.textContent = 'Paid via Razorpay';
     if (successTotalAmount) successTotalAmount.textContent = `₹${order.total_amount}`;
     try {
       const numItems = order.items.reduce((s, i) => s + i.quantity, 0);

@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
 export class CheckoutError extends Error {
@@ -107,25 +107,24 @@ export function checkoutRequest(body, identity) {
   };
 }
 
-export function cashfreeSettings() {
-  const appId = process.env.CASHFREE_APP_ID;
-  const secret = process.env.CASHFREE_SECRET_KEY;
-  if (!appId || !secret) throw new CheckoutError(503, 'Online payment is temporarily unavailable.');
-  const env = process.env.CASHFREE_ENV?.toLowerCase() === 'sandbox' ? 'sandbox' : 'production';
+export function razorpaySettings() {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !secret) throw new CheckoutError(503, 'Online payment is temporarily unavailable.');
+  const auth = Buffer.from(`${keyId}:${secret}`).toString('base64');
   return {
-    env,
+    keyId,
     secret,
-    ordersUrl: env === 'sandbox' ? 'https://sandbox.cashfree.com/pg/orders' : 'https://api.cashfree.com/pg/orders',
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
+    ordersUrl: 'https://api.razorpay.com/v1/orders',
     headers: {
       'content-type': 'application/json',
-      'x-api-version': '2023-08-01',
-      'x-client-id': appId,
-      'x-client-secret': secret
+      authorization: `Basic ${auth}`
     }
   };
 }
 
-async function cashfreeFetch(url, options) {
+async function razorpayFetch(url, options) {
   try {
     const result = await fetch(url, { ...options, signal: AbortSignal.timeout(8000) });
     return result.ok ? await result.json() : null;
@@ -134,67 +133,93 @@ async function cashfreeFetch(url, options) {
   }
 }
 
-export function readGatewayOrder(order, gateway) {
-  return cashfreeFetch(`${gateway.ordersUrl}/${encodeURIComponent(order.gateway_order_id)}`, {
+export function readGatewayOrder(orderId, gateway) {
+  return razorpayFetch(`${gateway.ordersUrl}/${encodeURIComponent(orderId)}`, {
     headers: gateway.headers
   });
 }
 
-export async function createGatewayOrder(order, gateway) {
-  let origin;
-  try {
-    const value = new URL(process.env.CHECKOUT_ORIGIN || 'https://www.manneeds.in');
-    if (value.protocol !== 'https:' || value.username || value.password) throw new Error();
-    origin = value.origin;
-  } catch {
-    throw new CheckoutError(503, 'Online payment is temporarily unavailable.');
-  }
+export async function createGatewayOrder(db, order, gateway) {
   if (Date.parse(order.reservation_expires_at) <= Date.now()) {
     throw new CheckoutError(409, 'This checkout expired. Start a new checkout and try again.');
   }
-  const membershipOnly = order.membership_plan && order.items.length === 1;
-  const returnPath = membershipOnly ? '/account' : '/';
-  const providerOrder = await cashfreeFetch(gateway.ordersUrl, {
+  if (typeof order.gateway_order_id === 'string' && order.gateway_order_id.startsWith('order_')) {
+    return order.gateway_order_id;
+  }
+  const amountPaise = Math.round(Number(order.total_amount) * 100);
+  const receipt = String(order.gateway_order_id || `MN_${order.id.replace(/-/g, '')}`).slice(0, 40);
+  const providerOrder = await razorpayFetch(gateway.ordersUrl, {
     method: 'POST',
-    headers: { ...gateway.headers, 'x-idempotency-key': order.id },
+    headers: gateway.headers,
     body: JSON.stringify({
-      order_id: order.gateway_order_id,
-      order_amount: Number(order.total_amount),
-      order_currency: 'INR',
-      order_expiry_time: order.reservation_expires_at,
-      customer_details: {
-        customer_id: order.id,
-        customer_name: order.customer_name,
-        customer_phone: order.customer_phone,
-        customer_email: order.customer_email || `${order.customer_phone}@guest.manneeds.in`
-      },
-      order_meta: {
-        return_url: `${origin}${returnPath}?cf_order_id={order_id}`,
-        notify_url: `${origin}/api/cashfree-webhook`
+      amount: amountPaise,
+      currency: 'INR',
+      receipt,
+      notes: {
+        manneeds_order_id: order.id,
+        customer_phone: order.customer_phone || ''
       }
     })
-  }) || await readGatewayOrder(order, gateway);
-  if (!providerOrder?.payment_session_id) throw new CheckoutError(502, 'Unable to start online payment. Try again.');
-  return providerOrder.payment_session_id;
+  });
+  if (!providerOrder?.id) throw new CheckoutError(502, 'Unable to start online payment. Try again.');
+  const { error } = await db.from('orders')
+    .update({ gateway_order_id: providerOrder.id })
+    .eq('id', order.id);
+  if (error) throw new CheckoutError(502, 'Unable to save payment reference. Try again.');
+  return providerOrder.id;
 }
 
-export async function reconcilePayment(db, order, gateway) {
+export function verifyRazorpaySignature(gatewayOrderId, paymentId, signature, secret) {
+  if (!gatewayOrderId || !paymentId || !signature || !secret) return false;
+  if (!/^[a-f0-9]{64}$/i.test(String(signature))) return false;
+  const expected = createHmac('sha256', secret)
+    .update(`${gatewayOrderId}|${paymentId}`)
+    .digest();
+  const actual = Buffer.from(signature, 'hex');
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+export async function reconcilePayment(db, order, gateway, paymentProof = null) {
   if (order.status !== 'pending_payment') return order;
-  const payment = await readGatewayOrder(order, gateway);
-  if (!payment) throw new CheckoutError(502, 'Unable to verify payment. Check again before paying.');
-  if (payment.order_status !== 'PAID') {
-    if (['EXPIRED', 'TERMINATED', 'TERMINATION_REQUESTED'].includes(payment.order_status)) {
+  if (!order.gateway_order_id || !order.gateway_order_id.startsWith('order_')) {
+    if (Date.parse(order.reservation_expires_at) <= Date.now()) {
       return { ...order, status: 'expired' };
     }
     return order;
   }
-  if (payment.order_id !== order.gateway_order_id || payment.order_currency !== 'INR'
-      || Number(payment.order_amount) !== Number(order.total_amount)) {
+
+  const expectedPaise = Math.round(Number(order.total_amount) * 100);
+
+  if (paymentProof?.razorpay_payment_id && paymentProof?.razorpay_signature) {
+    const validSig = verifyRazorpaySignature(
+      order.gateway_order_id,
+      paymentProof.razorpay_payment_id,
+      paymentProof.razorpay_signature,
+      gateway.secret
+    );
+    if (!validSig) {
+      throw new CheckoutError(401, 'Payment signature could not be verified. Contact support if debited.');
+    }
+  }
+
+  const rpOrder = await readGatewayOrder(order.gateway_order_id, gateway);
+  if (!rpOrder) throw new CheckoutError(502, 'Unable to verify payment. Check again before paying.');
+
+  const isPaid = rpOrder.status === 'paid' && Number(rpOrder.amount_paid) >= expectedPaise;
+  if (!isPaid) {
+    if (Date.parse(order.reservation_expires_at) <= Date.now()) {
+      return { ...order, status: 'expired' };
+    }
+    return order;
+  }
+  if (rpOrder.id !== order.gateway_order_id || rpOrder.currency !== 'INR'
+      || Number(rpOrder.amount) !== expectedPaise) {
     throw new CheckoutError(409, 'The payment does not match this order. Contact support.');
   }
+
   const { data, error } = await db.rpc('finish_checkout', {
     p_order_id: order.id,
-    p_gateway_amount: Number(payment.order_amount)
+    p_gateway_amount: Number(order.total_amount)
   });
   if (error || !data) throw new CheckoutError(502, 'Payment confirmation is delayed. Check again before paying.');
   return data;
@@ -206,6 +231,8 @@ export function orderResponse(order) {
     gateway_order_id: order.gateway_order_id,
     status: ['processing', 'shipped', 'delivered'].includes(order.status) ? 'confirmed' : order.status,
     total_amount: Number(order.total_amount),
+    amount_paise: Math.round(Number(order.total_amount) * 100),
+    currency: 'INR',
     items: order.items.filter((item) => Number.isSafeInteger(item.id))
       .map((item) => ({ id: item.id, weight: item.weight, quantity: item.quantity }))
   };
