@@ -78,7 +78,7 @@ export function checkoutRequest(body, identity) {
       || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     throw new CheckoutError(400, 'Check your mobile number, email, and pincode.');
   }
-  if (membershipPlan != null && (!['quarterly_39', 'halfyearly_59', 'annual_99'].includes(membershipPlan)
+  if (membershipPlan != null && (!['halfyearly_99', 'annual_149'].includes(membershipPlan)
       || !identity || method !== 'online_upi')) {
     throw new CheckoutError(400, 'Sign in and choose online payment for Harvest Club.');
   }

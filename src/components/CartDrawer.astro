@@ -56,12 +56,11 @@
             <span class="cart-club-benefit">15% off + free shipping</span>
           </summary>
           <div class="cart-club-plans" id="cart-club-plans">
-            <button type="button" class="cart-club-pill" data-tier="quarterly_39" data-amount="39" data-days="90" data-label="3 Mo">₹39 · 3 Mo</button>
-            <button type="button" class="cart-club-pill" data-tier="halfyearly_59" data-amount="59" data-days="180" data-label="6 Mo">₹59 · 6 Mo</button>
-            <button type="button" class="cart-club-pill active" data-tier="annual_99" data-amount="99" data-days="365" data-label="1 Yr">₹99 · 1 Yr</button>
+            <button type="button" class="cart-club-pill" data-tier="halfyearly_99" data-amount="99" data-days="180" data-label="6 Mo">₹99 · 6 Mo</button>
+            <button type="button" class="cart-club-pill active" data-tier="annual_149" data-amount="149" data-days="365" data-label="12 Mo">₹149 · 12 Mo</button>
           </div>
           <button type="button" class="cart-club-toggle-btn" id="cart-club-toggle-btn">
-            + Add Membership (₹99 / 1 Yr)
+            + Add Membership (₹149 / 12 Mo)
           </button>
         </details>
 
@@ -1753,7 +1752,7 @@
 
   let isClubMember = false;
   let includeMembershipInCart = false;
-  let cartClubPlan = { tier: 'annual_99', amount: 99, days: 365, label: '1 Yr' };
+  let cartClubPlan = { tier: 'annual_149', amount: 149, days: 365, label: '12 Mo' };
 
   const cartClubPlansWrap = document.getElementById('cart-club-plans');
   const cartClubToggleBtn = document.getElementById('cart-club-toggle-btn');
@@ -1774,10 +1773,10 @@
       cartClubPlansWrap.querySelectorAll('.cart-club-pill').forEach((p) => p.classList.remove('active'));
       pill.classList.add('active');
       cartClubPlan = {
-        tier: pill.getAttribute('data-tier') || 'annual_99',
-        amount: Number(pill.getAttribute('data-amount') || 99),
+        tier: pill.getAttribute('data-tier') || 'annual_149',
+        amount: Number(pill.getAttribute('data-amount') || 149),
         days: Number(pill.getAttribute('data-days') || 365),
-        label: pill.getAttribute('data-label') || '1 Yr'
+        label: pill.getAttribute('data-label') || '12 Mo'
       };
       updateClubToggleBtnLabel();
       if (includeMembershipInCart) renderCart();

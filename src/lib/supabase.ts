@@ -138,7 +138,7 @@ export interface CustomerProfile {
   dietary_pref?: string;
   whatsapp_opt_in?: boolean;
   gstin?: string;
-  membership_tier?: 'quarterly_39' | 'halfyearly_59' | 'annual_99' | string | null;
+  membership_tier?: 'halfyearly_99' | 'annual_149' | string | null;
   membership_expires_at?: string | null;
   membership_payment_id?: string | null;
   total_orders?: number;

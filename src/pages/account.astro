@@ -96,12 +96,12 @@ import MainLayout from '../layouts/MainLayout.astro';
           <button type="button" id="btn-signout" class="btn btn-secondary">Sign Out</button>
         </div>
 
-        <!-- Harvest Club Membership Banner (₹39 / 3 Mo · ₹59 / 6 Mo · ₹99 / 1 Yr) -->
+        <!-- Harvest Club Membership Banner (₹99 / 6 Mo · ₹149 / 12 Mo) -->
         <div class="membership-card" id="membership">
           <div class="membership-info">
             <div class="membership-badge-row">
               <span class="badge badge-orange">👑 ManNeeds Harvest Club</span>
-              <span class="membership-status-pill" id="mem-status-pill">From ₹39</span>
+              <span class="membership-status-pill" id="mem-status-pill">From ₹99</span>
             </div>
             <h2 id="mem-title">Unlock 15% OFF Every Order + Free Shipping</h2>
             <p id="mem-desc">
@@ -113,27 +113,23 @@ import MainLayout from '../layouts/MainLayout.astro';
               <span>✓ Priority Fresh-Batch Dispatch</span>
             </div>
             <div class="membership-plans-grid" id="mem-plans-grid">
-              <button type="button" class="mem-plan-btn" data-tier="quarterly_39" data-amount="39" data-days="90" data-label="3 Months">
-                <strong>₹39</strong>
-                <span>3 Months</span>
-              </button>
-              <button type="button" class="mem-plan-btn" data-tier="halfyearly_59" data-amount="59" data-days="180" data-label="6 Months">
-                <strong>₹59</strong>
+              <button type="button" class="mem-plan-btn" data-tier="halfyearly_99" data-amount="99" data-days="180" data-label="6 Months">
+                <strong>₹99</strong>
                 <span>6 Months</span>
               </button>
-              <button type="button" class="mem-plan-btn active" data-tier="annual_99" data-amount="99" data-days="365" data-label="1 Year">
+              <button type="button" class="mem-plan-btn active" data-tier="annual_149" data-amount="149" data-days="365" data-label="12 Months">
                 <span class="mem-best-tag">Best Value</span>
-                <strong>₹99</strong>
-                <span>1 Year</span>
+                <strong>₹149</strong>
+                <span>12 Months</span>
               </button>
             </div>
           </div>
           <div class="membership-cta-col">
             <button type="button" id="btn-check-membership" class="btn btn-secondary" hidden>Check payment</button>
             <button type="button" id="btn-join-membership" class="btn btn-primary membership-join-btn">
-              Join Harvest Club · ₹99 / 1 Year
+              Join Harvest Club · ₹149 / 12 Months
             </button>
-            <span class="membership-expiry-note" id="mem-expiry-note">Instant activation via UPI / Card</span>
+            <span class="membership-expiry-note" id="mem-expiry-note">Instant activation via UPI / Card · Non-refundable · Optional auto-renewal</span>
           </div>
         </div>
 
@@ -274,9 +270,9 @@ import MainLayout from '../layouts/MainLayout.astro';
   .membership-perks { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; font-size: 0.8rem; font-weight: 700; color: var(--mn-primary); margin-bottom: 0.85rem; }
   .membership-plans-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.6rem;
-    max-width: 440px;
+    max-width: 340px;
   }
   .mem-plan-btn {
     position: relative;
@@ -880,7 +876,7 @@ import MainLayout from '../layouts/MainLayout.astro';
     }
   });
 
-  let selectedMemPlan = { tier: 'annual_99', amount: 99, days: 365, label: '1 Year' };
+  let selectedMemPlan = { tier: 'annual_149', amount: 149, days: 365, label: '12 Months' };
   const memPlansGrid = document.getElementById('mem-plans-grid');
 
   memPlansGrid?.querySelectorAll('.mem-plan-btn').forEach((btn) => {
@@ -888,10 +884,10 @@ import MainLayout from '../layouts/MainLayout.astro';
       memPlansGrid.querySelectorAll('.mem-plan-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       selectedMemPlan = {
-        tier: btn.getAttribute('data-tier') || 'annual_99',
-        amount: Number(btn.getAttribute('data-amount') || 99),
+        tier: btn.getAttribute('data-tier') || 'annual_149',
+        amount: Number(btn.getAttribute('data-amount') || 149),
         days: Number(btn.getAttribute('data-days') || 365),
-        label: btn.getAttribute('data-label') || '1 Year'
+        label: btn.getAttribute('data-label') || '12 Months'
       };
       if (memJoinBtn && !memJoinBtn.disabled) {
         memJoinBtn.textContent = `Join Harvest Club · ₹${selectedMemPlan.amount} / ${selectedMemPlan.label}`;
@@ -921,7 +917,7 @@ import MainLayout from '../layouts/MainLayout.astro';
       if (memExpiryNote) memExpiryNote.textContent = `Valid until ${expStr}`;
     } else {
       if (memStatusPill) {
-        memStatusPill.textContent = 'From ₹39';
+        memStatusPill.textContent = 'From ₹99';
         memStatusPill.classList.remove('active');
       }
       if (memPlansGrid) memPlansGrid.style.display = 'grid';
