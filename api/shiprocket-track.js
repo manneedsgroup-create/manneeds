@@ -1,5 +1,7 @@
-// Vercel Serverless Endpoint: Live Shiprocket shipment tracking (no PII returned)
+// Vercel Serverless Endpoint: Live shipment tracking (no PII returned)
+// Uses NimbusPost v2 when NIMBUSPOST_API_KEY/SECRET are set, else Shiprocket.
 // GET /api/shiprocket-track?awb=<awb_code>
+import { hasNimbusConfig, nimbusFetch } from '../server/nimbuspost.js';
 import { shiprocketFetch } from '../server/shiprocket.js';
 
 export default async function handler(req, res) {
@@ -14,6 +16,34 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (hasNimbusConfig()) {
+      const npRes = await nimbusFetch(`/v2/tracking/${encodeURIComponent(awb)}`, { method: 'GET' });
+      if (!npRes.ok) {
+        return res.status(npRes.status === 404 ? 404 : 502).json({ error: 'Tracking lookup unavailable' });
+      }
+      const json = await npRes.json().catch(() => ({}));
+      const d = json?.data || {};
+      const latest = d.latest || {};
+      const scans = Array.isArray(d.scans) ? d.scans : [];
+      const activities = scans.slice(0, 15).map((s) => ({
+        date: s.timestamp || s.date || s.eventTime || '',
+        status: s.status || '',
+        activity: s.message || s.activity || s.status || '',
+        location: s.location || s.city || ''
+      }));
+
+      return res.status(200).json({
+        awb,
+        provider: 'nimbuspost',
+        track_status: d.status || latest.shipStatus || (scans.length ? 'active' : 'pending'),
+        courier_name: d.courier_name || d.courierName || d.courier || '',
+        current_status: latest.shipStatus || d.status || '',
+        etd: d.edd || d.etd || '',
+        track_url: d.tracking_url || d.trackingUrl || '',
+        activities
+      });
+    }
+
     const srRes = await shiprocketFetch(`/courier/track/awb/${encodeURIComponent(awb)}`);
     if (!srRes.ok) {
       return res.status(srRes.status === 404 ? 404 : 502).json({ error: 'Tracking lookup unavailable' });
@@ -32,6 +62,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       awb,
+      provider: 'shiprocket',
       track_status: td.track_status,
       courier_name: shipment.courier_name || '',
       current_status: shipment.current_status || '',
@@ -40,7 +71,7 @@ export default async function handler(req, res) {
       activities
     });
   } catch (err) {
-    console.error('shiprocket-track error', err?.message || err);
+    console.error('track error', err?.message || err);
     return res.status(500).json({ error: 'Tracking lookup failed' });
   }
 }

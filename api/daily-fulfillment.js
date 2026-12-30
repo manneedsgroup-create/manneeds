@@ -4,6 +4,12 @@
 // Protected: requires CRON_SECRET Bearer token OR valid staff Bearer token (store_staff_role).
 import { timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import {
+  buildNimbusOrderPayload,
+  getDefaultNimbusWarehouseId,
+  hasNimbusConfig,
+  nimbusFetch
+} from '../server/nimbuspost.js';
 import { getShiprocketConfig, shiprocketFetch } from '../server/shiprocket.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://aicgtlizgpcacdidoeut.supabase.co';
@@ -73,9 +79,18 @@ export default async function handler(req, res) {
     errors: []
   };
 
-  // ── 1) Batch-push queued confirmed orders to Shiprocket ──────────────────────
+  // ── 1) Batch-push queued confirmed orders to NimbusPost v2 (or Shiprocket) ───
+  const useNimbus = hasNimbusConfig();
   const hasShiprocket = Boolean(process.env.SHIPROCKET_EMAIL && process.env.SHIPROCKET_PASSWORD);
-  if (hasShiprocket) {
+  if (useNimbus || hasShiprocket) {
+    let defaultWarehouseId = '';
+    if (useNimbus) {
+      try {
+        defaultWarehouseId = await getDefaultNimbusWarehouseId();
+      } catch (whErr) {
+        summary.errors.push(`nimbus_warehouse:${whErr?.message || 'missing'}`);
+      }
+    }
     const { data: queuedOrders, error: ordersErr } = await db
       .from('orders')
       .select('*')
@@ -86,6 +101,8 @@ export default async function handler(req, res) {
 
     if (ordersErr) {
       summary.errors.push(`orders_query:${ordersErr.message}`);
+    } else if (useNimbus && !defaultWarehouseId) {
+      summary.orders_checked = (queuedOrders || []).length;
     } else {
       summary.orders_checked = (queuedOrders || []).length;
       for (const o of queuedOrders || []) {
@@ -96,6 +113,36 @@ export default async function handler(req, res) {
               shiprocket_error: 'Missing name, phone, pincode, or address'
             }).eq('id', o.id);
             summary.orders_failed += 1;
+            continue;
+          }
+
+          if (useNimbus) {
+            const payload = buildNimbusOrderPayload(o, defaultWarehouseId);
+            const npRes = await nimbusFetch('/v2/orders', {
+              method: 'POST',
+              body: JSON.stringify(payload)
+            });
+            const npJson = await npRes.json().catch(() => ({}));
+            const d = npJson?.data || npJson;
+            const npOrderId = d?.order_id || d?.id;
+            if (npRes.ok && npJson?.success !== false && npOrderId) {
+              await db.from('orders').update({
+                shiprocket_order_id: String(npOrderId),
+                shiprocket_shipment_id: String(npOrderId),
+                shiprocket_status: 'pushed',
+                awb_code: d.awb || null,
+                courier_name: d.courier_name || d.courierName || null,
+                shiprocket_synced_at: new Date().toISOString(),
+                shiprocket_error: null
+              }).eq('id', o.id);
+              summary.orders_pushed += 1;
+            } else {
+              await db.from('orders').update({
+                shiprocket_status: 'failed',
+                shiprocket_error: String(npJson?.error?.message || npJson?.message || `HTTP ${npRes.status}`).slice(0, 200)
+              }).eq('id', o.id);
+              summary.orders_failed += 1;
+            }
             continue;
           }
 

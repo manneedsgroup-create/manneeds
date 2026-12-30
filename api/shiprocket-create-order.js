@@ -1,6 +1,12 @@
-// Vercel Serverless Endpoint: Push confirmed MANNEEDS order to Shiprocket
+// Vercel Serverless Endpoint: Push confirmed order to NimbusPost v2 (or Shiprocket fallback)
 // Protected: requires a valid staff Bearer token verified via Supabase store_staff_role().
 import { createClient } from '@supabase/supabase-js';
+import {
+  buildNimbusOrderPayload,
+  getDefaultNimbusWarehouseId,
+  hasNimbusConfig,
+  nimbusFetch
+} from '../server/nimbuspost.js';
 import { getShiprocketConfig, shiprocketFetch } from '../server/shiprocket.js';
 
 const SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://aicgtlizgpcacdidoeut.supabase.co';
@@ -27,12 +33,49 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: 'Staff access required' });
     }
 
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    let body = {};
+    try {
+      body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    } catch {
+      return res.status(400).json({ error: 'Invalid JSON request body' });
+    }
     const o = body.order || body;
     if (!o.order_id || !o.customer_name || !o.customer_phone || !o.pincode || !o.address) {
       return res.status(400).json({ error: 'Missing required order fields (order_id, customer_name, customer_phone, pincode, address)' });
     }
 
+    // ── Primary: NimbusPost Partner API v2 ───────────────────────────────────
+    if (hasNimbusConfig()) {
+      const warehouseId = o.warehouse_id || await getDefaultNimbusWarehouseId();
+      const payload = buildNimbusOrderPayload(o, warehouseId);
+      const endpoint = body.book_now ? '/v2/shipments' : '/v2/orders';
+      const npRes = await nimbusFetch(endpoint, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      const npJson = await npRes.json().catch(() => ({}));
+      if (!npRes.ok || npJson?.success === false) {
+        console.error('NimbusPost create order error', npRes.status, JSON.stringify(npJson).slice(0, 300));
+        return res.status(npRes.status === 400 || npRes.status === 422 ? 400 : 502).json({
+          error: npJson?.error?.message || npJson?.message || 'Could not create NimbusPost shipment'
+        });
+      }
+      const d = npJson?.data || npJson;
+      const orderId = d?.order_id || d?.order?.order_id || d?.id || null;
+      const awb = d?.awb || d?.shipment?.awb || null;
+      const courier = d?.courier_name || d?.courierName || d?.shipment?.courier_name || null;
+      return res.status(200).json({
+        ok: true,
+        provider: 'nimbuspost',
+        order_id: orderId,
+        shipment_id: orderId,
+        status: d?.order_status || d?.status || (awb ? 'booked' : 'created'),
+        awb_code: awb,
+        courier_name: courier
+      });
+    }
+
+    // ── Fallback: Shiprocket ─────────────────────────────────────────────────
     const { pickupLocation } = getShiprocketConfig();
     const nameParts = String(o.customer_name).trim().split(/\s+/);
     const firstName = nameParts[0] || 'Customer';
@@ -86,6 +129,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       ok: true,
+      provider: 'shiprocket',
       order_id: srJson.order_id,
       shipment_id: srJson.shipment_id,
       status: srJson.status,
@@ -93,7 +137,7 @@ export default async function handler(req, res) {
       courier_name: srJson.courier_name || null
     });
   } catch (err) {
-    console.error('shiprocket-create-order error', err?.message || err);
-    return res.status(500).json({ error: 'Shiprocket order creation failed' });
+    console.error('create-shipment error', err?.message || err);
+    return res.status(500).json({ error: err?.message || 'Shipment creation failed' });
   }
 }
