@@ -80,10 +80,23 @@ const navLinks = [
 
       <!-- Cart Button -->
       <button class="action-icon-btn cart-btn" aria-label="View Shopping Cart" id="cart-btn">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <path d="M16 10a4 4 0 0 1-8 0"></path>
+        <svg class="mn-bag-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <!-- Warm amber pocket revealed when bag opens -->
+          <path class="mn-bag-interior" d="M4.8 7.6 L19.2 7.6 L18.2 19.6 C18.1 20.6 17.3 21.3 16.3 21.3 L7.7 21.3 C6.7 21.3 5.9 20.6 5.8 19.6 Z" fill="#F59E0B"></path>
+          <!-- Opening mouth flap -->
+          <path class="mn-bag-flap" d="M4.6 7.4 L6.4 3.4 L17.6 3.4 L19.4 7.4 Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="var(--bg-surface)"></path>
+          <!-- Front body of the bag -->
+          <path class="mn-bag-body" d="M4.4 7.5 L19.6 7.5 L18.7 19.6 C18.6 20.7 17.7 21.5 16.6 21.5 L7.4 21.5 C6.3 21.5 5.4 20.7 5.3 19.6 Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="var(--bg-base)"></path>
+          <!-- Rim highlight line -->
+          <line class="mn-bag-rim" x1="4.4" y1="7.5" x2="19.6" y2="7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+          <!-- Handle -->
+          <path class="mn-bag-handle" d="M8.7 9.8 C8.7 12.6 15.3 12.6 15.3 9.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"></path>
+          <!-- Cute smiley revealed right after catching an item -->
+          <g class="mn-bag-smile" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" fill="none">
+            <path d="M8.0 13.4 A1.45 1.45 0 0 1 10.6 13.4"></path>
+            <path d="M13.4 13.4 A1.45 1.45 0 0 1 16.0 13.4"></path>
+            <path d="M8.7 16.1 Q12 19.0 15.3 16.1"></path>
+          </g>
         </svg>
         <span class="nav-bag-label">Bag</span>
         <span class="cart-badge" style={cartCount > 0 ? '' : 'display: none;'}>{cartCount}</span>
@@ -255,6 +268,169 @@ const navLinks = [
     padding: .4rem .85rem;
     border-color: var(--border-medium);
     font: 650 .76rem var(--font-body);
+    overflow: visible;
+    transition: border-color 200ms ease, background-color 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mn-bag-svg {
+    overflow: visible;
+    transform-origin: center bottom;
+  }
+  .mn-bag-interior {
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+  .mn-bag-flap {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    opacity: 0;
+    transform: translateY(2px) scaleY(0.18);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+  }
+  .mn-bag-body {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), fill 220ms ease, stroke 220ms ease;
+  }
+  .mn-bag-rim {
+    transform-box: fill-box;
+    transform-origin: center center;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+  }
+  .mn-bag-handle {
+    transform-box: fill-box;
+    transform-origin: center top;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+  }
+  .mn-bag-smile {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center center;
+    transform: scale(0.62);
+    transition: opacity 200ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Bag opens wide like a real shopping bag to receive the flying item */
+  .cart-btn.is-bag-opening {
+    border-color: var(--mn-cta, #D96518);
+    background: var(--bg-tint-orange, rgba(217, 101, 24, 0.12));
+  }
+  .cart-btn.is-bag-opening .mn-bag-svg {
+    transform: translateY(1px) rotate(-6deg) scale(1.14);
+  }
+  .cart-btn.is-bag-opening .mn-bag-interior {
+    opacity: 0.92;
+  }
+  .cart-btn.is-bag-opening .mn-bag-flap {
+    opacity: 1;
+    transform: translateY(-2.4px) scaleX(1.18) scaleY(1.15);
+  }
+  .cart-btn.is-bag-opening .mn-bag-body {
+    transform: scaleX(1.12) scaleY(0.92);
+  }
+  .cart-btn.is-bag-opening .mn-bag-rim {
+    transform: scaleX(1.18) translateY(0.8px);
+  }
+  .cart-btn.is-bag-opening .mn-bag-handle {
+    transform: translateY(-6.5px) scaleY(-0.78);
+    opacity: 0.85;
+  }
+
+  /* Juicy elastic catch bounce when item lands inside */
+  @keyframes mn-bag-catch {
+    0% { transform: scale(1.14, 0.86) rotate(-5deg); }
+    32% { transform: scale(1.26, 0.78) translateY(2px) rotate(3deg); }
+    62% { transform: scale(0.92, 1.14) translateY(-3px) rotate(-2deg); }
+    84% { transform: scale(1.05, 0.96) rotate(1deg); }
+    100% { transform: scale(1, 1) rotate(0deg); }
+  }
+  .cart-btn.is-bag-catch .mn-bag-svg {
+    animation: mn-bag-catch 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Short cute smiley right after the bag snaps shut */
+  .cart-btn.is-bag-smiling {
+    border-color: var(--mn-cta, #D96518);
+    background: var(--bg-tint-orange, rgba(217, 101, 24, 0.14));
+  }
+  .cart-btn.is-bag-smiling .mn-bag-body {
+    fill: var(--mn-cta, #D96518);
+    stroke: var(--mn-cta, #D96518);
+  }
+  .cart-btn.is-bag-smiling .mn-bag-rim {
+    stroke: var(--mn-cta, #D96518);
+  }
+  .cart-btn.is-bag-smiling .mn-bag-handle {
+    opacity: 0;
+  }
+  .cart-btn.is-bag-smiling .mn-bag-smile {
+    opacity: 1;
+    stroke: #FFFFFF;
+    transform: scale(1);
+  }
+
+  @keyframes mn-badge-pop {
+    0% { transform: scale(1); }
+    38% { transform: scale(1.38); }
+    72% { transform: scale(0.92); }
+    100% { transform: scale(1); }
+  }
+  .cart-badge.bag-pop {
+    animation: mn-badge-pop 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Flying product chip & amber sparkles */
+  :global(.mn-fly-item) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+    border-radius: 14px;
+    overflow: hidden;
+    z-index: 10050;
+    pointer-events: none;
+    background: var(--bg-surface, #2A1E17);
+    border: 2px solid #F59E0B;
+    box-shadow: 0 12px 28px rgba(217, 101, 24, 0.36), 0 4px 10px rgba(0, 0, 0, 0.28);
+    display: grid;
+    place-items: center;
+    will-change: transform, opacity, clip-path;
+  }
+  :global(.mn-fly-item img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  :global(.mn-fly-mono) {
+    font: 700 1.45rem/1 var(--font-editorial, serif);
+    color: #FDE68A;
+    background: linear-gradient(135deg, #D96518, #7D340B);
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+  }
+  :global(.mn-bag-spark) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 999px;
+    background: #F59E0B;
+    pointer-events: none;
+    z-index: 10051;
+    will-change: transform, opacity;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mn-bag-svg, .mn-bag-flap, .mn-bag-body, .mn-bag-rim, .mn-bag-handle, .mn-bag-smile {
+      transition: none !important;
+      animation: none !important;
+    }
+    .cart-btn.is-bag-catch .mn-bag-svg, .cart-badge.bag-pop { animation: none !important; }
   }
   .cart-badge {
     display: grid;

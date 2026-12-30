@@ -2178,13 +2178,165 @@
     }, 3800);
   }
 
+  let bagOpenTimer: ReturnType<typeof setTimeout> | undefined;
+  let bagCatchTimer: ReturnType<typeof setTimeout> | undefined;
+  let bagSmileTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function triggerBagOpen(btn: HTMLElement) {
+    clearTimeout(bagSmileTimer);
+    btn.classList.remove('is-bag-smiling', 'is-bag-catch');
+    btn.classList.add('is-bag-opening');
+  }
+
+  function spawnBagSparkles(cx: number, cy: number) {
+    const angles = [-2.25, -1.55, -0.9, -2.65];
+    angles.forEach((angle, idx) => {
+      const dot = document.createElement('span');
+      dot.className = 'mn-bag-spark';
+      dot.style.background = idx % 2 === 0 ? '#F59E0B' : '#FFF7E9';
+      document.body.appendChild(dot);
+      const dist = 16 + (idx % 2) * 8;
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist - 4;
+      const anim = dot.animate([
+        { transform: `translate3d(${cx}px, ${cy}px, 0) scale(0.4)`, opacity: 0.95 },
+        { transform: `translate3d(${cx + dx}px, ${cy + dy}px, 0) scale(1.15)`, opacity: 1, offset: 0.55 },
+        { transform: `translate3d(${cx + dx * 1.25}px, ${cy + dy * 1.25}px, 0) scale(0.1)`, opacity: 0 }
+      ], { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+      anim.onfinish = () => dot.remove();
+    });
+  }
+
+  function triggerBagCatchAndSmile(btn: HTMLElement) {
+    clearTimeout(bagCatchTimer);
+    clearTimeout(bagSmileTimer);
+    btn.classList.remove('is-bag-opening', 'is-bag-catch', 'is-bag-smiling');
+    void btn.offsetWidth;
+    btn.classList.add('is-bag-catch');
+    const svg = btn.querySelector('.mn-bag-svg') as HTMLElement | null;
+    const r = (svg || btn).getBoundingClientRect();
+    spawnBagSparkles(r.left + r.width / 2, r.top + 4);
+    bagCatchTimer = setTimeout(() => {
+      btn.classList.remove('is-bag-catch');
+      btn.classList.add('is-bag-smiling');
+      bagSmileTimer = setTimeout(() => {
+        btn.classList.remove('is-bag-smiling');
+      }, 1150);
+    }, 180);
+  }
+
+  function flyToBag(
+    item: { name: string; image?: string },
+    sourceEl: Element | null,
+    onArrive: () => void
+  ) {
+    const cartBtn = document.getElementById('cart-btn');
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!cartBtn || reduceMotion) {
+      onArrive();
+      if (cartBtn) {
+        cartBtn.classList.add('is-bag-smiling');
+        clearTimeout(bagSmileTimer);
+        bagSmileTimer = setTimeout(() => cartBtn.classList.remove('is-bag-smiling'), 900);
+      }
+      return;
+    }
+
+    const origin = sourceEl || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    if (!origin || !origin.getClientRects().length) {
+      triggerBagOpen(cartBtn);
+      setTimeout(() => {
+        onArrive();
+        triggerBagCatchAndSmile(cartBtn);
+      }, 180);
+      return;
+    }
+
+    const sRect = origin.getBoundingClientRect();
+    const bagSvg = cartBtn.querySelector('.mn-bag-svg') as HTMLElement | null;
+    const bRect = (bagSvg || cartBtn).getBoundingClientRect();
+
+    const startX = sRect.left + sRect.width / 2;
+    const startY = sRect.top + sRect.height / 2;
+    const endX = bRect.left + bRect.width / 2;
+    const endY = bRect.top + 7;
+    const dist = Math.hypot(endX - startX, endY - startY);
+    const arcLift = Math.max(95, Math.min(185, dist * 0.36));
+    const cpX = startX + (endX - startX) * 0.42;
+    const cpY = Math.min(startY, endY) - arcLift;
+
+    const flyer = document.createElement('div');
+    flyer.className = 'mn-fly-item';
+    const image = safeMediaUrl(item.image);
+    if (image) {
+      const img = document.createElement('img');
+      img.src = image;
+      img.alt = '';
+      flyer.appendChild(img);
+    } else {
+      const mono = document.createElement('span');
+      mono.className = 'mn-fly-mono';
+      mono.textContent = (item.name || 'M').charAt(0).toUpperCase();
+      flyer.appendChild(mono);
+    }
+    document.body.appendChild(flyer);
+
+    clearTimeout(bagOpenTimer);
+    bagOpenTimer = setTimeout(() => triggerBagOpen(cartBtn), 240);
+
+    const duration = 660;
+    const startTs = performance.now();
+    let landed = false;
+
+    const step = (now: number) => {
+      const rawT = Math.min(1, (now - startTs) / duration);
+      if (rawT < 0.86) {
+        const t = rawT / 0.86;
+        // Smooth ease-in-out along parabolic Bezier arc
+        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const u = 1 - e;
+        const x = u * u * startX + 2 * u * e * cpX + e * e * endX;
+        const y = u * u * startY + 2 * u * e * cpY + e * e * endY;
+        const popScale = t < 0.16 ? 0.58 + (t / 0.16) * 0.56 : 1.14 - ((t - 0.16) / 0.84) * 0.58;
+        const rot = -12 + e * 22;
+        flyer.style.opacity = '1';
+        flyer.style.clipPath = 'inset(0% 0% 0% 0%)';
+        flyer.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${popScale.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
+      } else {
+        // Drop cleanly inside the open bag mouth!
+        const dt = (rawT - 0.86) / 0.14;
+        const dropY = endY + dt * 11;
+        const s = 0.56 * (1 - dt * 0.62);
+        const clipBottom = Math.round(dt * 72);
+        flyer.style.opacity = String(Math.max(0, 1 - dt * 0.95));
+        flyer.style.clipPath = `inset(0% 0% ${clipBottom}% 0%)`;
+        flyer.style.transform = `translate3d(${endX.toFixed(1)}px, ${dropY.toFixed(1)}px, 0) scale(${s.toFixed(3)}) rotate(10deg)`;
+      }
+
+      if (rawT >= 1) {
+        flyer.remove();
+        if (!landed) {
+          landed = true;
+          onArrive();
+          triggerBagCatchAndSmile(cartBtn);
+        }
+        return;
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   // Global Cart API on window
   (window as any).manneedsCart = {
     open: openCart,
     close: closeCart,
     showToast: showToast,
     getCart: () => cart,
-    add: (item: { id: number | string; name: string; weight: string; price: string; originalPrice?: string; category?: string; image?: string }) => {
+    add: (
+      item: { id: number | string; name: string; weight: string; price: string; originalPrice?: string; category?: string; image?: string },
+      sourceEl?: Element | null
+    ) => {
       const cleanName = cleanProductName(item.name);
       const cleanedItem = { ...item, name: cleanName };
       const existing = cart.find((i) => String(i.id) === String(item.id) && i.weight === item.weight);
@@ -2195,8 +2347,16 @@
       } else {
         cart.push({ ...cleanedItem, quantity: 1 });
       }
-      saveCart();
-      openCart();
+      // Persist immediately so nothing is lost on quick navigation
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+      } catch {}
+      renderCart();
+      // Fly smoothly into the opening bag, tick badge & smile on arrival
+      flyToBag(cleanedItem, sourceEl ?? null, () => {
+        updateNavbarBadges();
+        showToast(`${cleanName} added to bag`);
+      });
     }
   };
 

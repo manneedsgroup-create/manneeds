@@ -325,7 +325,7 @@
             originalPrice: firstVar?.originalPrice || prod.originalPrice,
             category: prod.category,
             image: prod.image || prod.images?.[0] || ''
-          });
+          }, addBtn);
           addBtn.textContent = 'Added ✓';
           setTimeout(() => { addBtn.textContent = 'Add +'; }, 1400);
         });

@@ -1443,6 +1443,7 @@ const initialReels = (await getReels(8))
       !packAvailable(card, pack)
     )
       return;
+    const addBtn = card.querySelector<HTMLButtonElement>("[data-cart-action]");
     (window as any).manneedsCart?.add({
       id: productId,
       name: productName,
@@ -1454,9 +1455,8 @@ const initialReels = (await getReels(8))
         undefined,
       category,
       image: img,
-    });
+    }, addBtn);
 
-    const addBtn = card.querySelector<HTMLButtonElement>("[data-cart-action]");
     const label = addBtn?.querySelector("[data-add-label]");
     if (addBtn && label) {
       addBtn.classList.add("is-added");

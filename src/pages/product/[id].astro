@@ -1004,8 +1004,9 @@ const relatedProducts = allProducts
     });
   });
 
-  function handleAddToCart() {
+  function handleAddToCart(ev) {
     if (selectedStock > 0 && window.manneedsCart?.add) {
+      const triggerEl = (ev && ev.currentTarget) || document.getElementById('pdp-add-to-cart-btn');
       window.manneedsCart.add({
         id: String(productId),
         name: document.querySelector('.pdp-title')?.textContent?.trim() || productName,
@@ -1014,7 +1015,7 @@ const relatedProducts = allProducts
         originalPrice: selectedOrig || undefined,
         category: productCat,
         image: document.getElementById('pdp-main-image')?.getAttribute('src') || undefined
-      });
+      }, triggerEl);
 
       ['pdp-add-to-cart-btn', 'pdp-sticky-add-btn'].forEach((btnId) => {
         const btnEl = document.getElementById(btnId);
