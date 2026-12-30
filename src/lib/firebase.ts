@@ -5,7 +5,6 @@ import {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
-  signInWithCustomToken,
   deleteUser,
   signOut as fbSignOut,
   onAuthStateChanged,
