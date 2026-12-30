@@ -6,15 +6,15 @@ import MainLayout from '../layouts/MainLayout.astro';
   <section class="section policy-section">
     <div class="container policy-container">
       <span class="badge badge-green">Customer Support</span>
-      <h1 class="section-title">Contact ManNeeds</h1>
-      <p class="policy-updated">We're here to help with orders, bulk inquiries, and product questions.</p>
+      <h1 class="section-title">Contact MANNEEDS</h1>
+      <p class="policy-updated">We're here to help with orders, product questions, and support requests.</p>
 
       <div class="contact-cards-grid">
         <div class="policy-card">
           <h2>WhatsApp &amp; Phone Support</h2>
           <p><strong>+91 97489 73335</strong></p>
-          <p>Mon – Sat, 10:00 AM to 7:00 PM IST</p>
-          <a href="https://wa.me/919748973335?text=Hi%20ManNeeds!%20I%20need%20help." target="_blank" rel="noopener noreferrer" class="btn whatsapp-support-btn" style="width:fit-content;margin-top:0.25rem;">
+          <p>Mon – Sat, 11:00 AM to 6:00 PM IST</p>
+          <a href="https://wa.me/919748973335?text=Hi%20MANNEEDS!%20I%20need%20help." target="_blank" rel="noopener noreferrer" class="btn whatsapp-support-btn" style="width:fit-content;margin-top:0.25rem;">
             Chat on WhatsApp
           </a>
         </div>
@@ -22,7 +22,15 @@ import MainLayout from '../layouts/MainLayout.astro';
         <div class="policy-card">
           <h2>Email Support</h2>
           <p><strong><a href="mailto:manneedsgroup@gmail.com">manneedsgroup@gmail.com</a></strong></p>
-          <p>For order tracking, refunds, wholesale partnerships, and compliance inquiries. Typical response time: under 24 hours.</p>
+          <p>For order tracking, cancellations, refunds, and compliance inquiries. Typical response time: under 24 hours.</p>
+        </div>
+
+        <div class="policy-card contact-card-wide">
+          <h2>Registered Office &amp; Business Details</h2>
+          <p><strong>Legal Entity:</strong> MANNEEDS (Partnership Firm)</p>
+          <p><strong>Address:</strong> 177/406, Math Para, Kalyan Nagar (East), Pansila, Khardaha, North 24 Parganas, West Bengal – 700112, India</p>
+          <p><strong>GSTIN:</strong> 19ACGFM1518H1Z8 · <strong>FSSAI License No.:</strong> 12826013000413</p>
+          <p><strong>Grievance Officer:</strong> Santanu Sarkar · <a href="mailto:manneedsgroup@gmail.com">manneedsgroup@gmail.com</a> · +91 97489 73335</p>
         </div>
       </div>
     </div>
@@ -40,6 +48,7 @@ import MainLayout from '../layouts/MainLayout.astro';
   }
   @media (min-width: 640px) {
     .contact-cards-grid { grid-template-columns: 1fr 1fr; }
+    .contact-card-wide { grid-column: 1 / -1; }
   }
   .policy-card {
     background: var(--bg-surface);
