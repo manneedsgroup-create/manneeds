@@ -1223,12 +1223,20 @@ export async function isReturningCustomer(): Promise<boolean> {
   try {
     const account = await getAccountSession();
     if (!account) return false;
+    const supabaseUid = account.session?.user?.id || null;
+    const firebaseUid = account.firebaseUser?.uid || null;
+    if (!supabaseUid && !firebaseUid) return false;
     const { data, error } = await account.client.from('orders')
-      .select('id, status, membership_plan, items')
+      .select('id, user_id, firebase_uid, status, membership_plan, items')
       .in('status', ['confirmed', 'processing', 'shipped', 'delivered'])
       .limit(20);
     if (error || !data?.length) return false;
     return data.some((order: any) => {
+      // Match prepare_checkout(): only orders owned by this account count
+      // (staff/admin accounts can SELECT all store/guest orders via RLS).
+      const ownsOrder = (firebaseUid && order.firebase_uid === firebaseUid)
+        || (supabaseUid && order.user_id === supabaseUid);
+      if (!ownsOrder) return false;
       const items = Array.isArray(order.items) ? order.items : [];
       if (!order.membership_plan) return true;
       return items.length > 1 || items.some((i: any) => !String(i?.id || '').startsWith('club_'));
