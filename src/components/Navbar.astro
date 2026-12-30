@@ -460,12 +460,23 @@ const navLinks = [
   if (searchClose) searchClose.addEventListener('click', closeSearch);
 
   if (searchInput) {
+    let navSearchTimer: ReturnType<typeof setTimeout> | undefined;
     searchInput.addEventListener('input', () => {
-      window.dispatchEvent(new CustomEvent('manneeds-search', { detail: { query: searchInput.value } }));
+      clearTimeout(navSearchTimer);
+      const q = searchInput.value;
+      if (!q.trim()) {
+        window.dispatchEvent(new CustomEvent('manneeds-search', { detail: { query: q } }));
+        return;
+      }
+      navSearchTimer = setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('manneeds-search', { detail: { query: q } }));
+      }, 160);
     });
     searchInput.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       e.preventDefault();
+      clearTimeout(navSearchTimer);
+      window.dispatchEvent(new CustomEvent('manneeds-search', { detail: { query: searchInput.value } }));
       const catalog = document.getElementById('bestsellers');
       if (catalog) {
         closeSearch();

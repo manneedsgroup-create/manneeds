@@ -965,7 +965,7 @@ const initialReels = (await getReels(8))
             class="pd-modal-img-wrap"
             title="Open full product page"
           >
-            <img id="pd-modal-img" alt="" />
+            <img id="pd-modal-img" alt="" width="260" height="260" loading="lazy" decoding="async" />
           </a>
           <div class="pd-modal-info">
             <div class="pd-modal-meta-row">
@@ -1592,7 +1592,7 @@ const initialReels = (await getReels(8))
     if (weightModalThumb) {
       weightModalThumb.hidden = !image;
       weightModalThumb.innerHTML = image
-        ? `<img src="${escapeHtml(image)}" alt="" class="weight-modal-thumb-img" />`
+        ? `<img src="${escapeHtml(image)}" alt="" class="weight-modal-thumb-img" width="48" height="48" loading="lazy" decoding="async" />`
         : "";
     }
 
@@ -2021,11 +2021,22 @@ const initialReels = (await getReels(8))
       .getElementById("bestsellers")
       ?.scrollIntoView({ behavior: "smooth" });
   });
+  let catalogSearchTimer: ReturnType<typeof setTimeout> | undefined;
   catalogSearchInput?.addEventListener("input", () => {
-    currentSearchQuery = catalogSearchInput.value;
-    applyFilters();
+    clearTimeout(catalogSearchTimer);
+    const next = catalogSearchInput.value;
+    if (!next.trim()) {
+      currentSearchQuery = next;
+      applyFilters();
+      return;
+    }
+    catalogSearchTimer = setTimeout(() => {
+      currentSearchQuery = next;
+      applyFilters();
+    }, 160);
   });
   function syncSearch(query: string) {
+    clearTimeout(catalogSearchTimer);
     currentSearchQuery = query;
     if (catalogSearchInput) catalogSearchInput.value = query;
     applyFilters();

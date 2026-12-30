@@ -12,6 +12,11 @@ function normalizeReelKey(raw) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=900');
 
+  const rawOffset = Number.parseInt(String(req.query?.offset ?? '0'), 10);
+  const rawLimit = Number.parseInt(String(req.query?.limit ?? '12'), 10);
+  const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? rawOffset : 0;
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 24) : 12;
+
   const igToken = process.env.INSTAGRAM_ACCESS_TOKEN;
   const beholdUrl = process.env.BEHOLD_FEED_URL || 'https://feeds.behold.so/2OBN1aB0Fb3QMdLs2bGG';
 
@@ -30,7 +35,7 @@ export default async function handler(req, res) {
       .eq('is_published', true)
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false })
-      .limit(12);
+      .limit(24);
     if (Array.isArray(data)) {
       manualReels = data.map((r) => ({
         id: r.id,
@@ -113,8 +118,14 @@ export default async function handler(req, res) {
     merged.push(r);
   }
 
+  const pageReels = merged.slice(offset, offset + limit);
+
   return res.status(200).json({
-    reels: merged.slice(0, 12),
+    reels: pageReels,
+    total: merged.length,
+    offset,
+    limit,
+    hasMore: offset + pageReels.length < merged.length,
     configured: merged.length > 0 || Boolean(igToken || beholdUrl),
     source: manualReels.length && autoReels.length ? `supabase+${source}` : (manualReels.length ? 'supabase' : source)
   });

@@ -123,7 +123,7 @@ const relatedProducts = allProducts
                     aria-label={`View image ${idx + 1}`}
                     aria-pressed={String(idx === 0)}
                   >
-                    <img src={imgUrl} alt={`${cleanName} thumbnail ${idx + 1}`} />
+                    <img src={imgUrl} alt={`${cleanName} thumbnail ${idx + 1}`} width="72" height="72" loading="lazy" decoding="async" />
                   </button>
                 ))}
               </div>
@@ -658,6 +658,10 @@ const relatedProducts = allProducts
     gap: 0.55rem;
     margin-bottom: 1.35rem;
     align-items: center;
+  }
+  @media (max-width: 420px) {
+    .pdp-cta-row { grid-template-columns: 1fr auto; }
+    .pdp-wa-btn { grid-column: 1 / -1; }
   }
   @media (min-width: 520px) {
     .pdp-cta-row { grid-template-columns: 1.2fr 1fr auto; }
