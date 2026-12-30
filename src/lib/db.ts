@@ -1130,7 +1130,7 @@ const firebaseProfileColumns = [
   'address_type', 'city', 'state', 'pincode', 'alt_phone', 'dietary_pref', 'whatsapp_opt_in', 'gstin'
 ].join(',');
 
-const customerOrderColumns = 'id,customer_name,customer_phone,customer_email,shipping_address,city,state,pincode,payment_method,payment_status,subtotal,discount_amount,discount_code,shipping_fee,total_amount,items,status,created_at';
+const customerOrderColumns = 'id,customer_name,customer_phone,customer_email,shipping_address,city,state,pincode,payment_method,payment_status,subtotal,discount_amount,discount_code,shipping_fee,total_amount,items,status,awb_code,courier_name,tracking_url,created_at';
 
 export async function getCustomerProfile(): Promise<CustomerProfile | null> {
   try {

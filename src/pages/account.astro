@@ -1192,16 +1192,22 @@ import MainLayout from '../layouts/MainLayout.astro';
           const reviewUrl = o.status === 'delivered' && firstItem
             ? `/review?order=${encodeURIComponent(o.id || '')}&product=${encodeURIComponent(firstItem.name)}`
             : '';
+          const trackUrl = o.awb_code
+            ? (safeMediaUrl(o.tracking_url) || `https://manneeds.nmbus.co/track/${encodeURIComponent(o.awb_code)}`)
+            : '';
           return `
             <div class="order-history-item">
               <div class="order-history-top">
                 <span class="order-history-id">Order #${escapeHtml(orderReference(o.id || ''))}</span>
                 <span class="order-history-status">${escapeHtml((o.status || 'confirmed').replaceAll('_', ' '))}</span>
               </div>
-              <div class="order-history-meta">${dateStr} · ${Array.isArray(o.items) ? o.items.length : 0} item(s) · <strong>₹${escapeHtml(o.total_amount)}</strong></div>
+              <div class="order-history-meta">${dateStr} · ${Array.isArray(o.items) ? o.items.length : 0} item(s) · <strong>₹${escapeHtml(o.total_amount)}</strong>${o.awb_code ? ` · AWB: ${escapeHtml(o.awb_code)}` : ''}</div>
               <div class="order-history-actions">
                 <span class="order-history-meta">${escapeHtml(o.city)} ${escapeHtml(o.pincode)}</span>
-                ${reviewUrl ? `<a href="${escapeHtml(reviewUrl)}" class="order-review-link">Rate &amp; Review →</a>` : ''}
+                <span style="display:flex;gap:0.75rem;align-items:center;">
+                  ${trackUrl ? `<a href="${escapeHtml(trackUrl)}" target="_blank" rel="noopener" class="order-review-link">Track Order →</a>` : ''}
+                  ${reviewUrl ? `<a href="${escapeHtml(reviewUrl)}" class="order-review-link">Rate &amp; Review →</a>` : ''}
+                </span>
               </div>
             </div>
           `;

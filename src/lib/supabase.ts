@@ -187,6 +187,9 @@ export interface Order {
   total_amount: number;
   items: OrderItem[];
   status?: 'pending_payment' | 'payment_review' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  awb_code?: string;
+  courier_name?: string;
+  tracking_url?: string;
   notes?: string;
   created_at?: string;
 }
