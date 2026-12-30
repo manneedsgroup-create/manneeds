@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { database, razorpaySettings, reconcilePayment } from '../server/checkout.js';
+import { database, razorpaySettings, reconcilePayment, syncSubscriptionRenewal } from '../server/checkout.js';
 import { autoSendOrderWhatsAppInvoice } from '../server/send-whatsapp-invoice.js';
 
 export default {
@@ -23,7 +23,29 @@ export default {
       }
 
       const event = JSON.parse(payload.toString('utf8'));
-      const handled = event.event === 'payment.captured' || event.event === 'order.paid';
+      const evName = event.event;
+      const db = database();
+
+      // Subscription lifecycle webhooks (Harvest Club opt-in auto-renewal)
+      if (evName === 'subscription.activated' || evName === 'subscription.charged' || evName === 'subscription.cancelled') {
+        const subId = event.payload?.subscription?.entity?.id;
+        if (typeof subId !== 'string' || !subId.startsWith('sub_')) {
+          return new Response(null, { status: 200 });
+        }
+        const { data: pendingOrder } = await db.from('orders').select('*')
+          .eq('gateway_order_id', subId).eq('payment_method', 'online_upi').maybeSingle();
+        if (pendingOrder && pendingOrder.status === 'pending_payment' && evName !== 'subscription.cancelled') {
+          const result = await reconcilePayment(db, pendingOrder, gateway);
+          if (result.status === 'confirmed') {
+            await autoSendOrderWhatsAppInvoice(result.id);
+          }
+          return new Response(null, { status: ['pending_payment', 'expired'].includes(result.status) ? 503 : 200 });
+        }
+        await syncSubscriptionRenewal(db, subId, gateway);
+        return new Response(null, { status: 200 });
+      }
+
+      const handled = evName === 'payment.captured' || evName === 'order.paid';
       if (!handled) return new Response(null, { status: 200 });
 
       const orderId = event.payload?.order?.entity?.id || event.payload?.payment?.entity?.order_id;
@@ -31,7 +53,6 @@ export default {
         return new Response(null, { status: 200 });
       }
 
-      const db = database();
       const { data: order, error } = await db.from('orders').select('*')
         .eq('gateway_order_id', orderId).eq('payment_method', 'online_upi').maybeSingle();
       if (error) throw error;

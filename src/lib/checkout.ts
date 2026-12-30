@@ -5,6 +5,7 @@ export interface CheckoutInput {
   payment_method: 'online_upi';
   expected_total: number;
   membership_plan?: string;
+  auto_renew?: boolean;
   customer_name: string;
   customer_phone: string;
   customer_email?: string;
@@ -17,6 +18,8 @@ export interface CheckoutInput {
 export interface CheckoutResult {
   order_id: string;
   gateway_order_id: string | null;
+  subscription_id?: string | null;
+  auto_renew?: boolean;
   status: 'pending_payment' | 'confirmed' | 'payment_review' | 'expired';
   total_amount: number;
   amount_paise?: number;
@@ -35,6 +38,7 @@ interface PendingCheckout {
 interface RazorpayProof {
   razorpay_payment_id: string;
   razorpay_signature: string;
+  razorpay_subscription_id?: string;
 }
 
 const pendingStorage = 'manneeds_pending_checkout';
@@ -82,9 +86,23 @@ export function verifyCheckout(pending: PendingCheckout, proof?: RazorpayProof) 
     checkout_key: pending.checkout_key,
     ...(proof && {
       razorpay_payment_id: proof.razorpay_payment_id,
-      razorpay_signature: proof.razorpay_signature
+      razorpay_signature: proof.razorpay_signature,
+      ...(proof.razorpay_subscription_id && { razorpay_subscription_id: proof.razorpay_subscription_id })
     })
   });
+}
+
+export async function cancelMembershipAutoRenew() {
+  const account = await getAccountSession();
+  if (!account?.token) throw new Error('Please sign in again.');
+  const res = await fetch('/api/razorpay-verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${account.token}` },
+    body: JSON.stringify({ action: 'cancel_subscription' })
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.ok) throw new Error(data?.error || 'Could not cancel auto-renewal right now.');
+  return data as { ok: true; auto_renew: boolean; expires_at: string };
 }
 
 function openRazorpayModal(order: CheckoutResult, input: CheckoutInput): Promise<RazorpayProof> {
@@ -94,14 +112,14 @@ function openRazorpayModal(order: CheckoutResult, input: CheckoutInput): Promise
       reject(new Error('The payment window is still loading. Try again.'));
       return;
     }
+    const isSub = Boolean(order.subscription_id && order.subscription_id.startsWith('sub_'));
     let settled = false;
-    const rzp = new RazorpayCtor({
+    const options: Record<string, any> = {
       key: order.razorpay_key_id,
-      amount: order.amount_paise ?? Math.round(Number(order.total_amount) * 100),
-      currency: order.currency || 'INR',
       name: 'MANNEEDS',
-      description: `Order ${orderReference(order.order_id)}`,
-      order_id: order.gateway_order_id,
+      description: isSub
+        ? `Harvest Club Auto-Renewal (${orderReference(order.order_id)})`
+        : `Order ${orderReference(order.order_id)}`,
       prefill: {
         name: input.customer_name,
         email: input.customer_email || undefined,
@@ -117,7 +135,10 @@ function openRazorpayModal(order: CheckoutResult, input: CheckoutInput): Promise
         }
         resolve({
           razorpay_payment_id: String(response.razorpay_payment_id),
-          razorpay_signature: String(response.razorpay_signature)
+          razorpay_signature: String(response.razorpay_signature),
+          ...(response.razorpay_subscription_id && {
+            razorpay_subscription_id: String(response.razorpay_subscription_id)
+          })
         });
       },
       modal: {
@@ -127,7 +148,15 @@ function openRazorpayModal(order: CheckoutResult, input: CheckoutInput): Promise
           reject(new Error('Payment was cancelled.'));
         }
       }
-    });
+    };
+    if (isSub) {
+      options.subscription_id = order.subscription_id;
+    } else {
+      options.amount = order.amount_paise ?? Math.round(Number(order.total_amount) * 100);
+      options.currency = order.currency || 'INR';
+      options.order_id = order.gateway_order_id;
+    }
+    const rzp = new RazorpayCtor(options);
     rzp.on('payment.failed', (resp: any) => {
       if (settled) return;
       settled = true;
@@ -179,12 +208,13 @@ export async function placeCheckout(input: CheckoutInput) {
     if (order.status === 'confirmed') clearPendingCheckout(kind);
     return order;
   }
-  if (!order.gateway_order_id || !order.razorpay_key_id) {
+  const gatewayRef = order.subscription_id || order.gateway_order_id;
+  if (!gatewayRef || !order.razorpay_key_id) {
     throw new Error('Online payment could not start.');
   }
   const newPending: PendingCheckout = {
     order_id: order.order_id,
-    gateway_order_id: order.gateway_order_id,
+    gateway_order_id: gatewayRef,
     checkout_key: key,
     kind
   };

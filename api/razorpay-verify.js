@@ -1,5 +1,6 @@
 import {
-  CheckoutError, checkRateLimit, database, errorResponse, getBody, orderResponse, razorpaySettings, reconcilePayment, uuid
+  CheckoutError, cancelMembershipAutoRenew, checkRateLimit, database, errorResponse, getBody,
+  getIdentity, orderResponse, razorpaySettings, reconcilePayment, uuid
 } from '../server/checkout.js';
 import { autoSendOrderWhatsAppInvoice } from '../server/send-whatsapp-invoice.js';
 
@@ -10,6 +11,14 @@ export default async function handler(req, res) {
     const body = getBody(req);
     const db = database();
     await checkRateLimit(db, req, 'verify');
+
+    // Reuse this endpoint for cancelling Harvest Club auto-renewal (keeps Vercel at 11/12 functions)
+    if (body.action === 'cancel_subscription') {
+      const identity = await getIdentity(req);
+      const out = await cancelMembershipAutoRenew(db, identity, razorpaySettings());
+      return res.status(200).json(out);
+    }
+
     const { data: order, error } = await db.from('orders').select('*')
       .eq('id', uuid(body.order_id)).eq('checkout_key', uuid(body.checkout_key))
       .eq('payment_method', 'online_upi').maybeSingle();

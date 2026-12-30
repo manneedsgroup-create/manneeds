@@ -1151,13 +1151,14 @@ export async function getCustomerProfile(): Promise<CustomerProfile | null> {
       user
         ? client.from('customers').select('*').eq('id', user.id).maybeSingle()
         : client.from('customer_profiles').select(firebaseProfileColumns).eq('firebase_uid', fallback.id).maybeSingle(),
-      client.from('harvest_memberships').select('tier,expires_at').maybeSingle()
+      client.from('harvest_memberships').select('tier,expires_at,auto_renew').maybeSingle()
     ]);
     return {
       ...fallback,
       ...profile,
       membership_tier: membership?.tier || null,
-      membership_expires_at: membership?.expires_at || null
+      membership_expires_at: membership?.expires_at || null,
+      membership_auto_renew: Boolean(membership?.auto_renew)
     };
   } catch {
     return null;

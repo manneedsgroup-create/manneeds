@@ -1,6 +1,6 @@
 import {
-  CheckoutError, checkRateLimit, checkoutRequest, createGatewayOrder, database, errorResponse, getBody,
-  getIdentity, orderResponse, razorpaySettings, uuid
+  CheckoutError, checkRateLimit, checkoutRequest, createGatewayOrder, createSubscriptionOrder,
+  database, errorResponse, getBody, getIdentity, orderResponse, razorpaySettings, uuid
 } from '../server/checkout.js';
 import { autoSendOrderWhatsAppInvoice } from '../server/send-whatsapp-invoice.js';
 
@@ -13,6 +13,7 @@ export default async function handler(req, res) {
     await checkRateLimit(db, req, 'create');
     const key = uuid(body.checkout_key);
     const request = checkoutRequest(body, await getIdentity(req));
+    const wantAutoRenew = Boolean(body.auto_renew) && Boolean(request.membership_plan) && request.items.length === 0;
     const gateway = razorpaySettings();
     const { data: order, error } = await db.rpc('prepare_checkout', { p_key: key, p_request: request });
     if (error?.code === 'P0004') {
@@ -26,7 +27,14 @@ export default async function handler(req, res) {
       await autoSendOrderWhatsAppInvoice(order.id);
     }
     if (order.status === 'pending_payment') {
-      response.gateway_order_id = await createGatewayOrder(db, order, gateway);
+      if (wantAutoRenew) {
+        const subId = await createSubscriptionOrder(db, order, gateway);
+        response.gateway_order_id = subId;
+        response.subscription_id = subId;
+        response.auto_renew = true;
+      } else {
+        response.gateway_order_id = await createGatewayOrder(db, order, gateway);
+      }
       response.razorpay_key_id = gateway.keyId;
     }
     return res.status(200).json(response);

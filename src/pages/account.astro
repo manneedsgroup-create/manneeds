@@ -123,9 +123,14 @@ import MainLayout from '../layouts/MainLayout.astro';
                 <span>12 Months</span>
               </button>
             </div>
+            <label class="mem-autorenew-toggle" id="mem-autorenew-wrap">
+              <input type="checkbox" id="mem-auto-renew" />
+              <span><strong>Enable auto-renewal (optional)</strong> — auto-debit every cycle via Razorpay mandate. Cancel anytime before renewal.</span>
+            </label>
           </div>
           <div class="membership-cta-col">
             <button type="button" id="btn-check-membership" class="btn btn-secondary" hidden>Check payment</button>
+            <button type="button" id="btn-cancel-autorenew" class="btn btn-secondary" hidden>Cancel auto-renewal</button>
             <button type="button" id="btn-join-membership" class="btn btn-primary membership-join-btn">
               Join Harvest Club · ₹149 / 12 Months
             </button>
@@ -308,6 +313,25 @@ import MainLayout from '../layouts/MainLayout.astro';
   .membership-cta-col { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
   .membership-join-btn { padding: 0.85rem 1.5rem; white-space: nowrap; }
   .membership-expiry-note { font-size: 0.75rem; color: var(--text-secondary); }
+  .mem-autorenew-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+    max-width: 440px;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .mem-autorenew-toggle input[type="checkbox"] {
+    margin-top: 0.15rem;
+    accent-color: var(--mn-cta);
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .mem-autorenew-toggle strong { color: var(--text-primary); }
   .dash-form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
   .dash-select {
     width: 100%;
@@ -659,7 +683,7 @@ import MainLayout from '../layouts/MainLayout.astro';
 <script>
   import { supabase, isSupabaseConfigured } from '../lib/supabase';
   import { getCustomerProfile, updateCustomerProfile, getCustomerOrders } from '../lib/db';
-  import { getPendingCheckout, orderReference, placeCheckout, verifyCheckout, clearPendingCheckout } from '../lib/checkout';
+  import { cancelMembershipAutoRenew, getPendingCheckout, orderReference, placeCheckout, verifyCheckout, clearPendingCheckout } from '../lib/checkout';
   import { escapeHtml, safeMediaUrl } from '../lib/html';
   import { getAccountSession } from '../lib/accountSession';
   import {
@@ -878,6 +902,34 @@ import MainLayout from '../layouts/MainLayout.astro';
 
   let selectedMemPlan = { tier: 'annual_149', amount: 149, days: 365, label: '12 Months' };
   const memPlansGrid = document.getElementById('mem-plans-grid');
+  const memAutoRenewWrap = document.getElementById('mem-autorenew-wrap');
+  const memAutoRenew = document.getElementById('mem-auto-renew') as HTMLInputElement | null;
+  const memCancelAutoBtn = document.getElementById('btn-cancel-autorenew') as HTMLButtonElement | null;
+
+  memAutoRenew?.addEventListener('change', () => {
+    if (memJoinBtn && !memJoinBtn.disabled) {
+      memJoinBtn.textContent = memAutoRenew.checked
+        ? `Subscribe · ₹${selectedMemPlan.amount} / ${selectedMemPlan.label}`
+        : `Join Harvest Club · ₹${selectedMemPlan.amount} / ${selectedMemPlan.label}`;
+    }
+  });
+
+  memCancelAutoBtn?.addEventListener('click', async () => {
+    if (!confirm('Cancel future auto-renewal? Your Harvest Club benefits remain active until the end of your current paid period.')) return;
+    memCancelAutoBtn.disabled = true;
+    memCancelAutoBtn.textContent = 'Cancelling...';
+    try {
+      await cancelMembershipAutoRenew();
+      await loadAccountSession();
+    } catch (err: any) {
+      if (memExpiryNote) {
+        memExpiryNote.textContent = err?.message || 'Could not cancel auto-renewal.';
+        memExpiryNote.style.color = '#DC2626';
+      }
+      memCancelAutoBtn.disabled = false;
+      memCancelAutoBtn.textContent = 'Cancel auto-renewal';
+    }
+  });
 
   memPlansGrid?.querySelectorAll('.mem-plan-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -890,7 +942,9 @@ import MainLayout from '../layouts/MainLayout.astro';
         label: btn.getAttribute('data-label') || '12 Months'
       };
       if (memJoinBtn && !memJoinBtn.disabled) {
-        memJoinBtn.textContent = `Join Harvest Club · ₹${selectedMemPlan.amount} / ${selectedMemPlan.label}`;
+        memJoinBtn.textContent = memAutoRenew?.checked
+          ? `Subscribe · ₹${selectedMemPlan.amount} / ${selectedMemPlan.label}`
+          : `Join Harvest Club · ₹${selectedMemPlan.amount} / ${selectedMemPlan.label}`;
       }
     });
   });
@@ -910,22 +964,40 @@ import MainLayout from '../layouts/MainLayout.astro';
       if (memTitle) memTitle.textContent = 'Your Harvest Club Membership is Active';
       if (memDesc) memDesc.innerHTML = 'Enjoy <strong>15% OFF on every order</strong> (auto-applied with <code>MANNEEDS_CLUB</code>) + <strong>FREE Express Shipping</strong> with no minimum cart value.';
       if (memPlansGrid) memPlansGrid.style.display = 'none';
+      if (memAutoRenewWrap) memAutoRenewWrap.style.display = 'none';
+      if (memCancelAutoBtn) {
+        memCancelAutoBtn.hidden = !profile?.membership_auto_renew;
+        memCancelAutoBtn.disabled = false;
+        memCancelAutoBtn.textContent = 'Cancel auto-renewal';
+      }
       if (memJoinBtn) {
         memJoinBtn.textContent = '✓ Active Member';
         memJoinBtn.disabled = true;
       }
-      if (memExpiryNote) memExpiryNote.textContent = `Valid until ${expStr}`;
+      if (memExpiryNote) {
+        memExpiryNote.style.color = '';
+        memExpiryNote.textContent = profile?.membership_auto_renew
+          ? `Valid until ${expStr} · Auto-renewal ON`
+          : `Valid until ${expStr} · Auto-renewal OFF`;
+      }
     } else {
       if (memStatusPill) {
         memStatusPill.textContent = 'From ₹99';
         memStatusPill.classList.remove('active');
       }
       if (memPlansGrid) memPlansGrid.style.display = 'grid';
+      if (memAutoRenewWrap) memAutoRenewWrap.style.display = 'flex';
+      if (memCancelAutoBtn) memCancelAutoBtn.hidden = true;
       if (memJoinBtn) {
-        memJoinBtn.textContent = `Join Harvest Club · ₹${selectedMemPlan.amount} / ${selectedMemPlan.label}`;
+        memJoinBtn.textContent = memAutoRenew?.checked
+          ? `Subscribe · ₹${selectedMemPlan.amount} / ${selectedMemPlan.label}`
+          : `Join Harvest Club · ₹${selectedMemPlan.amount} / ${selectedMemPlan.label}`;
         memJoinBtn.disabled = false;
       }
-      if (memExpiryNote) memExpiryNote.textContent = 'Instant activation via UPI / Card';
+      if (memExpiryNote) {
+        memExpiryNote.style.color = '';
+        memExpiryNote.textContent = 'Instant activation via UPI / Card · Non-refundable · Optional auto-renewal';
+      }
     }
   }
 
@@ -948,6 +1020,7 @@ import MainLayout from '../layouts/MainLayout.astro';
         payment_method: 'online_upi',
         expected_total: selectedMemPlan.amount,
         membership_plan: selectedMemPlan.tier,
+        auto_renew: Boolean(memAutoRenew?.checked),
         customer_name: profName?.value || 'ManNeeds Member',
         customer_phone: phoneDigits,
         customer_email: profEmail?.value || undefined

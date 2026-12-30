@@ -8,6 +8,29 @@ export class CheckoutError extends Error {
   }
 }
 
+export const MEMBERSHIP_PLANS = {
+  halfyearly_99: {
+    amountPaise: 9900,
+    amountInr: 99,
+    period: 'monthly',
+    interval: 6,
+    days: 180,
+    name: 'MANNEEDS Harvest Club (6 Months)',
+    envKey: 'RAZORPAY_PLAN_6M'
+  },
+  annual_149: {
+    amountPaise: 14900,
+    amountInr: 149,
+    period: 'yearly',
+    interval: 1,
+    days: 365,
+    name: 'MANNEEDS Harvest Club (12 Months)',
+    envKey: 'RAZORPAY_PLAN_12M'
+  }
+};
+
+const _planCache = new Map();
+
 export function database(key = process.env.SUPABASE_SERVICE_ROLE_KEY, accessToken) {
   const url = process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL;
   if (!url || !key) throw new CheckoutError(503, 'Checkout is temporarily unavailable.');
@@ -117,6 +140,8 @@ export function razorpaySettings() {
     secret,
     webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
     ordersUrl: 'https://api.razorpay.com/v1/orders',
+    plansUrl: 'https://api.razorpay.com/v1/plans',
+    subscriptionsUrl: 'https://api.razorpay.com/v1/subscriptions',
     headers: {
       'content-type': 'application/json',
       authorization: `Basic ${auth}`
@@ -137,6 +162,88 @@ export function readGatewayOrder(orderId, gateway) {
   return razorpayFetch(`${gateway.ordersUrl}/${encodeURIComponent(orderId)}`, {
     headers: gateway.headers
   });
+}
+
+export function readGatewaySubscription(subId, gateway) {
+  return razorpayFetch(`${gateway.subscriptionsUrl}/${encodeURIComponent(subId)}`, {
+    headers: gateway.headers
+  });
+}
+
+export async function getOrCreatePlan(tier, gateway) {
+  const spec = MEMBERSHIP_PLANS[tier];
+  if (!spec) throw new CheckoutError(400, 'Invalid membership plan.');
+  const envPlanId = process.env[spec.envKey];
+  if (envPlanId) return envPlanId;
+
+  const cacheKey = `${gateway.keyId}:${tier}`;
+  if (_planCache.has(cacheKey)) return _planCache.get(cacheKey);
+
+  // Look for an existing matching plan so we never create duplicates
+  const existingList = await razorpayFetch(`${gateway.plansUrl}?count=100`, {
+    headers: gateway.headers
+  });
+  const items = Array.isArray(existingList?.items) ? existingList.items : [];
+  const found = items.find((p) => (
+    p?.notes?.manneeds_tier === tier
+    && p.period === spec.period
+    && Number(p.interval) === spec.interval
+    && Number(p.item?.amount) === spec.amountPaise
+    && p.item?.currency === 'INR'
+  ));
+  if (found?.id) {
+    _planCache.set(cacheKey, found.id);
+    return found.id;
+  }
+
+  const created = await razorpayFetch(gateway.plansUrl, {
+    method: 'POST',
+    headers: gateway.headers,
+    body: JSON.stringify({
+      period: spec.period,
+      interval: spec.interval,
+      item: {
+        name: spec.name,
+        amount: spec.amountPaise,
+        currency: 'INR',
+        description: '15% OFF every order + FREE Express Shipping across India'
+      },
+      notes: { manneeds_tier: tier }
+    })
+  });
+  if (!created?.id) throw new CheckoutError(502, 'Unable to prepare auto-renewal plan. Try again.');
+  _planCache.set(cacheKey, created.id);
+  return created.id;
+}
+
+export async function createSubscriptionOrder(db, order, gateway) {
+  if (Date.parse(order.reservation_expires_at) <= Date.now()) {
+    throw new CheckoutError(409, 'This checkout expired. Start a new checkout and try again.');
+  }
+  if (typeof order.gateway_order_id === 'string' && order.gateway_order_id.startsWith('sub_')) {
+    return order.gateway_order_id;
+  }
+  const planId = await getOrCreatePlan(order.membership_plan, gateway);
+  const sub = await razorpayFetch(gateway.subscriptionsUrl, {
+    method: 'POST',
+    headers: gateway.headers,
+    body: JSON.stringify({
+      plan_id: planId,
+      total_count: order.membership_plan === 'annual_149' ? 10 : 20,
+      customer_notify: 1,
+      notes: {
+        manneeds_order_id: order.id,
+        membership_plan: order.membership_plan,
+        customer_phone: order.customer_phone || ''
+      }
+    })
+  });
+  if (!sub?.id) throw new CheckoutError(502, 'Unable to start auto-renewal checkout. Try again.');
+  const { error } = await db.from('orders')
+    .update({ gateway_order_id: sub.id, auto_renew: true })
+    .eq('id', order.id);
+  if (error) throw new CheckoutError(502, 'Unable to save subscription reference. Try again.');
+  return sub.id;
 }
 
 export async function createGatewayOrder(db, order, gateway) {
@@ -179,9 +286,64 @@ export function verifyRazorpaySignature(gatewayOrderId, paymentId, signature, se
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+// Razorpay Subscriptions checkout signs: `${payment_id}|${subscription_id}`
+export function verifyRazorpaySubscriptionSignature(subscriptionId, paymentId, signature, secret) {
+  if (!subscriptionId || !paymentId || !signature || !secret) return false;
+  if (!/^[a-f0-9]{64}$/i.test(String(signature))) return false;
+  const expected = createHmac('sha256', secret)
+    .update(`${paymentId}|${subscriptionId}`)
+    .digest();
+  const actual = Buffer.from(signature, 'hex');
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+async function markMembershipAutoRenew(db, order, subId, autoRenew) {
+  const subject = order.firebase_uid || (order.user_id ? String(order.user_id) : null);
+  const issuer = order.checkout_issuer;
+  if (!issuer || !subject) return;
+  await db.from('harvest_memberships').update({
+    auto_renew: Boolean(autoRenew),
+    razorpay_subscription_id: subId
+  }).eq('issuer', issuer).eq('subject', subject);
+}
+
 export async function reconcilePayment(db, order, gateway, paymentProof = null) {
   if (order.status !== 'pending_payment') return order;
-  if (!order.gateway_order_id || !order.gateway_order_id.startsWith('order_')) {
+  const ref = order.gateway_order_id || '';
+
+  // Subscription auto-renewal flow (sub_...)
+  if (ref.startsWith('sub_')) {
+    if (paymentProof?.razorpay_payment_id && paymentProof?.razorpay_signature) {
+      const validSig = verifyRazorpaySubscriptionSignature(
+        ref,
+        paymentProof.razorpay_payment_id,
+        paymentProof.razorpay_signature,
+        gateway.secret
+      );
+      if (!validSig) {
+        throw new CheckoutError(401, 'Subscription signature could not be verified. Contact support if debited.');
+      }
+    }
+    const rpSub = await readGatewaySubscription(ref, gateway);
+    if (!rpSub) throw new CheckoutError(502, 'Unable to verify auto-renewal mandate. Check again before paying.');
+    const activated = ['authenticated', 'active', 'charged'].includes(rpSub.status) || Number(rpSub.paid_count) >= 1;
+    if (!activated) {
+      if (Date.parse(order.reservation_expires_at) <= Date.now()) {
+        return { ...order, status: 'expired' };
+      }
+      return order;
+    }
+    const { data, error } = await db.rpc('finish_checkout', {
+      p_order_id: order.id,
+      p_gateway_amount: Number(order.total_amount)
+    });
+    if (error || !data) throw new CheckoutError(502, 'Membership activation is delayed. Check again shortly.');
+    await markMembershipAutoRenew(db, data, ref, rpSub.status !== 'cancelled');
+    return data;
+  }
+
+  // Standard one-time order flow (order_...)
+  if (!ref.startsWith('order_')) {
     if (Date.parse(order.reservation_expires_at) <= Date.now()) {
       return { ...order, status: 'expired' };
     }
@@ -192,7 +354,7 @@ export async function reconcilePayment(db, order, gateway, paymentProof = null) 
 
   if (paymentProof?.razorpay_payment_id && paymentProof?.razorpay_signature) {
     const validSig = verifyRazorpaySignature(
-      order.gateway_order_id,
+      ref,
       paymentProof.razorpay_payment_id,
       paymentProof.razorpay_signature,
       gateway.secret
@@ -202,7 +364,7 @@ export async function reconcilePayment(db, order, gateway, paymentProof = null) 
     }
   }
 
-  const rpOrder = await readGatewayOrder(order.gateway_order_id, gateway);
+  const rpOrder = await readGatewayOrder(ref, gateway);
   if (!rpOrder) throw new CheckoutError(502, 'Unable to verify payment. Check again before paying.');
 
   const isPaid = rpOrder.status === 'paid' && Number(rpOrder.amount_paid) >= expectedPaise;
@@ -212,7 +374,7 @@ export async function reconcilePayment(db, order, gateway, paymentProof = null) 
     }
     return order;
   }
-  if (rpOrder.id !== order.gateway_order_id || rpOrder.currency !== 'INR'
+  if (rpOrder.id !== ref || rpOrder.currency !== 'INR'
       || Number(rpOrder.amount) !== expectedPaise) {
     throw new CheckoutError(409, 'The payment does not match this order. Contact support.');
   }
@@ -225,10 +387,73 @@ export async function reconcilePayment(db, order, gateway, paymentProof = null) 
   return data;
 }
 
+export async function syncSubscriptionRenewal(db, subId, gateway) {
+  if (!subId || !subId.startsWith('sub_')) return;
+  const rpSub = await readGatewaySubscription(subId, gateway);
+  if (!rpSub) return;
+
+  const { data: membership } = await db.from('harvest_memberships')
+    .select('issuer,subject,tier,expires_at,auto_renew')
+    .eq('razorpay_subscription_id', subId)
+    .maybeSingle();
+  if (!membership) return;
+
+  if (rpSub.status === 'cancelled' || rpSub.status === 'completed' || rpSub.status === 'halted') {
+    await db.from('harvest_memberships')
+      .update({ auto_renew: false })
+      .eq('razorpay_subscription_id', subId);
+    return;
+  }
+
+  // Idempotent cycle-end extension directly from Razorpay's authoritative current_end
+  if (rpSub.current_end && Number(rpSub.current_end) > 0) {
+    const authoritativeEnd = new Date(Number(rpSub.current_end) * 1000);
+    if (authoritativeEnd.getTime() > Date.parse(membership.expires_at)) {
+      await db.from('harvest_memberships')
+        .update({ expires_at: authoritativeEnd.toISOString(), auto_renew: true })
+        .eq('razorpay_subscription_id', subId);
+    }
+  }
+}
+
+export async function cancelMembershipAutoRenew(db, identity, gateway) {
+  if (!identity?.issuer || !identity?.subject) {
+    throw new CheckoutError(401, 'Please sign in again.');
+  }
+  const { data: membership, error } = await db.from('harvest_memberships')
+    .select('issuer,subject,tier,expires_at,auto_renew,razorpay_subscription_id')
+    .eq('issuer', identity.issuer)
+    .eq('subject', identity.subject)
+    .maybeSingle();
+  if (error || !membership) {
+    throw new CheckoutError(404, 'No active membership found.');
+  }
+  if (!membership.razorpay_subscription_id || !membership.auto_renew) {
+    return { ok: true, auto_renew: false, expires_at: membership.expires_at };
+  }
+  const cancelRes = await razorpayFetch(
+    `${gateway.subscriptionsUrl}/${encodeURIComponent(membership.razorpay_subscription_id)}/cancel`,
+    {
+      method: 'POST',
+      headers: gateway.headers,
+      body: JSON.stringify({ cancel_at_cycle_end: 1 })
+    }
+  );
+  if (!cancelRes) {
+    throw new CheckoutError(502, 'Could not cancel auto-renewal right now. Please try again.');
+  }
+  await db.from('harvest_memberships')
+    .update({ auto_renew: false })
+    .eq('issuer', identity.issuer)
+    .eq('subject', identity.subject);
+  return { ok: true, auto_renew: false, expires_at: membership.expires_at };
+}
+
 export function orderResponse(order) {
   return {
     order_id: order.id,
     gateway_order_id: order.gateway_order_id,
+    auto_renew: Boolean(order.auto_renew),
     status: ['processing', 'shipped', 'delivered'].includes(order.status) ? 'confirmed' : order.status,
     total_amount: Number(order.total_amount),
     amount_paise: Math.round(Number(order.total_amount) * 100),

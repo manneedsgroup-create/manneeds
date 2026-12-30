@@ -140,6 +140,7 @@ export interface CustomerProfile {
   gstin?: string;
   membership_tier?: 'halfyearly_99' | 'annual_149' | string | null;
   membership_expires_at?: string | null;
+  membership_auto_renew?: boolean;
   membership_payment_id?: string | null;
   total_orders?: number;
   total_spent?: number;
