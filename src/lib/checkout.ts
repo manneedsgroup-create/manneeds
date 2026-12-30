@@ -220,7 +220,15 @@ export async function placeCheckout(input: CheckoutInput) {
   };
   try { sessionStorage.setItem(`${pendingStorage}_${kind}`, JSON.stringify(newPending)); } catch {}
 
-  const proof = await openRazorpayModal(order, input);
+  let proof: RazorpayProof;
+  try {
+    proof = await openRazorpayModal(order, input);
+  } catch (err) {
+    // Explicit modal cancel or payment failure: clear the stale session entry
+    // so the user isn't stuck on "Check payment" / "Payment is still pending."
+    clearPendingCheckout(kind);
+    throw err;
+  }
   const confirmedOrder = await verifyCheckout(newPending, proof);
   if (confirmedOrder.status === 'confirmed' || confirmedOrder.status === 'expired') {
     clearPendingCheckout(kind);

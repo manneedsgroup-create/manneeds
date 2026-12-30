@@ -1670,6 +1670,20 @@
   .cart-club-benefit { margin-left: auto; color: var(--text-secondary); text-align: right; }
   .checkout-btn, .place-order-btn { background: var(--store-action); box-shadow: none; color: var(--store-action-text); border-radius: .55rem; }
   .checkout-btn:hover, .place-order-btn:hover { background: var(--store-action-hover); color: var(--store-action-text); }
+  :global(html.dark) .checkout-error,
+  :global([data-theme="dark"]) .checkout-error {
+    background: rgba(239, 68, 68, 0.14);
+    color: #FCA5A5;
+    border-color: rgba(248, 113, 113, 0.38);
+  }
+  #checkout-check-payment {
+    margin-bottom: 0.55rem;
+    width: 100%;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    border: 1px solid var(--border-medium);
+  }
+  #checkout-check-payment:hover { background: var(--bg-subtle); }
   /* Playful Eye-Smiley-Cry Buddy + Elastic Magnetic Stretch */
   .mn-buddy-btn {
     --btn-tx: 0px;
@@ -2437,8 +2451,10 @@
       }
       throw new Error('Payment is still pending.');
     } catch (error) {
+      const msg = (error as Error).message || '';
+      if (/pending/i.test(msg)) setBuddyMood(placeOrderBtn, 'cry');
       if (checkoutError) {
-        checkoutError.textContent = (error as Error).message;
+        checkoutError.textContent = msg;
         checkoutError.style.display = 'block';
       }
     } finally {
