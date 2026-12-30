@@ -206,7 +206,7 @@ export async function getOrCreatePlan(tier, gateway) {
         name: spec.name,
         amount: spec.amountPaise,
         currency: 'INR',
-        description: '15% OFF every order + FREE Express Shipping across India'
+        description: '10% OFF every order + FREE Express Shipping across India'
       },
       notes: { manneeds_tier: tier }
     })

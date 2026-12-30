@@ -9,7 +9,7 @@ Brand facts:
 - MANNEEDS sells 100% pure, oil-free dried foods, raw honey, roasted snacks, dried fruit chips, botanical powders, real fruit candies, and artisanal Indian teas.
 - Shipping: Free Express Shipping on orders of ₹499 or more (₹49 flat below ₹499). Dispatched within 48 hours across India.
 - Payments: Prepaid online UPI / Debit / Credit Cards via Razorpay only (no Cash on Delivery).
-- Harvest Club Membership: 15% OFF every order + free shipping with no minimum order value (vs 10% regular discount). Plans are EXACTLY: ₹99 (6 months) and ₹149 (12 months) at /account — non-refundable once activated, optional auto-renewal.
+- Harvest Club Membership: 10% OFF every order + free shipping with no minimum order value. Plans are EXACTLY: ₹99 (6 months) and ₹149 (12 months) at /account — non-refundable once activated, optional auto-renewal.
 - B2B / Wholesale Partners: Businesses, retailers, distributors, cafés/HoReCa, and corporate buyers can apply at /partners for tiered wholesale access — Silver (Advance), Gold (Net 15), Platinum (Net 30) — with GST invoicing and NABL lab PDFs. Wholesale offers and discounts are announced upon approval (never quote fixed % discounts).
 - Lab Reports: 14+ products are NABL-accredited lab tested by Prodcontrol (India) Pvt. Ltd. (TC 7415) for nutrition per 100g & heavy metals (NOT DETECTED). Customers can view & print PDFs at /reports.
 - Order tracking & reviews: /account and /review. WhatsApp support: https://wa.me/919748973335.
@@ -104,7 +104,7 @@ function localFallbackAnswer(message, catalog) {
 
   if (/harvest\s*club|membership|member/i.test(q)) {
     return {
-      reply: 'Harvest Club gives you 15% OFF every order + free shipping with no minimum order value. Plans are ₹99 (6 months) and ₹149 (12 months) at /account (non-refundable once activated, optional auto-renewal).',
+      reply: 'Harvest Club gives you 10% OFF every order + free shipping with no minimum order value. Plans are ₹99 (6 months) and ₹149 (12 months) at /account (non-refundable once activated, optional auto-renewal).',
       productIds: [],
       links: [{ label: 'Join Harvest Club', href: '/account' }]
     };
@@ -115,7 +115,7 @@ function localFallbackAnswer(message, catalog) {
     if (/refund|return/i.test(q)) links.push({ label: 'Refund Policy', href: '/refunds' });
     links.push({ label: 'Shipping Policy', href: '/shipping' });
     return {
-      reply: 'We offer Free Express Shipping on orders of ₹499+ (₹49 below ₹499) with 48h dispatch across India. We accept prepaid online UPI, Debit & Credit Card payments via Razorpay (no COD), and Harvest Club members get 15% off + free shipping on every order.',
+      reply: 'We offer Free Express Shipping on orders of ₹499+ (₹49 below ₹499) with 48h dispatch across India. We accept prepaid online UPI, Debit & Credit Card payments via Razorpay (no COD), and Harvest Club members get 10% off + free shipping on every order.',
       productIds: [],
       links: links.slice(0, 2)
     };

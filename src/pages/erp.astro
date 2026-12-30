@@ -304,7 +304,7 @@ import MainLayout from '../layouts/MainLayout.astro';
             <button type="button" class="btn btn-secondary btn-sm" id="erp-export-csv">Export CSV ↓</button>
           </div>
           <div class="erp-table-wrap">
-            <table class="erp-table"><thead><tr><th>Product</th><th>Pack</th><th>Retail (B2C)</th><th>Club (−15%)</th><th>Partner (−20%)</th><th>Total COGS</th><th>Retail Margin</th><th>Partner Margin</th><th>Stock</th></tr></thead><tbody id="margins-table-body"></tbody></table>
+            <table class="erp-table"><thead><tr><th>Product</th><th>Pack</th><th>Retail (B2C)</th><th>Club (−10%)</th><th>Partner (−20%)</th><th>Total COGS</th><th>Retail Margin</th><th>Partner Margin</th><th>Stock</th></tr></thead><tbody id="margins-table-body"></tbody></table>
           </div>
         </div>
       </section>
@@ -580,7 +580,7 @@ import MainLayout from '../layouts/MainLayout.astro';
     // Margins (Retail B2C vs Club vs B2B Partner Silver -20%)
     document.getElementById('margins-table-body')!.innerHTML = margins.length
       ? margins.map((m) => {
-          const club = Math.round(m.selling_price * 0.85);
+          const club = Math.round(m.selling_price * 0.90);
           const partner = Math.round(m.selling_price * 0.80);
           const margin = m.selling_price - m.total_cogs;
           const pct = m.selling_price > 0 ? Math.round((margin / m.selling_price) * 100) : 0;
@@ -1044,9 +1044,9 @@ import MainLayout from '../layouts/MainLayout.astro';
   // Export margins CSV
   document.getElementById('erp-export-csv')?.addEventListener('click', () => {
     const rows = [
-      ['Product ID', 'Product', 'Category', 'Pack', 'Selling Price', 'Club Price (-15%)', 'BOM COGS', 'Total COGS', 'Gross Margin', 'Club Margin', 'Available Stock'],
+      ['Product ID', 'Product', 'Category', 'Pack', 'Selling Price', 'Club Price (-10%)', 'BOM COGS', 'Total COGS', 'Gross Margin', 'Club Margin', 'Available Stock'],
       ...margins.map((m) => {
-        const club = Math.round(m.selling_price * 0.85);
+        const club = Math.round(m.selling_price * 0.90);
         return [m.product_id, m.product_name, m.category, m.variant_weight, m.selling_price, club, m.bom_cogs, m.total_cogs, m.selling_price - m.total_cogs, club - m.total_cogs, m.available_stock];
       })
     ];

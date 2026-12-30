@@ -98,12 +98,12 @@ import MainLayout from '../layouts/MainLayout.astro';
               <span class="badge badge-orange">👑 ManNeeds Harvest Club</span>
               <span class="membership-status-pill" id="mem-status-pill">From ₹99</span>
             </div>
-            <h2 id="mem-title">Unlock 15% OFF Every Order + Free Shipping</h2>
+            <h2 id="mem-title">Unlock 10% OFF Every Order + Free Shipping</h2>
             <p id="mem-desc">
-              Upgrade from standard 10% regular savings to <strong>15% OFF on every single order</strong> plus <strong>FREE Express Shipping</strong> with zero minimum order value.
+              Enjoy <strong>10% OFF on every regular order</strong> plus <strong>FREE Express Shipping</strong> with zero minimum order value.
             </p>
             <div class="membership-perks">
-              <span>✓ 15% OFF Always (vs 10% Regular)</span>
+              <span>✓ 10% OFF Every Order</span>
               <span>✓ Free Shipping Under ₹499</span>
               <span>✓ Priority Fresh-Batch Dispatch</span>
             </div>
@@ -1032,7 +1032,7 @@ import MainLayout from '../layouts/MainLayout.astro';
         memStatusPill.classList.add('active');
       }
       if (memTitle) memTitle.textContent = 'Your Harvest Club Membership is Active';
-      if (memDesc) memDesc.innerHTML = 'Enjoy <strong>15% OFF on every order</strong> (auto-applied with <code>MANNEEDS_CLUB</code>) + <strong>FREE Express Shipping</strong> with no minimum cart value.';
+      if (memDesc) memDesc.innerHTML = 'Enjoy <strong>10% OFF on every order</strong> (auto-applied with <code>MANNEEDS_CLUB</code>) + <strong>FREE Express Shipping</strong> with no minimum cart value.';
       if (memPlansGrid) memPlansGrid.style.display = 'none';
       if (memAutoRenewWrap) memAutoRenewWrap.style.display = 'none';
       if (checkMembershipPayment) checkMembershipPayment.hidden = true;

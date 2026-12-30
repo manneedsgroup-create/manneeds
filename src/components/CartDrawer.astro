@@ -53,7 +53,7 @@
         <details class="cart-club-card" id="cart-club-upsell">
           <summary class="cart-club-top">
             <span class="cart-club-title">Harvest Club membership</span>
-            <span class="cart-club-benefit">15% off + free shipping</span>
+            <span class="cart-club-benefit">10% off + free shipping</span>
           </summary>
           <div class="cart-club-plans" id="cart-club-plans">
             <button type="button" class="cart-club-pill" data-tier="halfyearly_99" data-amount="99" data-days="180" data-label="6 Mo">₹99 · 6 Mo</button>
@@ -1795,7 +1795,9 @@
 
   function getDiscountTier() {
     if (hasEffectiveClubPerks()) {
-      return { rate: 0.15, pct: 15, code: 'MANNEEDS_CLUB', strip: '15% OFF · Harvest Club Member', rowLabel: 'Harvest Club (15% OFF)' };
+      return isRegularCustomer
+        ? { rate: 0.10, pct: 10, code: 'MANNEEDS_CLUB', strip: '10% OFF · Harvest Club Member', rowLabel: 'Harvest Club (10% OFF)' }
+        : { rate: 0.15, pct: 15, code: 'MANNEEDS_CLUB', strip: '15% OFF First Order + Free Shipping (Club)', rowLabel: 'First Order + Club (15% OFF)' };
     }
     return isRegularCustomer
       ? { rate: 0.10, pct: 10, code: 'MANNEEDS10', strip: '10% OFF · Regular Customer', rowLabel: 'Regular Discount (10% OFF)' }
