@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS public.email_otps (
 
 ALTER TABLE public.email_otps ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.email_otps FROM anon, authenticated, public;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.email_otps TO service_role;
 
 CREATE OR REPLACE FUNCTION public.delete_my_account()
 RETURNS jsonb
