@@ -965,6 +965,7 @@ import MainLayout from '../layouts/MainLayout.astro';
       if (memDesc) memDesc.innerHTML = 'Enjoy <strong>15% OFF on every order</strong> (auto-applied with <code>MANNEEDS_CLUB</code>) + <strong>FREE Express Shipping</strong> with no minimum cart value.';
       if (memPlansGrid) memPlansGrid.style.display = 'none';
       if (memAutoRenewWrap) memAutoRenewWrap.style.display = 'none';
+      if (checkMembershipPayment) checkMembershipPayment.hidden = true;
       if (memCancelAutoBtn) {
         memCancelAutoBtn.hidden = !profile?.membership_auto_renew;
         memCancelAutoBtn.disabled = false;
