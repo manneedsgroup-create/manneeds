@@ -1670,8 +1670,8 @@
   .cart-club-benefit { margin-left: auto; color: var(--text-secondary); text-align: right; }
   .checkout-btn, .place-order-btn { background: var(--store-action); box-shadow: none; color: var(--store-action-text); border-radius: .55rem; }
   .checkout-btn:hover, .place-order-btn:hover { background: var(--store-action-hover); color: var(--store-action-text); }
-  :global(html.dark) .checkout-error,
-  :global([data-theme="dark"]) .checkout-error {
+  html.dark .checkout-error,
+  [data-theme="dark"] .checkout-error {
     background: rgba(239, 68, 68, 0.14);
     color: #FCA5A5;
     border-color: rgba(248, 113, 113, 0.38);
