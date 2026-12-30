@@ -4,7 +4,7 @@ import MainLayout from '../layouts/MainLayout.astro';
 
 <MainLayout
   title="My Account | MANNEEDS Pure Indian Daily Essentials"
-  description="Sign in or verify your MANNEEDS account using Google or Email OTP to view your orders, saved delivery address, or delete your account."
+  description="Sign in with your Google account to view your orders, saved delivery address, or delete your account."
 >
   <section class="section account-section">
     <div class="container">
@@ -14,7 +14,7 @@ import MainLayout from '../layouts/MainLayout.astro';
           <span class="badge badge-green">Verified Customer Account</span>
           <h1 class="section-title">Sign In to ManNeeds</h1>
           <p class="section-subtitle">
-            Verify with Google or a 6-digit Email OTP to track orders, save delivery details, and post verified reviews.
+            Sign in securely with Google to track orders, save delivery details, and post verified reviews.
           </p>
         </div>
 
@@ -29,47 +29,6 @@ import MainLayout from '../layouts/MainLayout.astro';
             <span>Continue with Google</span>
           </button>
         </div>
-
-        <div class="auth-divider"><span>OR VERIFY WITH EMAIL OTP</span></div>
-
-        <!-- Email OTP Form -->
-        <form id="email-otp-form" class="email-otp-form">
-          <div id="email-step">
-            <label for="auth-email-input">Email Address</label>
-            <input
-              type="email"
-              id="auth-email-input"
-              autocomplete="email"
-              placeholder="you@example.com"
-              class="email-code-input"
-              required
-            />
-            <button type="submit" id="btn-send-otp" class="btn btn-primary auth-submit-btn">
-              Send Email OTP
-            </button>
-          </div>
-
-          <div id="otp-verify-step" style="display: none;">
-            <label for="auth-otp-input">Enter 6-Digit Email OTP</label>
-            <input
-              type="text"
-              id="auth-otp-input"
-              maxlength="6"
-              pattern="[0-9]{6}"
-              placeholder="6-digit OTP"
-              inputmode="numeric"
-              class="otp-code-input"
-            />
-            <div class="otp-actions-row">
-              <button type="button" id="btn-verify-otp" class="btn btn-primary auth-submit-btn">
-                Verify &amp; Sign In
-              </button>
-              <button type="button" id="btn-change-email" class="btn btn-secondary">
-                Change Email
-              </button>
-            </div>
-          </div>
-        </form>
 
         <div id="auth-status-box" class="auth-status-box" style="display: none;"></div>
       </div>
@@ -705,7 +664,6 @@ import MainLayout from '../layouts/MainLayout.astro';
     signInWithPopup,
     signInWithRedirect,
     getRedirectResult,
-    signInWithCustomToken,
     deleteUser,
     fbSignOut,
     onAuthStateChanged
@@ -716,14 +674,6 @@ import MainLayout from '../layouts/MainLayout.astro';
   const authStatusBox = document.getElementById('auth-status-box');
 
   const btnGoogle = document.getElementById('btn-google-login') as HTMLButtonElement | null;
-  const emailForm = document.getElementById('email-otp-form') as HTMLFormElement | null;
-  const emailStep = document.getElementById('email-step');
-  const otpStep = document.getElementById('otp-verify-step');
-  const emailInput = document.getElementById('auth-email-input') as HTMLInputElement | null;
-  const otpInput = document.getElementById('auth-otp-input') as HTMLInputElement | null;
-  const btnSendOtp = document.getElementById('btn-send-otp') as HTMLButtonElement | null;
-  const btnVerifyOtp = document.getElementById('btn-verify-otp') as HTMLButtonElement | null;
-  const btnChangeEmail = document.getElementById('btn-change-email') as HTMLButtonElement | null;
   const btnDeleteAccount = document.getElementById('btn-delete-account') as HTMLButtonElement | null;
   const deleteStatusMsg = document.getElementById('delete-status-msg');
 
@@ -756,7 +706,6 @@ import MainLayout from '../layouts/MainLayout.astro';
   const memJoinBtn = document.getElementById('btn-join-membership') as HTMLButtonElement | null;
   const memExpiryNote = document.getElementById('mem-expiry-note');
 
-  let pendingEmail = '';
   let currentMembershipAutoRenew = false;
 
   function showAuthStatus(msg: string, isError = false) {
@@ -792,79 +741,6 @@ import MainLayout from '../layouts/MainLayout.astro';
         showAuthStatus(err?.message || 'Google sign-in failed.', true);
       }
     }
-  });
-
-  // Email OTP Send (/api/email-otp)
-  emailForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = (emailInput?.value || '').trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      return showAuthStatus('Please enter a valid email address.', true);
-    }
-    pendingEmail = email;
-    if (btnSendOtp) {
-      btnSendOtp.disabled = true;
-      btnSendOtp.textContent = 'Sending OTP...';
-    }
-    try {
-      const res = await fetch('/api/email-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'send', email })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.ok) {
-        throw new Error(data?.error || 'Could not send Email OTP.');
-      }
-      if (emailStep) emailStep.style.display = 'none';
-      if (otpStep) otpStep.style.display = 'block';
-      showAuthStatus(`6-digit OTP sent to ${email}`);
-      otpInput?.focus();
-    } catch (err: any) {
-      showAuthStatus(err?.message || 'Could not send Email OTP.', true);
-    } finally {
-      if (btnSendOtp) {
-        btnSendOtp.disabled = false;
-        btnSendOtp.textContent = 'Send Email OTP';
-      }
-    }
-  });
-
-  // Verify Email OTP -> Firebase Custom Token
-  btnVerifyOtp?.addEventListener('click', async () => {
-    const code = (otpInput?.value || '').replace(/\D/g, '');
-    if (code.length !== 6) return showAuthStatus('Enter the 6-digit OTP from your email.', true);
-    if (!pendingEmail) return showAuthStatus('Please request a new OTP.', true);
-    if (btnVerifyOtp) {
-      btnVerifyOtp.disabled = true;
-      btnVerifyOtp.textContent = 'Verifying...';
-    }
-    try {
-      const res = await fetch('/api/email-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'verify', email: pendingEmail, code })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.custom_token) {
-        throw new Error(data?.error || 'Invalid or expired OTP.');
-      }
-      await signInWithCustomToken(firebaseAuth, data.custom_token);
-      await loadAccountSession();
-    } catch (err: any) {
-      showAuthStatus(err?.message || 'Invalid OTP. Please check your email.', true);
-    } finally {
-      if (btnVerifyOtp) {
-        btnVerifyOtp.disabled = false;
-        btnVerifyOtp.textContent = 'Verify & Sign In';
-      }
-    }
-  });
-
-  btnChangeEmail?.addEventListener('click', () => {
-    if (otpStep) otpStep.style.display = 'none';
-    if (emailStep) emailStep.style.display = 'block';
-    if (authStatusBox) authStatusBox.style.display = 'none';
   });
 
   btnDeleteAccount?.addEventListener('click', async () => {
@@ -1149,7 +1025,7 @@ import MainLayout from '../layouts/MainLayout.astro';
       user?.app_metadata?.provider === 'google'
     );
     currentMembershipAutoRenew = Boolean(profile?.membership_auto_renew);
-    const providerLabel = isGoogle ? '✓ Google Verified' : '✓ Email Verified';
+    const providerLabel = '✓ Google Verified';
 
     if (dashName) dashName.textContent = displayName;
     if (dashProvider) dashProvider.textContent = providerLabel;

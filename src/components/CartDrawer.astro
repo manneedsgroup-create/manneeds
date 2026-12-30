@@ -150,7 +150,6 @@
               </svg>
               <span>Google Sign-In</span>
             </button>
-            <a href="/account" class="checkout-otp-link">Email OTP</a>
           </div>
         </div>
 
@@ -2322,7 +2321,7 @@
   updateNavbarBadges();
   renderCart();
 
-  // Auto-fill checkout fields when customer is signed in (Google or Email OTP)
+  // Auto-fill checkout fields when customer is signed in with Google
   import { getCustomerProfile } from '../lib/db';
   import { supabase as cartSupabase, isSupabaseConfigured as cartSbReady } from '../lib/supabase';
   import {

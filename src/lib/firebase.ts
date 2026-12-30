@@ -29,7 +29,6 @@ export {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
-  signInWithCustomToken,
   deleteUser,
   fbSignOut,
   onAuthStateChanged,
