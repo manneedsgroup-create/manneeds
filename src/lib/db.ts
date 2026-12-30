@@ -802,7 +802,7 @@ export async function getProducts(): Promise<Product[]> {
         item = { total: Number(row.product_available), packs: new Map() };
         availability.set(id, item);
       }
-      item.packs.set(row.weight, Number(row.pack_available));
+      item.packs.set(String(row.weight || '').trim(), Number(row.pack_available));
     }
     const mapped = data.map((item: any) => {
       // Safely parse variants from Supabase
@@ -828,7 +828,7 @@ export async function getProducts(): Promise<Product[]> {
           weight: v.weight || '100g',
           price: v.price || item.price,
           originalPrice: v.originalPrice || v.original_price || item.original_price,
-          stock: available?.packs.get(v.weight || '100g') ?? Math.min(masterStock, Number(v.stock ?? masterStock))
+          stock: available?.packs.get(String(v.weight || '100g').trim()) ?? Math.min(masterStock, Number(v.stock ?? masterStock))
         }));
       } else {
         variants = [{ weight: '100g', price: item.price, originalPrice: item.original_price, stock: masterStock }];
@@ -840,7 +840,7 @@ export async function getProducts(): Promise<Product[]> {
         ? item.images.map(safeMediaUrl).filter(Boolean)
         : (item.images && Array.isArray(item.images) && item.images.length > 0
           ? item.images.map(safeMediaUrl).filter(Boolean)
-          : (item.image ? [safeMediaUrl(item.image)].filter(Boolean) : (defaultProd?.images || [])));
+          : ((item.image || item.image_url) ? [safeMediaUrl(item.image || item.image_url)].filter(Boolean) : (defaultProd?.images || [])));
 
       const staffImage = typeof item.staff_image_path === 'string'
         ? safeMediaUrl(supabase.storage.from('staff-product-images').getPublicUrl(item.staff_image_path).data.publicUrl)
