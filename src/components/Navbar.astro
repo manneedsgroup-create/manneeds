@@ -274,7 +274,7 @@ const navLinks = [
   .mobile-toggle { display: none; }
 
   .nav-search-bar {
-    display: none;
+    display: block;
     position: absolute;
     z-index: 1;
     inset: calc(100% + .5rem) 0 auto;
@@ -283,8 +283,27 @@ const navLinks = [
     border-radius: 14px;
     box-shadow: var(--shadow-md);
     background: var(--bg-surface);
+    transform-origin: right top;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(0, -8px, 0) scale(0.92, 0.84);
+    transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+                transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .nav-search-bar.active { display: block; }
+  .nav-search-bar.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  @keyframes mn-toggle-squash {
+    0% { transform: scale(1, 1); }
+    30% { transform: scale(1.2, 0.8); }
+    62% { transform: scale(0.92, 1.09); }
+    100% { transform: scale(1, 1); }
+  }
+  .theme-toggle-btn.is-squashing {
+    animation: mn-toggle-squash 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
   .nav-search-inner { display: flex; align-items: center; gap: .7rem; }
   .search-input-icon { color: var(--text-secondary); flex: none; }
   .nav-search-inner input {
@@ -320,6 +339,12 @@ const navLinks = [
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border-medium);
       box-shadow: var(--shadow-md);
+      transform-origin: top right;
+      animation: mn-menu-origin 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes mn-menu-origin {
+      from { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.94); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     .mobile-nav-list { flex-direction: column; padding: .38rem 0 .7rem; }
     .mobile-nav-item + .mobile-nav-item { border-top: 1px solid var(--border-subtle); }
@@ -372,6 +397,11 @@ const navLinks = [
       localStorage.setItem('manneeds_theme', newTheme);
     } catch {}
     updateThemeUI();
+    if (themeToggleBtn) {
+      themeToggleBtn.classList.remove('is-squashing');
+      void themeToggleBtn.offsetWidth;
+      themeToggleBtn.classList.add('is-squashing');
+    }
     window.dispatchEvent(new CustomEvent('manneeds-theme-changed', { detail: { theme: newTheme } }));
   }
 

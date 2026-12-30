@@ -40,8 +40,31 @@
   gap: .7rem 1rem;
   margin-bottom: 1.35rem;
 }
-.storefront .category-filters-bar { display: flex; flex-wrap: wrap; gap: .46rem; }
+.storefront .category-filters-bar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .46rem;
+  isolation: isolate;
+}
+.storefront .cat-glide-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 41px;
+  border-radius: 999px;
+  background: var(--store-action);
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+              width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 180ms ease;
+}
 .storefront .cat-filter-btn {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -54,7 +77,7 @@
   font: 650 .77rem var(--font-body);
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
+  transition: background var(--transition-fast), border-color var(--transition-fast), color 220ms ease;
 }
 .storefront .cat-filter-btn:hover { background: var(--bg-subtle); }
 .storefront .cat-filter-btn.active,
@@ -62,6 +85,14 @@ html.dark .storefront .cat-filter-btn.active {
   background: var(--store-action);
   border-color: var(--store-action);
   color: var(--store-action-text);
+}
+.storefront .category-filters-bar.has-glide .cat-filter-btn.active,
+html.dark .storefront .category-filters-bar.has-glide .cat-filter-btn.active {
+  background: transparent;
+  border-color: transparent;
+}
+.storefront .category-filters-bar.has-glide .cat-glide-pill {
+  opacity: 1;
 }
 
 .storefront .catalog-search-box {

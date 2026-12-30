@@ -682,8 +682,118 @@ const {
       btn.textContent = originalText || 'Subscribe';
       if (res.success) {
         input.value = '';
+        btn.classList.add('mn-btn-done');
+        btn.textContent = '✓ Subscribed';
+        setTimeout(() => {
+          btn.classList.remove('mn-btn-done');
+          btn.textContent = originalText || 'Subscribe';
+        }, 1800);
       }
     });
   }
 
+  // Shared 120Hz compositor-only micro-interactions (desktop fine-pointer + reduced-motion aware)
+  (() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    // 1) Magnetic buttons (desktop fine-pointer only)
+    const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (isFinePointer) {
+      const magTargets = document.querySelectorAll<HTMLElement>(
+        '#nav-ai-btn, #cart-btn, .hero-cta-primary, .pdp-add-btn, .membership-join-btn'
+      );
+      magTargets.forEach((el) => {
+        el.classList.add('mn-magnetic');
+        el.addEventListener('pointermove', (e) => {
+          const r = el.getBoundingClientRect();
+          const dx = Math.max(-6, Math.min(6, ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * 5));
+          const dy = Math.max(-5, Math.min(5, ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * 4));
+          el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
+        }, { passive: true });
+        el.addEventListener('pointerleave', () => {
+          el.style.transform = '';
+        }, { passive: true });
+      });
+
+      // 2) Scroll-velocity tilt on product cards (single rAF loop, GPU rotateX only)
+      let lastY = window.scrollY;
+      let lastT = performance.now();
+      let tilt = 0;
+      let ticking = false;
+      let resetTimer = 0;
+
+      const applyTilt = (deg: number) => {
+        document.documentElement.style.setProperty('--mn-scroll-tilt', `${deg.toFixed(2)}deg`);
+      };
+
+      window.addEventListener('scroll', () => {
+        const now = performance.now();
+        const dt = Math.max(8, now - lastT);
+        const vel = (window.scrollY - lastY) / dt; // px per ms
+        lastY = window.scrollY;
+        lastT = now;
+        tilt = Math.max(-3.0, Math.min(3.0, vel * 2.2));
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(() => {
+            applyTilt(tilt);
+            ticking = false;
+          });
+        }
+        window.clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(() => applyTilt(0), 110);
+      }, { passive: true });
+    }
+  })();
+
 </script>
+
+<style is:global>
+  .mn-magnetic {
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                background 180ms ease,
+                box-shadow 180ms ease;
+    will-change: transform;
+  }
+  .mn-btn-done {
+    background: #1e4620 !important;
+    border-color: #1e4620 !important;
+    color: #ffffff !important;
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .storefront .product-card {
+      transform: perspective(900px) rotateX(var(--mn-scroll-tilt, 0deg));
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+      transform-origin: center center;
+    }
+  }
+  /* Shimmer skeleton utility (cross-fade handoff) */
+  @keyframes mn-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+  .mn-skeleton {
+    border-radius: 14px;
+    background: linear-gradient(
+      90deg,
+      rgba(128, 128, 128, 0.12) 25%,
+      rgba(128, 128, 128, 0.24) 50%,
+      rgba(128, 128, 128, 0.12) 75%
+    );
+    background-size: 200% 100%;
+    animation: mn-shimmer 1.3s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mn-skeleton { animation: none; }
+    .storefront .product-card { transform: none !important; }
+    .mn-magnetic { transform: none !important; }
+  }
+  .mn-handoff-in {
+    animation: mn-handoff-fade 360ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes mn-handoff-fade {
+    from { opacity: 0; transform: translate3d(0, 8px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+</style>

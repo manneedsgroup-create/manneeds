@@ -185,7 +185,9 @@ import MainLayout from '../layouts/MainLayout.astro';
               <a href="/#bestsellers" class="btn btn-secondary" style="padding: 0.45rem 0.9rem; font-size: 0.8rem;">Shop More</a>
             </div>
             <div id="orders-list" class="orders-list">
-              <p class="orders-empty">Loading your orders...</p>
+              <div class="mn-skeleton" style="height: 76px;"></div>
+              <div class="mn-skeleton" style="height: 76px;"></div>
+              <div class="mn-skeleton" style="height: 76px;"></div>
             </div>
           </div>
         </div>
@@ -200,7 +202,10 @@ import MainLayout from '../layouts/MainLayout.astro';
                 <a href="/delete-account" style="color:var(--mn-cta);font-weight:700;">Read deletion policy</a>.
               </p>
             </div>
-            <button type="button" id="btn-delete-account" class="btn btn-danger-outline">Delete Account</button>
+            <button type="button" id="btn-delete-account" class="btn btn-danger-outline mn-hold-btn" data-hold-label="Hold 1.4s to delete">
+              <span class="mn-hold-fill" aria-hidden="true"></span>
+              <span class="mn-hold-text">Hold 1.4s to delete</span>
+            </button>
           </div>
           <div id="delete-status-msg" class="auth-status-box" style="display: none;"></div>
         </div>
@@ -450,6 +455,36 @@ import MainLayout from '../layouts/MainLayout.astro';
   }
   .btn-danger-outline:hover:not(:disabled) {
     background: rgba(220, 38, 38, 0.1);
+  }
+  .mn-hold-btn {
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    min-width: 178px;
+  }
+  .mn-hold-fill {
+    position: absolute;
+    inset: 0;
+    background: #DC2626;
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 0;
+    pointer-events: none;
+  }
+  .mn-hold-btn.is-holding .mn-hold-fill {
+    transform: scaleX(1);
+    transition: transform 1400ms linear;
+  }
+  .mn-hold-btn.is-holding .mn-hold-text {
+    color: #fff;
+  }
+  .mn-hold-text {
+    position: relative;
+    z-index: 1;
+    transition: color 220ms ease;
   }
   .auth-submit-btn {
     width: 100%;
@@ -742,13 +777,12 @@ import MainLayout from '../layouts/MainLayout.astro';
     }
   });
 
-  btnDeleteAccount?.addEventListener('click', async () => {
-    const warning = currentMembershipAutoRenew
-      ? 'This permanently deletes your MANNEEDS profile, saved address, and account, and attempts to cancel your Harvest Club auto-renewal. Completed invoice totals stay anonymized for GST compliance. Continue?'
-      : 'This permanently deletes your MANNEEDS profile, saved address, and sign-in account. Completed invoice totals stay anonymized for GST compliance. Continue?';
-    if (!confirm(warning)) return;
+  async function executeAccountDeletion() {
+    if (!btnDeleteAccount) return;
+    const holdText = btnDeleteAccount.querySelector('.mn-hold-text');
     btnDeleteAccount.disabled = true;
-    btnDeleteAccount.textContent = 'Deleting...';
+    btnDeleteAccount.classList.remove('is-holding');
+    if (holdText) holdText.textContent = 'Deleting...';
     try {
       if (currentMembershipAutoRenew) {
         await cancelMembershipAutoRenew().catch(() => {});
@@ -765,9 +799,9 @@ import MainLayout from '../layouts/MainLayout.astro';
           await deleteUser(fbUser);
         } catch (fbErr: any) {
           if (fbErr?.code === 'auth/requires-recent-login') {
-            showDeleteStatus('Your saved profile data has been removed. Please sign in again and click Delete Account once more to finish deleting your login.', true);
+            showDeleteStatus('Your saved profile data has been removed. Please sign in again and hold Delete Account once more to finish deleting your login.', true);
             btnDeleteAccount.disabled = false;
-            btnDeleteAccount.textContent = 'Delete Account';
+            if (holdText) holdText.textContent = 'Hold 1.4s to delete';
             return;
           }
           throw fbErr;
@@ -780,9 +814,45 @@ import MainLayout from '../layouts/MainLayout.astro';
     } catch (err: any) {
       showDeleteStatus(err?.message || 'Could not delete account. Email manneedsgroup@gmail.com for assistance.', true);
       btnDeleteAccount.disabled = false;
-      btnDeleteAccount.textContent = 'Delete Account';
+      if (holdText) holdText.textContent = 'Hold 1.4s to delete';
     }
-  });
+  }
+
+  // Hold-to-confirm (1.4s) for destructive Account Deletion
+  if (btnDeleteAccount) {
+    let holdTimer = 0;
+    const holdText = btnDeleteAccount.querySelector('.mn-hold-text');
+    const startHold = (e: Event) => {
+      if (btnDeleteAccount.disabled) return;
+      if (e instanceof PointerEvent && e.button !== 0) return;
+      btnDeleteAccount.classList.add('is-holding');
+      if (holdText) holdText.textContent = 'Keep holding…';
+      window.clearTimeout(holdTimer);
+      holdTimer = window.setTimeout(() => {
+        executeAccountDeletion();
+      }, 1400);
+    };
+    const cancelHold = () => {
+      if (btnDeleteAccount.disabled) return;
+      window.clearTimeout(holdTimer);
+      btnDeleteAccount.classList.remove('is-holding');
+      if (holdText) holdText.textContent = 'Hold 1.4s to delete';
+    };
+    btnDeleteAccount.addEventListener('pointerdown', startHold);
+    btnDeleteAccount.addEventListener('pointerup', cancelHold);
+    btnDeleteAccount.addEventListener('pointerleave', cancelHold);
+    btnDeleteAccount.addEventListener('pointercancel', cancelHold);
+    btnDeleteAccount.addEventListener('keydown', (e) => {
+      if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+        e.preventDefault();
+        startHold(e);
+      }
+    });
+    btnDeleteAccount.addEventListener('keyup', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') cancelHold();
+    });
+    btnDeleteAccount.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
 
   btnSignOut?.addEventListener('click', async () => {
     try {
@@ -799,6 +869,12 @@ import MainLayout from '../layouts/MainLayout.astro';
 
   profileForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const saveBtn = document.getElementById('btn-save-profile') as HTMLButtonElement | null;
+    const prevText = saveBtn?.textContent || 'Save Account Preferences';
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving…';
+    }
     const res = await updateCustomerProfile({
       full_name: profName?.value || '',
       email: profEmail?.value || '',
@@ -814,6 +890,19 @@ import MainLayout from '../layouts/MainLayout.astro';
       gstin: profGstin?.value || '',
       whatsapp_opt_in: profWaOptin ? profWaOptin.checked : true
     });
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      if (res.success) {
+        saveBtn.classList.add('mn-btn-done');
+        saveBtn.textContent = '✓ Saved';
+        setTimeout(() => {
+          saveBtn.classList.remove('mn-btn-done');
+          saveBtn.textContent = prevText;
+        }, 1600);
+      } else {
+        saveBtn.textContent = prevText;
+      }
+    }
     if (profStatusMsg) {
       profStatusMsg.style.display = 'block';
       profStatusMsg.className = `auth-status-box ${res.success ? 'success' : 'error'}`;
@@ -1058,6 +1147,9 @@ import MainLayout from '../layouts/MainLayout.astro';
 
     const orders = await getCustomerOrders();
     if (ordersList) {
+      ordersList.classList.remove('mn-handoff-in');
+      void ordersList.offsetWidth;
+      ordersList.classList.add('mn-handoff-in');
       if (!orders.length) {
         ordersList.innerHTML = `<p class="orders-empty">No orders placed yet. <a href="/#bestsellers" style="color:var(--mn-cta);font-weight:700;">Explore Pure Daily Essentials →</a></p>`;
       } else {

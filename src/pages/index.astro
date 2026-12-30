@@ -151,6 +151,7 @@ const initialReels = (await getReels(8))
             role="group"
             aria-label="Filter products by category"
           >
+            <span class="cat-glide-pill" id="cat-glide-pill" aria-hidden="true"></span>
             {catalogCategories.map(({ value, label }) => (
               <button
                 type="button"
@@ -1976,15 +1977,38 @@ const initialReels = (await getReels(8))
     { passive: true },
   );
 
+  const catBar = document.getElementById("category-filters-bar");
+  const catGlidePill = document.getElementById("cat-glide-pill");
+
+  function moveCatGlidePill(targetBtn?: HTMLButtonElement | null) {
+    if (!catBar || !catGlidePill) return;
+    const active = targetBtn || catBar.querySelector<HTMLButtonElement>(".cat-filter-btn.active");
+    if (!active) return;
+    const barRect = catBar.getBoundingClientRect();
+    const btnRect = active.getBoundingClientRect();
+    const x = btnRect.left - barRect.left + catBar.scrollLeft;
+    const y = btnRect.top - barRect.top + catBar.scrollTop;
+    catGlidePill.style.width = `${btnRect.width}px`;
+    catGlidePill.style.height = `${btnRect.height}px`;
+    catGlidePill.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    catBar.classList.add("has-glide");
+  }
+
   function selectCategory(category: string) {
     currentActiveCategory = category;
+    let activeBtn: HTMLButtonElement | null = null;
     filterButtons.forEach((button) => {
       const selected = button.dataset.cat === category;
       button.classList.toggle("active", selected);
       button.setAttribute("aria-pressed", String(selected));
+      if (selected) activeBtn = button;
     });
+    requestAnimationFrame(() => moveCatGlidePill(activeBtn));
     applyFilters();
   }
+
+  window.addEventListener("resize", () => moveCatGlidePill(), { passive: true });
+  document.fonts?.ready?.then(() => moveCatGlidePill());
 
   filterButtons.forEach((button) =>
     button.addEventListener("click", () =>
@@ -2370,7 +2394,7 @@ const initialReels = (await getReels(8))
       .join("");
 
     if (!cardsHtml) return false;
-    container.innerHTML = `<div class="reels-carousel" id="reels-grid">${cardsHtml}</div>`;
+    container.innerHTML = `<div class="reels-carousel mn-handoff-in" id="reels-grid">${cardsHtml}</div>`;
     if (fallback) fallback.hidden = true;
     return true;
   }
