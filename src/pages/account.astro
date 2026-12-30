@@ -689,7 +689,7 @@ import MainLayout from '../layouts/MainLayout.astro';
 <script>
   import { supabase, isSupabaseConfigured } from '../lib/supabase';
   import { getCustomerProfile, updateCustomerProfile, getCustomerOrders } from '../lib/db';
-  import { cancelMembershipAutoRenew, getPendingCheckout, orderReference, placeCheckout, verifyCheckout, clearPendingCheckout } from '../lib/checkout';
+  import { cancelCheckout, cancelMembershipAutoRenew, getPendingCheckout, orderReference, placeCheckout, verifyCheckout, clearPendingCheckout } from '../lib/checkout';
   import { escapeHtml, safeMediaUrl } from '../lib/html';
   import { getAccountSession } from '../lib/accountSession';
   import {
@@ -923,7 +923,19 @@ import MainLayout from '../layouts/MainLayout.astro';
         checkMembershipPayment.hidden = true;
         throw new Error('This payment session expired. Start a new membership checkout.');
       }
-      if (order.status !== 'confirmed') throw new Error('Payment is still awaiting confirmation.');
+      if (order.status !== 'confirmed') {
+        if (order.status === 'payment_review') {
+          throw new Error(`Payment received. Contact support with ${orderReference(order.order_id)} for help.`);
+        }
+        const cancelled = await cancelCheckout(pending);
+        clearPendingCheckout('membership');
+        checkMembershipPayment.hidden = true;
+        if (cancelled.status === 'confirmed') {
+          await loadAccountSession();
+          return;
+        }
+        throw new Error('Order cancelled — no payment was received.');
+      }
       clearPendingCheckout('membership');
       checkMembershipPayment.hidden = true;
       await loadAccountSession();

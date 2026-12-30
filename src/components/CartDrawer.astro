@@ -1785,7 +1785,7 @@
 
 <script>
   import { cleanProductName, isReturningCustomer, hasActiveMembership } from '../lib/db';
-  import { CheckoutTotalChanged, clearPendingCheckout, getPendingCheckout, orderReference, placeCheckout, verifyCheckout, type CheckoutResult } from '../lib/checkout';
+  import { CheckoutTotalChanged, cancelCheckout, clearPendingCheckout, getPendingCheckout, orderReference, placeCheckout, verifyCheckout, type CheckoutResult } from '../lib/checkout';
   import { escapeHtml, safeMediaUrl } from '../lib/html';
 
   // Global Cart Manager with LocalStorage persistence
@@ -2449,10 +2449,20 @@
         showPaymentCheck();
         throw new Error('This payment session expired. Submit a new checkout.');
       }
-      throw new Error('Payment is still pending.');
+      const cancelled = await cancelCheckout(pending);
+      if (cancelled.status === 'confirmed') {
+        showConfirmation(cancelled as CheckoutResult, 'online_upi');
+        return;
+      }
+      if (cancelled.status === 'payment_review') {
+        throw new Error(`Payment received. Contact support with ${orderReference(cancelled.order_id || pending.order_id)} for help.`);
+      }
+      clearPendingCheckout();
+      showPaymentCheck();
+      throw new Error('Order cancelled — no payment was received. Click Confirm Order to retry.');
     } catch (error) {
       const msg = (error as Error).message || '';
-      if (/pending/i.test(msg)) setBuddyMood(placeOrderBtn, 'cry');
+      if (/pending|cancel/i.test(msg)) setBuddyMood(placeOrderBtn, 'cry');
       if (checkoutError) {
         checkoutError.textContent = msg;
         checkoutError.style.display = 'block';

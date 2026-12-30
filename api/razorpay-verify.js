@@ -1,6 +1,6 @@
 import {
-  CheckoutError, cancelMembershipAutoRenew, checkRateLimit, database, errorResponse, getBody,
-  getIdentity, orderResponse, razorpaySettings, reconcilePayment, uuid
+  CheckoutError, cancelMembershipAutoRenew, cancelPendingOrder, checkRateLimit, database,
+  errorResponse, getBody, getIdentity, orderResponse, razorpaySettings, reconcilePayment, uuid
 } from '../server/checkout.js';
 import { autoSendOrderWhatsAppInvoice } from '../server/send-whatsapp-invoice.js';
 
@@ -16,6 +16,22 @@ export default async function handler(req, res) {
     if (body.action === 'cancel_subscription') {
       const identity = await getIdentity(req);
       const out = await cancelMembershipAutoRenew(db, identity, razorpaySettings());
+      return res.status(200).json(out);
+    }
+
+    // Reuse this endpoint for deleting unpaid pending_payment orders on cancel (keeps Vercel at 11/12)
+    if (body.action === 'cancel_order') {
+      const orderId = uuid(body.order_id);
+      const checkoutKey = uuid(body.checkout_key);
+      const { data: pending, error: findErr } = await db.from('orders').select('*')
+        .eq('id', orderId).eq('checkout_key', checkoutKey)
+        .eq('payment_method', 'online_upi').maybeSingle();
+      if (findErr) throw findErr;
+      if (!pending) return res.status(200).json({ ok: true, deleted: false });
+      const out = await cancelPendingOrder(db, pending, razorpaySettings());
+      if (out.status === 'confirmed' && out.order_id) {
+        await autoSendOrderWhatsAppInvoice(out.order_id);
+      }
       return res.status(200).json(out);
     }
 

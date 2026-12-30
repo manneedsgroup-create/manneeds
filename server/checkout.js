@@ -164,6 +164,12 @@ export function readGatewayOrder(orderId, gateway) {
   });
 }
 
+export function readGatewayOrderPayments(orderId, gateway) {
+  return razorpayFetch(`${gateway.ordersUrl}/${encodeURIComponent(orderId)}/payments`, {
+    headers: gateway.headers
+  });
+}
+
 export function readGatewaySubscription(subId, gateway) {
   return razorpayFetch(`${gateway.subscriptionsUrl}/${encodeURIComponent(subId)}`, {
     headers: gateway.headers
@@ -447,6 +453,54 @@ export async function cancelMembershipAutoRenew(db, identity, gateway) {
     .eq('issuer', identity.issuer)
     .eq('subject', identity.subject);
   return { ok: true, auto_renew: false, expires_at: membership.expires_at };
+}
+
+export async function cancelPendingOrder(db, order, gateway) {
+  if (['confirmed', 'processing', 'shipped', 'delivered'].includes(order.status)) {
+    throw new CheckoutError(409, 'This order is already paid and cannot be cancelled.');
+  }
+  if (order.status !== 'pending_payment' || order.payment_status !== 'pending') {
+    throw new CheckoutError(409, 'This order cannot be cancelled right now.');
+  }
+
+  const ref = String(order.gateway_order_id || '');
+  if (ref.startsWith('sub_')) {
+    const rpSub = await readGatewaySubscription(ref, gateway);
+    if (!rpSub) {
+      throw new CheckoutError(502, 'Could not verify subscription status before cancelling. Try again.');
+    }
+    const activated = ['authenticated', 'active', 'charged'].includes(rpSub.status)
+      || Number(rpSub.paid_count) >= 1;
+    if (activated) {
+      const reconciled = await reconcilePayment(db, order, gateway);
+      return { ok: true, deleted: false, ...orderResponse(reconciled) };
+    }
+  } else if (ref.startsWith('order_')) {
+    const [rpOrder, rpPayments] = await Promise.all([
+      readGatewayOrder(ref, gateway),
+      readGatewayOrderPayments(ref, gateway)
+    ]);
+    if (!rpOrder || !rpPayments) {
+      throw new CheckoutError(502, 'Could not verify payment status before cancelling. Try again.');
+    }
+    const items = Array.isArray(rpPayments.items) ? rpPayments.items : [];
+    const hasSettledPayment = rpOrder.status === 'paid'
+      || items.some((p) => p?.status === 'captured' || p?.status === 'authorized');
+    if (hasSettledPayment) {
+      const reconciled = await reconcilePayment(db, order, gateway);
+      return { ok: true, deleted: false, ...orderResponse(reconciled) };
+    }
+  }
+
+  const { data: deletedRows, error } = await db.from('orders')
+    .delete()
+    .eq('id', order.id)
+    .eq('checkout_key', order.checkout_key)
+    .eq('status', 'pending_payment')
+    .eq('payment_status', 'pending')
+    .select('id');
+  if (error) throw error;
+  return { ok: true, deleted: Boolean(deletedRows?.length), order_id: order.id };
 }
 
 export function orderResponse(order) {

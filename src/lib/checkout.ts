@@ -92,6 +92,33 @@ export function verifyCheckout(pending: PendingCheckout, proof?: RazorpayProof) 
   });
 }
 
+export async function cancelCheckout(pending: PendingCheckout): Promise<{
+  ok: boolean;
+  deleted?: boolean;
+  status?: CheckoutResult['status'];
+  order_id?: string;
+  gateway_order_id?: string | null;
+  total_amount?: number;
+  items?: CheckoutResult['items'];
+}> {
+  try {
+    const res = await fetch('/api/razorpay-verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'cancel_order',
+        order_id: pending.order_id,
+        checkout_key: pending.checkout_key
+      })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data) return { ok: false };
+    return data;
+  } catch {
+    return { ok: false };
+  }
+}
+
 export async function cancelMembershipAutoRenew() {
   const account = await getAccountSession();
   if (!account?.token) throw new Error('Please sign in again.');
@@ -224,8 +251,16 @@ export async function placeCheckout(input: CheckoutInput) {
   try {
     proof = await openRazorpayModal(order, input);
   } catch (err) {
-    // Explicit modal cancel or payment failure: clear the stale session entry
-    // so the user isn't stuck on "Check payment" / "Payment is still pending."
+    // Explicit modal cancel or payment failure: delete the unpaid pending_payment row
+    // on the server (server checks Razorpay first so paid orders are never deleted).
+    const cancelled = await cancelCheckout(newPending);
+    if (cancelled.status === 'confirmed') {
+      clearPendingCheckout(kind);
+      return cancelled as CheckoutResult;
+    }
+    if (cancelled.status === 'payment_review') {
+      return cancelled as CheckoutResult;
+    }
     clearPendingCheckout(kind);
     throw err;
   }
