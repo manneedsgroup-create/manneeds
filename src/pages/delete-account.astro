@@ -1,0 +1,80 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+---
+
+<MainLayout
+  title="Delete Account & Data | MANNEEDS"
+  description="How to permanently delete your MANNEEDS account and associated personal data."
+>
+  <section class="section policy-section">
+    <div class="container policy-container">
+      <span class="badge badge-green">Privacy &amp; Data Control</span>
+      <h1 class="section-title">Delete Your MANNEEDS Account</h1>
+      <p class="policy-updated">Applies to the MANNEEDS website (<strong>www.manneeds.in</strong>) and Android app (<strong>in.manneeds.manneeds_app</strong>).</p>
+
+      <div id="deleted-banner" class="deleted-banner" style="display: none;">
+        ✓ Your MANNEEDS account and personal profile data have been permanently deleted.
+      </div>
+
+      <div class="policy-card">
+        <h2>Option 1: Delete inside the MANNEEDS app</h2>
+        <ol>
+          <li>Open the <strong>MANNEEDS</strong> app and sign in to your account.</li>
+          <li>Go to <strong>Account</strong> → scroll down to <strong>Delete Account &amp; Data</strong>.</li>
+          <li>Tap <strong>Delete Account</strong> and confirm. Deletion runs immediately.</li>
+        </ol>
+
+        <h2>Option 2: Delete on the website</h2>
+        <p>Sign in with your Google account or Email OTP on your account page and click <strong>Delete Account</strong>.</p>
+        <p><a href="/account#delete-account" class="btn btn-primary" style="display:inline-flex;">Open Account Deletion →</a></p>
+
+        <h2>Option 3: Request deletion by email</h2>
+        <p>If you can no longer access your account, email <a href="mailto:manneedsgroup@gmail.com?subject=Account%20Deletion%20Request">manneedsgroup@gmail.com</a> from your registered email address with the subject <strong>“Account Deletion Request”</strong>. Our Grievance Officer will verify and delete your account within <strong>7 business days</strong>.</p>
+
+        <h2>What gets deleted vs. retained</h2>
+        <ul>
+          <li><strong>Deleted immediately:</strong> Your sign-in account, saved name, email address, mobile number, shipping addresses, preferences, and Harvest Club membership record. Active Harvest Club auto-renewal is cancelled before deletion when applicable.</li>
+          <li><strong>Retained anonymized:</strong> Completed order totals, purchased items, and GST tax invoice numbers are stripped of personal identifiers (name, email, phone, address) and retained solely to meet Indian GST and food-safety accounting obligations.</li>
+        </ul>
+
+        <p>Need help? Contact Grievance Officer <strong>Santanu Sarkar</strong> at <a href="mailto:manneedsgroup@gmail.com">manneedsgroup@gmail.com</a> or <a href="https://wa.me/919748973335">+91 97489 73335</a> (Mon – Sat, 11:00 AM to 6:00 PM IST).</p>
+      </div>
+    </div>
+  </section>
+</MainLayout>
+
+<style>
+  .policy-section { padding: 3rem 0 4.5rem; background: var(--bg-base); }
+  .policy-container { max-width: 820px; }
+  .policy-updated { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.5rem; }
+  .deleted-banner {
+    background: var(--bg-tint-green);
+    color: var(--mn-primary);
+    border: 1.5px solid var(--border-green);
+    border-radius: var(--radius-lg);
+    padding: 0.9rem 1.2rem;
+    font-weight: 700;
+    margin-bottom: 1.25rem;
+  }
+  .policy-card {
+    background: var(--bg-surface);
+    border: 1.5px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .policy-card h2 { font-size: 1.15rem; margin: 0.5rem 0 0; color: var(--text-primary); }
+  .policy-card p, .policy-card li { font-size: 0.94rem; color: var(--text-secondary); line-height: 1.7; }
+  .policy-card ul, .policy-card ol { padding-left: 1.35rem; display: flex; flex-direction: column; gap: 0.4rem; }
+  .policy-card a:not(.btn) { color: var(--mn-cta); font-weight: 700; }
+  @media (max-width: 639px) { .policy-card { padding: 1.35rem; } }
+</style>
+
+<script>
+  if (new URLSearchParams(window.location.search).get('deleted') === '1') {
+    const el = document.getElementById('deleted-banner');
+    if (el) el.style.display = 'block';
+  }
+</script>

@@ -4,7 +4,7 @@ import MainLayout from '../layouts/MainLayout.astro';
 
 <MainLayout
   title="My Account | MANNEEDS Pure Indian Daily Essentials"
-  description="Sign in or verify your MANNEEDS account using Google or Mobile OTP to view your orders and saved delivery address."
+  description="Sign in or verify your MANNEEDS account using Google or Email OTP to view your orders, saved delivery address, or delete your account."
 >
   <section class="section account-section">
     <div class="container">
@@ -14,7 +14,7 @@ import MainLayout from '../layouts/MainLayout.astro';
           <span class="badge badge-green">Verified Customer Account</span>
           <h1 class="section-title">Sign In to ManNeeds</h1>
           <p class="section-subtitle">
-            Verify with Google or your Mobile Number (OTP) to track orders, save delivery details, and post verified reviews.
+            Verify with Google or a 6-digit Email OTP to track orders, save delivery details, and post verified reviews.
           </p>
         </div>
 
@@ -30,31 +30,27 @@ import MainLayout from '../layouts/MainLayout.astro';
           </button>
         </div>
 
-        <div class="auth-divider"><span>OR VERIFY WITH MOBILE NUMBER</span></div>
+        <div class="auth-divider"><span>OR VERIFY WITH EMAIL OTP</span></div>
 
-        <!-- Mobile Number OTP Form -->
-        <form id="phone-otp-form" class="phone-otp-form">
-          <div id="phone-step">
-            <label for="auth-phone-input">Indian Mobile Number</label>
-            <div class="phone-input-group">
-              <span class="phone-prefix">+91</span>
-              <input
-                type="tel"
-                id="auth-phone-input"
-                maxlength="10"
-                pattern="[6-9][0-9]{9}"
-                placeholder="Enter 10-digit mobile number"
-                inputmode="numeric"
-                required
-              />
-            </div>
+        <!-- Email OTP Form -->
+        <form id="email-otp-form" class="email-otp-form">
+          <div id="email-step">
+            <label for="auth-email-input">Email Address</label>
+            <input
+              type="email"
+              id="auth-email-input"
+              autocomplete="email"
+              placeholder="you@example.com"
+              class="email-code-input"
+              required
+            />
             <button type="submit" id="btn-send-otp" class="btn btn-primary auth-submit-btn">
-              Send Verification OTP
+              Send Email OTP
             </button>
           </div>
 
           <div id="otp-verify-step" style="display: none;">
-            <label for="auth-otp-input">Enter 6-Digit SMS OTP</label>
+            <label for="auth-otp-input">Enter 6-Digit Email OTP</label>
             <input
               type="text"
               id="auth-otp-input"
@@ -68,15 +64,14 @@ import MainLayout from '../layouts/MainLayout.astro';
               <button type="button" id="btn-verify-otp" class="btn btn-primary auth-submit-btn">
                 Verify &amp; Sign In
               </button>
-              <button type="button" id="btn-change-phone" class="btn btn-secondary">
-                Change Number
+              <button type="button" id="btn-change-email" class="btn btn-secondary">
+                Change Email
               </button>
             </div>
           </div>
         </form>
 
         <div id="auth-status-box" class="auth-status-box" style="display: none;"></div>
-        <div id="recaptcha-container"></div>
       </div>
 
       <!-- LOGGED-IN ACCOUNT DASHBOARD (Shown when authenticated) -->
@@ -234,6 +229,21 @@ import MainLayout from '../layouts/MainLayout.astro';
               <p class="orders-empty">Loading your orders...</p>
             </div>
           </div>
+        </div>
+
+        <!-- Account Privacy & Deletion -->
+        <div class="dashboard-card danger-card" id="delete-account">
+          <div class="danger-card-row">
+            <div>
+              <h2>Delete Account &amp; Data</h2>
+              <p class="dash-card-sub">
+                Permanently deletes your profile, saved address, Harvest Club record, and sign-in account. Completed GST invoice totals are kept anonymized as required by Indian tax law.
+                <a href="/delete-account" style="color:var(--mn-cta);font-weight:700;">Read deletion policy</a>.
+              </p>
+            </div>
+            <button type="button" id="btn-delete-account" class="btn btn-danger-outline">Delete Account</button>
+          </div>
+          <div id="delete-status-msg" class="auth-status-box" style="display: none;"></div>
         </div>
       </div>
     </div>
@@ -430,7 +440,7 @@ import MainLayout from '../layouts/MainLayout.astro';
     height: 1px;
     background: var(--border-subtle);
   }
-  .phone-otp-form label,
+  .email-otp-form label,
   .dash-field label {
     display: block;
     font-size: 0.82rem;
@@ -438,47 +448,50 @@ import MainLayout from '../layouts/MainLayout.astro';
     color: var(--text-primary);
     margin-bottom: 0.4rem;
   }
-  .phone-input-group {
-    display: flex;
-    align-items: center;
-    border: 1.5px solid var(--border-medium);
-    border-radius: var(--radius-md);
-    background: var(--bg-base);
-    overflow: hidden;
-    margin-bottom: 0.9rem;
-  }
-  .phone-prefix {
-    padding: 0.75rem 0.9rem;
-    background: var(--bg-subtle);
-    color: var(--text-primary);
-    font-weight: 800;
-    font-size: 0.9rem;
-    border-right: 1px solid var(--border-subtle);
-  }
-  .phone-input-group input,
+  .email-code-input,
   .otp-code-input,
   .dash-field input,
   .dash-field textarea {
     width: 100%;
     padding: 0.75rem 0.95rem;
-    border: none;
-    background: transparent;
+    border: 1.5px solid var(--border-medium);
+    border-radius: var(--radius-md);
+    background: var(--bg-base);
     color: var(--text-primary);
     font-size: 0.92rem;
     outline: none;
   }
-  .otp-code-input,
-  .dash-field input,
-  .dash-field textarea {
-    border: 1.5px solid var(--border-medium);
-    border-radius: var(--radius-md);
-    background: var(--bg-base);
+  .email-code-input {
+    margin-bottom: 0.9rem;
   }
   .otp-code-input {
     margin-bottom: 0.9rem;
     letter-spacing: 0.25em;
     font-weight: 800;
     text-align: center;
+  }
+  .danger-card {
+    margin-top: 1.5rem;
+    border-color: rgba(220, 38, 38, 0.35);
+  }
+  .danger-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .btn-danger-outline {
+    background: transparent;
+    color: #DC2626;
+    border: 1.5px solid rgba(220, 38, 38, 0.55);
+    padding: 0.65rem 1.2rem;
+    border-radius: var(--radius-full);
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-danger-outline:hover:not(:disabled) {
+    background: rgba(220, 38, 38, 0.1);
   }
   .auth-submit-btn {
     width: 100%;
@@ -692,11 +705,10 @@ import MainLayout from '../layouts/MainLayout.astro';
     signInWithPopup,
     signInWithRedirect,
     getRedirectResult,
-    RecaptchaVerifier,
-    signInWithPhoneNumber,
+    signInWithCustomToken,
+    deleteUser,
     fbSignOut,
-    onAuthStateChanged,
-    type ConfirmationResult
+    onAuthStateChanged
   } from '../lib/firebase';
 
   const authView = document.getElementById('auth-view');
@@ -704,14 +716,16 @@ import MainLayout from '../layouts/MainLayout.astro';
   const authStatusBox = document.getElementById('auth-status-box');
 
   const btnGoogle = document.getElementById('btn-google-login') as HTMLButtonElement | null;
-  const phoneForm = document.getElementById('phone-otp-form') as HTMLFormElement | null;
-  const phoneStep = document.getElementById('phone-step');
+  const emailForm = document.getElementById('email-otp-form') as HTMLFormElement | null;
+  const emailStep = document.getElementById('email-step');
   const otpStep = document.getElementById('otp-verify-step');
-  const phoneInput = document.getElementById('auth-phone-input') as HTMLInputElement | null;
+  const emailInput = document.getElementById('auth-email-input') as HTMLInputElement | null;
   const otpInput = document.getElementById('auth-otp-input') as HTMLInputElement | null;
   const btnSendOtp = document.getElementById('btn-send-otp') as HTMLButtonElement | null;
   const btnVerifyOtp = document.getElementById('btn-verify-otp') as HTMLButtonElement | null;
-  const btnChangePhone = document.getElementById('btn-change-phone') as HTMLButtonElement | null;
+  const btnChangeEmail = document.getElementById('btn-change-email') as HTMLButtonElement | null;
+  const btnDeleteAccount = document.getElementById('btn-delete-account') as HTMLButtonElement | null;
+  const deleteStatusMsg = document.getElementById('delete-status-msg');
 
   const dashAvatar = document.getElementById('dash-avatar');
   const dashName = document.getElementById('dash-name');
@@ -742,15 +756,21 @@ import MainLayout from '../layouts/MainLayout.astro';
   const memJoinBtn = document.getElementById('btn-join-membership') as HTMLButtonElement | null;
   const memExpiryNote = document.getElementById('mem-expiry-note');
 
-  let pendingPhoneE164 = '';
-  let confirmationResult: ConfirmationResult | null = null;
-  let recaptchaVerifier: RecaptchaVerifier | null = null;
+  let pendingEmail = '';
+  let currentMembershipAutoRenew = false;
 
   function showAuthStatus(msg: string, isError = false) {
     if (!authStatusBox) return;
     authStatusBox.style.display = 'block';
     authStatusBox.className = `auth-status-box ${isError ? 'error' : 'success'}`;
     authStatusBox.textContent = msg;
+  }
+
+  function showDeleteStatus(msg: string, isError = false) {
+    if (!deleteStatusMsg) return;
+    deleteStatusMsg.style.display = 'block';
+    deleteStatusMsg.className = `auth-status-box ${isError ? 'error' : 'success'}`;
+    deleteStatusMsg.textContent = msg;
   }
 
   // Google OAuth via Firebase (Works on every Indian ISP without *.supabase.co blocks)
@@ -774,57 +794,65 @@ import MainLayout from '../layouts/MainLayout.astro';
     }
   });
 
-  // Mobile OTP Send (Firebase Phone Auth — Free 10k/month)
-  phoneForm?.addEventListener('submit', async (e) => {
+  // Email OTP Send (/api/email-otp)
+  emailForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const digits = (phoneInput?.value || '').replace(/\D/g, '');
-    if (!/^[6-9]\d{9}$/.test(digits)) {
-      return showAuthStatus('Please enter a valid 10-digit Indian mobile number.', true);
+    const email = (emailInput?.value || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      return showAuthStatus('Please enter a valid email address.', true);
     }
-    pendingPhoneE164 = `+91${digits}`;
+    pendingEmail = email;
     if (btnSendOtp) {
       btnSendOtp.disabled = true;
       btnSendOtp.textContent = 'Sending OTP...';
     }
     try {
-      if (!recaptchaVerifier) {
-        recaptchaVerifier = new RecaptchaVerifier(firebaseAuth, 'recaptcha-container', {
-          size: 'invisible'
-        });
+      const res = await fetch('/api/email-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send', email })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || 'Could not send Email OTP.');
       }
-      confirmationResult = await signInWithPhoneNumber(firebaseAuth, pendingPhoneE164, recaptchaVerifier);
-      if (phoneStep) phoneStep.style.display = 'none';
+      if (emailStep) emailStep.style.display = 'none';
       if (otpStep) otpStep.style.display = 'block';
-      showAuthStatus(`OTP sent to ${pendingPhoneE164}`);
+      showAuthStatus(`6-digit OTP sent to ${email}`);
       otpInput?.focus();
     } catch (err: any) {
-      showAuthStatus(`Could not send OTP: ${err?.message || 'Check Firebase Phone Auth settings'}`, true);
-      if (recaptchaVerifier) {
-        try { recaptchaVerifier.clear(); } catch {}
-        recaptchaVerifier = null;
-      }
+      showAuthStatus(err?.message || 'Could not send Email OTP.', true);
     } finally {
       if (btnSendOtp) {
         btnSendOtp.disabled = false;
-        btnSendOtp.textContent = 'Send Verification OTP';
+        btnSendOtp.textContent = 'Send Email OTP';
       }
     }
   });
 
-  // Verify OTP (Firebase)
+  // Verify Email OTP -> Firebase Custom Token
   btnVerifyOtp?.addEventListener('click', async () => {
-    const token = (otpInput?.value || '').trim();
-    if (token.length < 6) return showAuthStatus('Enter the 6-digit OTP from SMS.', true);
-    if (!confirmationResult) return showAuthStatus('Please request a new OTP.', true);
+    const code = (otpInput?.value || '').replace(/\D/g, '');
+    if (code.length !== 6) return showAuthStatus('Enter the 6-digit OTP from your email.', true);
+    if (!pendingEmail) return showAuthStatus('Please request a new OTP.', true);
     if (btnVerifyOtp) {
       btnVerifyOtp.disabled = true;
       btnVerifyOtp.textContent = 'Verifying...';
     }
     try {
-      await confirmationResult.confirm(token);
+      const res = await fetch('/api/email-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', email: pendingEmail, code })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.custom_token) {
+        throw new Error(data?.error || 'Invalid or expired OTP.');
+      }
+      await signInWithCustomToken(firebaseAuth, data.custom_token);
       await loadAccountSession();
     } catch (err: any) {
-      showAuthStatus(`Invalid OTP: ${err?.message || 'Please check the code'}`, true);
+      showAuthStatus(err?.message || 'Invalid OTP. Please check your email.', true);
     } finally {
       if (btnVerifyOtp) {
         btnVerifyOtp.disabled = false;
@@ -833,10 +861,52 @@ import MainLayout from '../layouts/MainLayout.astro';
     }
   });
 
-  btnChangePhone?.addEventListener('click', () => {
+  btnChangeEmail?.addEventListener('click', () => {
     if (otpStep) otpStep.style.display = 'none';
-    if (phoneStep) phoneStep.style.display = 'block';
+    if (emailStep) emailStep.style.display = 'block';
     if (authStatusBox) authStatusBox.style.display = 'none';
+  });
+
+  btnDeleteAccount?.addEventListener('click', async () => {
+    const warning = currentMembershipAutoRenew
+      ? 'This permanently deletes your MANNEEDS profile, saved address, and account, and attempts to cancel your Harvest Club auto-renewal. Completed invoice totals stay anonymized for GST compliance. Continue?'
+      : 'This permanently deletes your MANNEEDS profile, saved address, and sign-in account. Completed invoice totals stay anonymized for GST compliance. Continue?';
+    if (!confirm(warning)) return;
+    btnDeleteAccount.disabled = true;
+    btnDeleteAccount.textContent = 'Deleting...';
+    try {
+      if (currentMembershipAutoRenew) {
+        await cancelMembershipAutoRenew().catch(() => {});
+      }
+      const account = await getAccountSession();
+      if (!account) throw new Error('Please sign in again before deleting your account.');
+      const { error } = await account.client.rpc('delete_my_account');
+      if (error) throw new Error(error.message || 'Could not remove account data.');
+
+      const fbUser = firebaseAuth.currentUser;
+      if (fbUser) {
+        localStorage.removeItem(`manneeds_fb_profile_${fbUser.uid}`);
+        try {
+          await deleteUser(fbUser);
+        } catch (fbErr: any) {
+          if (fbErr?.code === 'auth/requires-recent-login') {
+            showDeleteStatus('Your saved profile data has been removed. Please sign in again and click Delete Account once more to finish deleting your login.', true);
+            btnDeleteAccount.disabled = false;
+            btnDeleteAccount.textContent = 'Delete Account';
+            return;
+          }
+          throw fbErr;
+        }
+      }
+      localStorage.removeItem('manneeds_membership_v1');
+      localStorage.removeItem('manneeds_has_ordered');
+      await Promise.allSettled([supabase.auth.signOut(), fbSignOut(firebaseAuth)]);
+      window.location.href = '/delete-account?deleted=1';
+    } catch (err: any) {
+      showDeleteStatus(err?.message || 'Could not delete account. Email manneedsgroup@gmail.com for assistance.', true);
+      btnDeleteAccount.disabled = false;
+      btnDeleteAccount.textContent = 'Delete Account';
+    }
   });
 
   btnSignOut?.addEventListener('click', async () => {
@@ -1078,7 +1148,8 @@ import MainLayout from '../layouts/MainLayout.astro';
       profile?.provider === 'google' ||
       user?.app_metadata?.provider === 'google'
     );
-    const providerLabel = isGoogle ? '✓ Google Verified' : '✓ Mobile Verified';
+    currentMembershipAutoRenew = Boolean(profile?.membership_auto_renew);
+    const providerLabel = isGoogle ? '✓ Google Verified' : '✓ Email Verified';
 
     if (dashName) dashName.textContent = displayName;
     if (dashProvider) dashProvider.textContent = providerLabel;

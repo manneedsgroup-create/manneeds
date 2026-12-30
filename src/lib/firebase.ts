@@ -5,11 +5,10 @@ import {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
+  signInWithCustomToken,
+  deleteUser,
   signOut as fbSignOut,
   onAuthStateChanged,
-  type ConfirmationResult,
   type User as FirebaseUser
 } from '@firebase/auth';
 
@@ -30,10 +29,9 @@ export {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
+  signInWithCustomToken,
+  deleteUser,
   fbSignOut,
   onAuthStateChanged,
-  type ConfirmationResult,
   type FirebaseUser
 };
