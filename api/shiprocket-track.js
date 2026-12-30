@@ -39,7 +39,7 @@ export default async function handler(req, res) {
         courier_name: d.courier_name || d.courierName || d.courier || '',
         current_status: latest.shipStatus || d.status || '',
         etd: d.edd || d.etd || '',
-        track_url: d.tracking_url || d.trackingUrl || '',
+        track_url: d.tracking_url || d.trackingUrl || `https://manneeds.nmbus.co/track/${encodeURIComponent(awb)}`,
         activities
       });
     }
