@@ -70,6 +70,14 @@ const navLinks = [
         </svg>
       </button>
 
+      <!-- AI Assistant Button -->
+      <button class="action-icon-btn nav-ai-btn" id="nav-ai-btn" type="button" aria-label="Ask MANNEEDS Assistant" title="Ask MANNEEDS Assistant" aria-expanded="false" aria-controls="mn-ai-drawer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3l1.9 5.5L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.5L12 3z"></path>
+        </svg>
+        <span class="nav-ai-label">Ask</span>
+      </button>
+
       <!-- Cart Button -->
       <button class="action-icon-btn cart-btn" aria-label="View Shopping Cart" id="cart-btn">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -232,6 +240,15 @@ const navLinks = [
   .mobile-toggle:hover,
   .search-close-btn:hover { background: var(--bg-subtle); }
   .action-icon-btn svg { flex: none; }
+  .nav-ai-btn {
+    gap: .4rem;
+    padding: .4rem .8rem;
+    border-color: var(--border-medium);
+    font: 650 .76rem var(--font-body);
+    color: var(--text-accent);
+  }
+  .nav-ai-btn:hover { background: var(--bg-tint-orange); }
+  .nav-ai-btn[hidden] { display: none !important; }
   .cart-btn {
     gap: .46rem;
     position: relative;
@@ -284,7 +301,8 @@ const navLinks = [
 
   @media (max-width: 800px) {
     .navbar-container { min-height: 60px; grid-template-columns: 1fr auto; gap: .35rem; }
-    .desktop-nav, .theme-toggle-btn, .account-nav-btn, .nav-bag-label { display: none; }
+    .desktop-nav, .theme-toggle-btn, .account-nav-btn, .nav-bag-label, .nav-ai-label { display: none; }
+    .nav-ai-btn { padding: .3rem .45rem; }
     .cart-btn { padding: .3rem .52rem; }
     .nav-actions { gap: .13rem; }
     .mobile-toggle { display: flex; flex-direction: column; gap: 4px; }
