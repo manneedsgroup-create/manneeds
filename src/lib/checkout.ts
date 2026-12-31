@@ -4,6 +4,7 @@ export interface CheckoutInput {
   items: { product_id: number | string; weight: string; quantity: number }[];
   payment_method: 'online_upi';
   expected_total: number;
+  use_wallet?: boolean;
   membership_plan?: string;
   auto_renew?: boolean;
   customer_name: string;
@@ -22,6 +23,8 @@ export interface CheckoutResult {
   auto_renew?: boolean;
   status: 'pending_payment' | 'confirmed' | 'payment_review' | 'expired';
   total_amount: number;
+  wallet_amount?: number;
+  wallet_cashback?: number;
   amount_paise?: number;
   currency?: string;
   razorpay_key_id?: string;

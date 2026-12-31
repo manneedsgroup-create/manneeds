@@ -53,7 +53,7 @@
         <details class="cart-club-card" id="cart-club-upsell">
           <summary class="cart-club-top">
             <span class="cart-club-title">Harvest Club membership</span>
-            <span class="cart-club-benefit">10% off + free shipping</span>
+            <span class="cart-club-benefit">Free shipping on every order</span>
           </summary>
           <div class="cart-club-plans" id="cart-club-plans">
             <button type="button" class="cart-club-pill" data-tier="halfyearly_99" data-amount="99" data-days="180" data-label="6 Mo">₹99 · 6 Mo</button>
@@ -71,8 +71,17 @@
             <span id="cart-subtotal">₹0</span>
           </div>
           <div class="total-row discount-row">
-            <span id="cart-discount-label">New User Discount (15% OFF)</span>
+            <span id="cart-discount-label">Flat Discount (7.5% OFF)</span>
             <span class="discount-val" id="cart-discount">-₹0</span>
+          </div>
+          <label class="cart-wallet-toggle" id="cart-wallet-wrap" hidden>
+            <input type="checkbox" id="cart-use-wallet" />
+            <span>Use Wallet (<strong id="cart-wallet-bal">₹0</strong>)</span>
+            <span class="wallet-deduct-val" id="cart-wallet-used">-₹0</span>
+          </label>
+          <div class="total-row" id="cart-cashback-row" hidden>
+            <span>Wallet Cashback (5%)</span>
+            <span class="wallet-cb-val" id="cart-cashback-val">+₹0</span>
           </div>
           <div class="total-row" id="cart-mem-row" style="display: none;">
             <span id="cart-mem-label">👑 Harvest Club (1 Yr)</span>
@@ -1883,6 +1892,24 @@
     accent-color: var(--mn-cta);
   }
   .checkout-save-addr-row[hidden] { display: none !important; }
+  .cart-wallet-toggle {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .34rem .55rem;
+    margin: .22rem 0;
+    border-radius: 9px;
+    background: var(--bg-tint-orange);
+    font-size: .78rem;
+    font-weight: 650;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+  .cart-wallet-toggle[hidden],
+  .total-row[hidden] { display: none !important; }
+  .cart-wallet-toggle input[type="checkbox"] { accent-color: var(--mn-cta); }
+  .wallet-deduct-val { margin-left: auto; font-weight: 800; color: var(--mn-cta); }
+  .wallet-cb-val { font-weight: 700; color: #16a34a; }
   .cart-empty-state h4 { font: 400 2.6rem/1 var(--font-editorial); }
   .cart-items-wrap { min-height: 0; }
   @media (max-height: 630px) {
@@ -2047,13 +2074,9 @@
 
   function getDiscountTier() {
     if (hasEffectiveClubPerks()) {
-      return isRegularCustomer
-        ? { rate: 0.10, pct: 10, code: 'MANNEEDS_CLUB', strip: '10% OFF · Harvest Club Member', rowLabel: 'Harvest Club (10% OFF)' }
-        : { rate: 0.15, pct: 15, code: 'MANNEEDS_CLUB', strip: '15% OFF First Order + Free Shipping (Club)', rowLabel: 'First Order + Club (15% OFF)' };
+      return { rate: 0.075, pct: 7.5, code: 'MANNEEDS_CLUB', strip: '7.5% OFF + 5% Wallet + Free Shipping', rowLabel: 'Club Discount (7.5% OFF)' };
     }
-    return isRegularCustomer
-      ? { rate: 0.10, pct: 10, code: 'MANNEEDS10', strip: '10% OFF · Regular Customer', rowLabel: 'Regular Discount (10% OFF)' }
-      : { rate: 0.15, pct: 15, code: 'MANNEEDS15', strip: '15% OFF · New User Welcome', rowLabel: 'New User Discount (15% OFF)' };
+    return { rate: 0.075, pct: 7.5, code: 'MANNEEDS7.5', strip: '7.5% OFF + 5% Wallet Cashback', rowLabel: 'Flat Discount (7.5% OFF)' };
   }
 
   function syncDiscountUI() {
@@ -2098,14 +2121,34 @@
     if (btnPayAmount) btnPayAmount.textContent = `₹${finalTotal}`;
   }
 
+  let walletBalance = 0;
+  let useWallet = false;
+  const cartWalletWrap = document.getElementById('cart-wallet-wrap');
+  const cartUseWalletEl = document.getElementById('cart-use-wallet') as HTMLInputElement | null;
+  const cartWalletBalEl = document.getElementById('cart-wallet-bal');
+  const cartWalletUsedEl = document.getElementById('cart-wallet-used');
+  const cartCashbackRow = document.getElementById('cart-cashback-row');
+  const cartCashbackVal = document.getElementById('cart-cashback-val');
+
+  cartUseWalletEl?.addEventListener('change', () => {
+    useWallet = Boolean(cartUseWalletEl.checked);
+    renderCart();
+    const { finalTotal } = calculateCartTotals();
+    if (checkoutPayableTotal) checkoutPayableTotal.textContent = `₹${finalTotal}`;
+    if (btnPayAmount) btnPayAmount.textContent = `₹${finalTotal}`;
+  });
+
   function calculateCartTotals() {
     const { rate } = getDiscountTier();
     const subtotal = cart.reduce((sum, item) => sum + (parsePrice(item.price) * item.quantity), 0);
     const discount = Math.round(subtotal * rate);
     const shipping = hasEffectiveClubPerks() ? 0 : (subtotal >= 499 ? 0 : (subtotal > 0 ? 49 : 0));
     const membershipFee = !isClubMember && includeMembershipInCart && subtotal > 0 ? cartClubPlan.amount : 0;
-    const finalTotal = Math.max(0, subtotal - discount + shipping + membershipFee);
-    return { subtotal, discount, shipping, membershipFee, finalTotal };
+    const grossTotal = Math.max(0, subtotal - discount + shipping + membershipFee);
+    const walletUsed = useWallet && walletBalance > 0 ? Math.min(Math.floor(walletBalance), grossTotal) : 0;
+    const finalTotal = Math.max(0, grossTotal - walletUsed);
+    const cashback = subtotal > 0 ? Math.round(Math.max(0, subtotal - walletUsed) * 0.05) : 0;
+    return { subtotal, discount, shipping, membershipFee, grossTotal, walletUsed, finalTotal, cashback };
   }
 
   const prevNums = new WeakMap<Element, number>();
@@ -2148,7 +2191,7 @@
     emptyState.style.display = 'none';
     cartFooter.style.display = 'block';
 
-    const { subtotal, discount, shipping, finalTotal } = calculateCartTotals();
+    const { subtotal, discount, shipping, walletUsed, finalTotal, cashback } = calculateCartTotals();
 
     itemsWrap.innerHTML = cart.map((item, index) => {
       const image = safeMediaUrl(item.image);
@@ -2192,6 +2235,11 @@
     animateRupee(subtotalEl, '₹', subtotal);
     animateRupee(discountEl, '-₹', discount);
     if (shippingValEl) shippingValEl.textContent = shipping === 0 ? 'FREE' : `₹${shipping}`;
+    if (cartWalletWrap) cartWalletWrap.hidden = !(walletBalance > 0 && subtotal > 0);
+    if (cartWalletBalEl) cartWalletBalEl.textContent = `₹${Math.floor(walletBalance)}`;
+    if (cartWalletUsedEl) cartWalletUsedEl.textContent = walletUsed > 0 ? `-₹${walletUsed}` : 'Tap to apply';
+    if (cartCashbackRow) cartCashbackRow.hidden = !(cashback > 0);
+    if (cartCashbackVal) cartCashbackVal.textContent = `+₹${cashback}`;
     animateRupee(finalTotalEl, '₹', finalTotal);
 
     // Bind item steppers
@@ -2614,6 +2662,7 @@
           pincode,
           payment_method: paymentMethod,
           expected_total: calculateCartTotals().finalTotal,
+          use_wallet: useWallet && walletBalance > 0,
           membership_plan: includeMembershipInCart ? cartClubPlan.tier : undefined,
           items: cart.map((item) => ({ product_id: item.id, weight: item.weight, quantity: item.quantity }))
         });
@@ -2624,6 +2673,7 @@
         if (result.status !== 'confirmed') {
           throw new Error('Payment is still pending. Use Check payment before trying again.');
         }
+        window.dispatchEvent(new CustomEvent('manneeds-wallet-changed'));
         if (successCustomerName) successCustomerName.textContent = `${name} (+91 ${phone})`;
         if (successDeliveryAddr) successDeliveryAddr.textContent = `${address}, ${city}, ${state} - ${pincode}`;
         showConfirmation(result, paymentMethod);
@@ -2759,7 +2809,7 @@
   renderCart();
 
   // Auto-fill checkout fields when customer is signed in with Google
-  import { getCustomerProfile, getSavedAddresses, saveSavedAddress } from '../lib/db';
+  import { getCustomerProfile, getCustomerWallet, getSavedAddresses, saveSavedAddress } from '../lib/db';
   import type { SavedAddress } from '../lib/supabase';
   import { supabase as cartSupabase, isSupabaseConfigured as cartSbReady } from '../lib/supabase';
   import {
@@ -2911,9 +2961,15 @@
       await refreshCustomerDiscountTier();
       return;
     }
-    const [profile, addrs] = await Promise.all([getCustomerProfile(), getSavedAddresses()]);
+    const [profile, addrs, wallet] = await Promise.all([getCustomerProfile(), getSavedAddresses(), getCustomerWallet()]);
     savedAddrList = addrs;
+    walletBalance = Number(wallet.balance || 0);
+    if (walletBalance <= 0) {
+      useWallet = false;
+      if (cartUseWalletEl) cartUseWalletEl.checked = false;
+    }
     renderCartAddresses();
+    renderCart();
     if (checkoutSaveAddrWrap) checkoutSaveAddrWrap.hidden = !fbUser;
 
     const nameEl = document.getElementById('checkout-name') as HTMLInputElement | null;
@@ -2952,6 +3008,7 @@
   cartSupabase.auth.onAuthStateChange(() => autofillCheckoutFromAccount());
   onCartFbAuth(cartFbAuth, () => autofillCheckoutFromAccount());
   window.addEventListener('manneeds-addresses-changed', () => autofillCheckoutFromAccount());
+  window.addEventListener('manneeds-wallet-changed', () => autofillCheckoutFromAccount());
 
   // Direct one-tap checkout when a valid saved address is already selected!
   if (checkoutBtn) {
@@ -2982,6 +3039,7 @@
             pincode: sel.pincode,
             payment_method: 'online_upi',
             expected_total: calculateCartTotals().finalTotal,
+            use_wallet: useWallet && walletBalance > 0,
             membership_plan: includeMembershipInCart ? cartClubPlan.tier : undefined,
             items: cart.map((item) => ({ product_id: item.id, weight: item.weight, quantity: item.quantity }))
           });
@@ -2992,6 +3050,7 @@
           if (result.status !== 'confirmed') {
             throw new Error('Payment is still pending. Please check My Orders.');
           }
+          window.dispatchEvent(new CustomEvent('manneeds-wallet-changed'));
           if (successCustomerName) successCustomerName.textContent = `${sel.full_name} (+91 ${cleanPhone})`;
           if (successDeliveryAddr) successDeliveryAddr.textContent = `${sel.address}, ${sel.city}, ${sel.state} - ${sel.pincode}`;
           showConfirmation(result, 'online_upi');

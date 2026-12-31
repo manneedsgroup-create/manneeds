@@ -26,6 +26,15 @@ export default async function handler(req, res) {
     if (order.status === 'confirmed') {
       await autoSendOrderWhatsAppInvoice(order.id);
     }
+    if (order.status === 'pending_payment' && Number(order.total_amount) === 0) {
+      const { data: confirmed, error: finErr } = await db.rpc('finish_checkout', {
+        p_order_id: order.id,
+        p_gateway_amount: 0
+      });
+      if (finErr || !confirmed) throw finErr || new CheckoutError(503, 'Could not complete wallet order.');
+      await autoSendOrderWhatsAppInvoice(confirmed.id);
+      return res.status(200).json(orderResponse(confirmed));
+    }
     if (order.status === 'pending_payment') {
       if (wantAutoRenew) {
         const subId = await createSubscriptionOrder(db, order, gateway);

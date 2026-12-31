@@ -50,6 +50,21 @@ import MainLayout from '../layouts/MainLayout.astro';
           <button type="button" id="btn-signout" class="btn btn-secondary">Sign Out</button>
         </div>
 
+        <!-- MANNEEDS Wallet Card (5% cashback on every order · usable up to 100% at checkout) -->
+        <div class="dashboard-card" id="wallet-card" style="margin-bottom: 1.25rem;">
+          <div class="orders-card-header">
+            <div>
+              <h2>MANNEEDS Wallet</h2>
+              <p class="dash-card-sub">Earn <strong>5% cashback</strong> on every order (on top of flat <strong>7.5% OFF</strong>). Use up to 100% at checkout.</p>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:1.75rem;font-weight:800;color:var(--mn-cta);" id="wallet-balance-val">₹0</div>
+              <div style="font-size:0.72rem;color:var(--text-secondary);" id="wallet-stats-line">Earned ₹0 · Used ₹0</div>
+            </div>
+          </div>
+          <div id="wallet-tx-list" class="orders-list" style="margin-top:0.75rem;"></div>
+        </div>
+
         <!-- Harvest Club Membership Banner (₹99 / 6 Mo · ₹149 / 12 Mo) -->
         <div class="membership-card" id="membership">
           <div class="membership-info">
@@ -57,12 +72,12 @@ import MainLayout from '../layouts/MainLayout.astro';
               <span class="badge badge-orange">👑 ManNeeds Harvest Club</span>
               <span class="membership-status-pill" id="mem-status-pill">From ₹99</span>
             </div>
-            <h2 id="mem-title">Unlock 10% OFF Every Order + Free Shipping</h2>
+            <h2 id="mem-title">Unlock FREE Express Shipping on Every Order</h2>
             <p id="mem-desc">
-              Enjoy <strong>10% OFF on every regular order</strong> plus <strong>FREE Express Shipping</strong> with zero minimum order value.
+              Enjoy <strong>flat 7.5% OFF + 5% Wallet Cashback</strong> on every product plus <strong>FREE Express Shipping</strong> with zero minimum order value.
             </p>
             <div class="membership-perks">
-              <span>✓ 10% OFF Every Order</span>
+              <span>✓ 7.5% OFF + 5% Wallet Cashback</span>
               <span>✓ Free Shipping Under ₹499</span>
               <span>✓ Priority Fresh-Batch Dispatch</span>
             </div>
@@ -762,7 +777,7 @@ import MainLayout from '../layouts/MainLayout.astro';
 
 <script>
   import { supabase, isSupabaseConfigured } from '../lib/supabase';
-  import { getCustomerProfile, updateCustomerProfile, getCustomerOrders, getSavedAddresses, saveSavedAddress, deleteSavedAddress, setDefaultSavedAddress } from '../lib/db';
+  import { getCustomerProfile, updateCustomerProfile, getCustomerOrders, getCustomerWallet, getWalletTransactions, getSavedAddresses, saveSavedAddress, deleteSavedAddress, setDefaultSavedAddress } from '../lib/db';
   import type { SavedAddress } from '../lib/supabase';
   import { cancelCheckout, cancelMembershipAutoRenew, getPendingCheckout, orderReference, placeCheckout, verifyCheckout, clearPendingCheckout } from '../lib/checkout';
   import { escapeHtml, safeMediaUrl } from '../lib/html';
@@ -1089,7 +1104,7 @@ import MainLayout from '../layouts/MainLayout.astro';
         memStatusPill.classList.add('active');
       }
       if (memTitle) memTitle.textContent = 'Your Harvest Club Membership is Active';
-      if (memDesc) memDesc.innerHTML = 'Enjoy <strong>10% OFF on every order</strong> (auto-applied with <code>MANNEEDS_CLUB</code>) + <strong>FREE Express Shipping</strong> with no minimum cart value.';
+      if (memDesc) memDesc.innerHTML = 'Enjoy <strong>flat 7.5% OFF + 5% Wallet Cashback</strong> + <strong>FREE Express Shipping</strong> with no minimum cart value.';
       if (memPlansGrid) memPlansGrid.style.display = 'none';
       if (memAutoRenewWrap) memAutoRenewWrap.style.display = 'none';
       if (checkMembershipPayment) checkMembershipPayment.hidden = true;
@@ -1243,7 +1258,7 @@ import MainLayout from '../layouts/MainLayout.astro';
     if (profGstin) profGstin.value = profile?.gstin || '';
     if (profWaOptin) profWaOptin.checked = profile?.whatsapp_opt_in !== false;
     renderMembershipUI(profile);
-    await loadSavedAddressesUI(profile, fbUser);
+    await Promise.all([loadSavedAddressesUI(profile, fbUser), loadWalletUI()]);
 
     const orders = await getCustomerOrders();
     if (ordersList) {
@@ -1309,6 +1324,33 @@ import MainLayout from '../layouts/MainLayout.astro';
       }
     } catch {}
   });
+
+  async function loadWalletUI() {
+    const balEl = document.getElementById('wallet-balance-val');
+    const statsEl = document.getElementById('wallet-stats-line');
+    const listEl = document.getElementById('wallet-tx-list');
+    const [wallet, txs] = await Promise.all([getCustomerWallet(), getWalletTransactions(10)]);
+    if (balEl) balEl.textContent = `₹${Math.floor(wallet.balance)}`;
+    if (statsEl) statsEl.textContent = `Earned ₹${Math.floor(wallet.total_earned)} · Used ₹${Math.floor(wallet.total_spent)}`;
+    if (listEl) {
+      if (!txs.length) {
+        listEl.innerHTML = `<p class="orders-empty">No wallet transactions yet. Place an order to earn <strong>5% wallet cashback</strong>!</p>`;
+      } else {
+        listEl.innerHTML = txs.map((tx) => {
+          const sign = tx.tx_type === 'debit' ? '−' : '+';
+          const color = tx.tx_type === 'debit' ? '#ef4444' : '#16a34a';
+          const dt = new Date(tx.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+          return `<div class="order-history-item" style="padding:0.65rem 0.85rem;">
+            <div class="order-history-top">
+              <span style="font-weight:700;font-size:0.84rem;">${escapeHtml(tx.note || tx.tx_type)}</span>
+              <span style="font-weight:800;color:${color};">${sign}₹${Number(tx.amount).toFixed(0)}</span>
+            </div>
+            <div class="order-history-meta">${dt} · ${escapeHtml(tx.tx_type.toUpperCase())}</div>
+          </div>`;
+        }).join('');
+      }
+    }
+  }
 
   // Saved Addresses CRUD (synced across website & app)
   const savedAddrListEl = document.getElementById('saved-addresses-list');

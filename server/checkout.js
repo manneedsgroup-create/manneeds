@@ -118,6 +118,7 @@ export function checkoutRequest(body, identity) {
     items: lines,
     expected_total: Number(expectedTotal.toFixed(2)),
     payment_method: method,
+    use_wallet: Boolean(body.use_wallet),
     membership_plan: membershipPlan || null,
     identity,
     customer_name: field(body.customer_name, 100, true),
@@ -510,6 +511,8 @@ export function orderResponse(order) {
     auto_renew: Boolean(order.auto_renew),
     status: ['processing', 'shipped', 'delivered'].includes(order.status) ? 'confirmed' : order.status,
     total_amount: Number(order.total_amount),
+    wallet_amount: Number(order.wallet_amount || 0),
+    wallet_cashback: Number(order.wallet_cashback || 0),
     amount_paise: Math.round(Number(order.total_amount) * 100),
     currency: 'INR',
     items: order.items.filter((item) => Number.isSafeInteger(item.id))

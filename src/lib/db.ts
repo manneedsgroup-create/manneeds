@@ -1331,6 +1331,62 @@ export async function getReels(limit = 8): Promise<ProductReel[]> {
   }
 }
 
+export interface CustomerWallet {
+  balance: number;
+  total_earned: number;
+  total_spent: number;
+  updated_at?: string;
+}
+
+export interface WalletTransaction {
+  id: string;
+  order_id?: string | null;
+  tx_type: 'credit' | 'debit' | 'refund';
+  amount: number;
+  note?: string | null;
+  created_at: string;
+}
+
+export async function getCustomerWallet(): Promise<CustomerWallet> {
+  try {
+    const account = await getAccountSession();
+    const uid = account?.firebaseUser?.uid;
+    if (!account || !uid) return { balance: 0, total_earned: 0, total_spent: 0 };
+    const { data, error } = await account.client
+      .from('customer_wallets')
+      .select('balance,total_earned,total_spent,updated_at')
+      .eq('firebase_uid', uid)
+      .maybeSingle();
+    if (error || !data) return { balance: 0, total_earned: 0, total_spent: 0 };
+    return {
+      balance: Number(data.balance || 0),
+      total_earned: Number(data.total_earned || 0),
+      total_spent: Number(data.total_spent || 0),
+      updated_at: data.updated_at
+    };
+  } catch {
+    return { balance: 0, total_earned: 0, total_spent: 0 };
+  }
+}
+
+export async function getWalletTransactions(limit = 15): Promise<WalletTransaction[]> {
+  try {
+    const account = await getAccountSession();
+    const uid = account?.firebaseUser?.uid;
+    if (!account || !uid) return [];
+    const { data, error } = await account.client
+      .from('wallet_transactions')
+      .select('id,order_id,tx_type,amount,note,created_at')
+      .eq('firebase_uid', uid)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error || !data) return [];
+    return (data as any[]).map((r) => ({ ...r, amount: Number(r.amount || 0) }));
+  } catch {
+    return [];
+  }
+}
+
 export async function getSavedAddresses(): Promise<import('./supabase').SavedAddress[]> {
   try {
     const account = await getAccountSession();
