@@ -4,6 +4,7 @@
       <div class="hero-copy">
         <canvas class="hero-webgl" id="hero-webgl" aria-hidden="true"></canvas>
         <div class="hero-copy-inner">
+          <p class="hero-greeting" id="hero-greeting" hidden>Hi <em id="hero-greeting-name"></em></p>
           <p class="hero-origin"><span aria-hidden="true"></span> From Indian farms</p>
           <h1 id="pantry-headline" data-scroll-hero>Good food.<br /><em>Honest roots.</em></h1>
           <p class="hero-intro">Raw honey, oil-free snacks and Indian botanicals.</p>
@@ -32,6 +33,54 @@
 </section>
 
 <script>
+  import { supabase as sbHero, isSupabaseConfigured as sbHeroReady } from '../lib/supabase';
+  import { firebaseAuth, onAuthStateChanged } from '../lib/firebase';
+  import { deriveUsername } from '../lib/db';
+
+  const heroGreeting = document.getElementById('hero-greeting');
+  const heroGreetingName = document.getElementById('hero-greeting-name');
+
+  function paintHeroGreeting(name: string | null) {
+    if (!heroGreeting || !heroGreetingName) return;
+    const clean = (name || '').trim();
+    if (clean) {
+      heroGreetingName.textContent = clean;
+      heroGreeting.hidden = false;
+    } else {
+      heroGreetingName.textContent = '';
+      heroGreeting.hidden = true;
+    }
+  }
+
+  async function syncHeroGreeting() {
+    let cached = '';
+    try { cached = localStorage.getItem('manneeds_username') || ''; } catch {}
+    if (cached) {
+      paintHeroGreeting(cached);
+    }
+    if (!sbHeroReady) return;
+    const { data: { session } } = await sbHero.auth.getSession();
+    const fbUser = firebaseAuth.currentUser;
+    if (!session?.user && !fbUser) {
+      paintHeroGreeting(null);
+      return;
+    }
+    const fallbackName = session?.user
+      ? (session.user.user_metadata?.full_name || session.user.user_metadata?.name || '')
+      : (fbUser?.displayName || '');
+    const fallbackEmail = session?.user?.email || fbUser?.email || '';
+    paintHeroGreeting(deriveUsername(cached, fallbackName, fallbackEmail) || null);
+  }
+
+  syncHeroGreeting();
+  sbHero.auth.onAuthStateChange(() => syncHeroGreeting());
+  onAuthStateChanged(firebaseAuth, () => syncHeroGreeting());
+  window.addEventListener('manneeds-profile-changed', (ev: Event) => {
+    const u = (ev as CustomEvent<{ username?: string }>).detail?.username;
+    if (u) paintHeroGreeting(u);
+    else syncHeroGreeting();
+  });
+
   (() => {
     const canvas = document.getElementById('hero-webgl') as HTMLCanvasElement | null;
     if (!canvas) return;
@@ -259,6 +308,21 @@
     flex-direction: column;
     align-items: flex-start;
   }
+  .hero-greeting {
+    margin: 0 0 clamp(.7rem, 1.35vw, 1.15rem);
+    font-family: var(--font-editorial);
+    font-size: clamp(1.45rem, 2.3vw, 2.1rem);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -.02em;
+    color: var(--text-primary);
+  }
+  .hero-greeting em {
+    color: var(--text-accent);
+    font-style: italic;
+    font-weight: 400;
+  }
+  .hero-greeting[hidden] { display: none !important; }
   .hero-origin {
     display: flex;
     align-items: center;
@@ -332,6 +396,7 @@
   @media (max-width: 700px) {
     .hero-frame { grid-template-columns: 1fr; }
     .hero-copy { padding: clamp(1.15rem, 5.9vw, 2.4rem); }
+    .hero-greeting { margin-bottom: .48rem; font-size: clamp(1.3rem, 5.2vw, 1.7rem); }
     .hero-origin { margin-bottom: .62rem; font-size: .62rem; }
     h1 { font-size: clamp(3.25rem, 11.5vw, 5.15rem); }
     .hero-intro { max-width: 37ch; margin: .72rem 0 .88rem; }
