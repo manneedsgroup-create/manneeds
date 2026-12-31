@@ -1029,7 +1029,8 @@
   }
 
   .form-group input,
-  .form-group textarea {
+  .form-group textarea,
+  .form-group select {
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
@@ -1046,7 +1047,8 @@
   }
 
   .form-group input:focus,
-  .form-group textarea:focus {
+  .form-group textarea:focus,
+  .form-group select:focus {
     border-color: var(--mn-cta);
     box-shadow: 0 0 0 3px rgba(217, 107, 39, 0.12);
   }
@@ -1618,11 +1620,14 @@
 
   html.dark .form-group input,
   html.dark .form-group textarea,
+  html.dark .form-group select,
   [data-theme="dark"] .form-group input,
-  [data-theme="dark"] .form-group textarea {
+  [data-theme="dark"] .form-group textarea,
+  [data-theme="dark"] .form-group select {
     background: var(--bg-base);
     border: 1px solid var(--border-medium);
     color: var(--text-primary);
+    color-scheme: dark;
   }
 
   html.dark .country-prefix,
@@ -1873,6 +1878,9 @@
     font-size: .76rem;
     color: var(--text-secondary);
     cursor: pointer;
+  }
+  .checkout-save-addr-row input[type="checkbox"] {
+    accent-color: var(--mn-cta);
   }
   .checkout-save-addr-row[hidden] { display: none !important; }
   .cart-empty-state h4 { font: 400 2.6rem/1 var(--font-editorial); }
