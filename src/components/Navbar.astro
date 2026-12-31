@@ -461,11 +461,11 @@ const navLinks = [
   }
   :global(.mn-sky-sun) {
     position: absolute;
-    left: 50%;
+    left: 0;
     top: 0;
     width: 88px;
     height: 88px;
-    margin-left: -44px;
+    margin: -44px 0 0 -44px;
     border-radius: 999px;
     background: radial-gradient(circle at 42% 38%, #FFFDF0 0%, #FFE07A 45%, #FF9B3D 100%);
     box-shadow:
@@ -475,11 +475,11 @@ const navLinks = [
   }
   :global(.mn-sky-moon) {
     position: absolute;
-    left: 78%;
+    left: 0;
     top: 0;
     width: 68px;
     height: 68px;
-    margin-left: -34px;
+    margin: -34px 0 0 -34px;
     filter: drop-shadow(0 0 26px rgba(255, 244, 200, 0.58));
     will-change: transform, opacity;
   }
@@ -702,23 +702,16 @@ const navLinks = [
     return { root, wash, stars, sun, moon };
   }
 
-  function spawnBirds(root: HTMLElement, toDark: boolean) {
-    const specs = toDark
-      ? [
-          { sx: -6, sy: 30, ex: 106, ey: 18, sz: 30, delay: 60, dur: 1020 },
-          { sx: -12, sy: 34, ex: 106, ey: 24, sz: 22, delay: 110, dur: 980 },
-          { sx: -3, sy: 25, ex: 108, ey: 13, sz: 26, delay: 150, dur: 1050 },
-          { sx: -16, sy: 37, ex: 104, ey: 28, sz: 19, delay: 200, dur: 960 },
-          { sx: -8, sy: 21, ex: 106, ey: 11, sz: 21, delay: 240, dur: 1000 }
-        ]
-      : [
-          { sx: 106, sy: 32, ex: -8, ey: 17, sz: 28, delay: 90, dur: 1020 },
-          { sx: 112, sy: 27, ex: -8, ey: 14, sz: 21, delay: 140, dur: 980 },
-          { sx: 104, sy: 36, ex: -10, ey: 23, sz: 19, delay: 190, dur: 1000 },
-          { sx: 114, sy: 29, ex: -8, ey: 16, sz: 24, delay: 230, dur: 1020 }
-        ];
-    // Backlit warm ivory birds read clearly over dark/dusk cards; espresso over cream
-    const birdColor = toDark ? '#FFEBC8' : '#4E2917';
+  function spawnBirds(root: HTMLElement, _toDark: boolean) {
+    // Both dawn and dusk flocks glide East (right) -> West (left)
+    const specs = [
+      { sx: 106, sy: 30, ex: -8, ey: 18, sz: 30, delay: 60, dur: 1020 },
+      { sx: 112, sy: 34, ex: -8, ey: 24, sz: 22, delay: 110, dur: 980 },
+      { sx: 103, sy: 25, ex: -10, ey: 13, sz: 26, delay: 150, dur: 1050 },
+      { sx: 116, sy: 37, ex: -6, ey: 28, sz: 19, delay: 200, dur: 960 },
+      { sx: 108, sy: 21, ex: -8, ey: 11, sz: 21, delay: 240, dur: 1000 }
+    ];
+    const birdColor = _toDark ? '#FFEBC8' : '#4E2917';
     for (const sp of specs) {
       const wrap = document.createElement('div');
       wrap.className = 'mn-sky-bird';
@@ -763,6 +756,7 @@ const navLinks = [
     }
 
     skyBusy = true;
+    const vw = window.innerWidth;
     const vh = window.innerHeight;
     const { root, wash, stars, sun, moon } = buildSkyOverlay();
 
@@ -778,38 +772,44 @@ const navLinks = [
       stars.animate([{ opacity: 0 }, { opacity: 0.95, offset: 0.48 }, { opacity: 0 }], {
         duration: 1180, easing: 'ease-in-out', fill: 'forwards'
       });
+      // Sun sets toward West (center → arcing down off left edge)
       sun.animate(
         [
-          { transform: `translate3d(-14vw, ${vh * 0.14}px, 0) scale(0.95)`, opacity: 0.92 },
-          { transform: `translate3d(-20vw, ${vh * 0.88}px, 0) scale(0.72)`, opacity: 0 }
+          { transform: `translate3d(${vw * 0.46}px, ${vh * 0.16}px, 0) scale(0.96)`, opacity: 0.95 },
+          { transform: `translate3d(${vw * 0.22}px, ${vh * 0.34}px, 0) scale(0.86)`, opacity: 0.72, offset: 0.52 },
+          { transform: `translate3d(${-vw * 0.04}px, ${vh * 0.74}px, 0) scale(0.72)`, opacity: 0 }
         ],
-        { duration: 760, easing: 'cubic-bezier(0.5, 0, 0.75, 0.2)', fill: 'forwards' }
+        { duration: 780, easing: 'cubic-bezier(0.4, 0, 0.7, 0.3)', fill: 'forwards' }
       );
+      // Moon rises from East (right) arcing smoothly westward across the sky
       moon.animate(
         [
-          { transform: `translate3d(0, ${vh * 0.78}px, 0) scale(0.84) rotate(-14deg)`, opacity: 0 },
-          { transform: `translate3d(0, ${vh * 0.22}px, 0) scale(1) rotate(0deg)`, opacity: 0.95, offset: 0.56 },
-          { transform: `translate3d(0, ${vh * 0.12}px, 0) scale(1.04) rotate(4deg)`, opacity: 0 }
+          { transform: `translate3d(${vw * 1.02}px, ${vh * 0.48}px, 0) scale(0.84) rotate(-14deg)`, opacity: 0 },
+          { transform: `translate3d(${vw * 0.74}px, ${vh * 0.22}px, 0) scale(0.98) rotate(-4deg)`, opacity: 0.96, offset: 0.48 },
+          { transform: `translate3d(${vw * 0.44}px, ${vh * 0.15}px, 0) scale(1.04) rotate(4deg)`, opacity: 0 }
         ],
-        { duration: 1120, delay: 90, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 1140, delay: 80, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
       );
     } else {
       wash.style.background = 'linear-gradient(180deg, rgba(255,231,163,0.28) 0%, rgba(255,200,106,0.18) 46%, rgba(255,246,229,0.06) 100%)';
       wash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.38 }, { opacity: 0 }], {
         duration: 1180, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards'
       });
+      // Moon sets toward West (center → arcing down off left edge)
       moon.animate(
         [
-          { transform: `translate3d(0, ${vh * 0.14}px, 0) scale(1)`, opacity: 0.9 },
-          { transform: `translate3d(-4vw, ${vh * 0.72}px, 0) scale(0.74)`, opacity: 0 }
+          { transform: `translate3d(${vw * 0.44}px, ${vh * 0.16}px, 0) scale(1)`, opacity: 0.92 },
+          { transform: `translate3d(${vw * 0.18}px, ${vh * 0.36}px, 0) scale(0.84)`, opacity: 0.55, offset: 0.52 },
+          { transform: `translate3d(${-vw * 0.06}px, ${vh * 0.72}px, 0) scale(0.72)`, opacity: 0 }
         ],
-        { duration: 580, easing: 'cubic-bezier(0.5, 0, 0.75, 0.2)', fill: 'forwards' }
+        { duration: 640, easing: 'cubic-bezier(0.4, 0, 0.7, 0.3)', fill: 'forwards' }
       );
+      // Sun rises from East (right) arcing smoothly westward across the sky
       sun.animate(
         [
-          { transform: `translate3d(0, ${vh * 0.84}px, 0) scale(0.82)`, opacity: 0.25 },
-          { transform: `translate3d(0, ${vh * 0.22}px, 0) scale(1.08)`, opacity: 0.95, offset: 0.58 },
-          { transform: `translate3d(0, ${vh * 0.12}px, 0) scale(1.16)`, opacity: 0 }
+          { transform: `translate3d(${vw * 1.02}px, ${vh * 0.50}px, 0) scale(0.82)`, opacity: 0.25 },
+          { transform: `translate3d(${vw * 0.70}px, ${vh * 0.22}px, 0) scale(1.06)`, opacity: 0.96, offset: 0.50 },
+          { transform: `translate3d(${vw * 0.40}px, ${vh * 0.15}px, 0) scale(1.14)`, opacity: 0 }
         ],
         { duration: 1140, delay: 40, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
       );
