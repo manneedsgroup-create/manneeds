@@ -432,6 +432,28 @@ const navLinks = [
     }
     .cart-btn.is-bag-catch .mn-bag-svg, .cart-badge.bag-pop { animation: none !important; }
   }
+
+  /* Organic ink-scatter View Transition for dark/light theme toggle */
+  :global(html.is-ink-transition::view-transition-old(root)),
+  :global(html.is-ink-transition::view-transition-new(root)) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  :global(html.is-ink-transition::view-transition-old(root)) {
+    z-index: 1;
+  }
+  :global(html.is-ink-transition::view-transition-new(root)) {
+    z-index: 2;
+    clip-path: url(#mn-ink-clip);
+  }
+  :global(.mn-ink-canvas) {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 999999;
+  }
   .cart-badge {
     display: grid;
     place-items: center;
@@ -559,9 +581,7 @@ const navLinks = [
     }
   }
 
-  function toggleTheme() {
-    const isDark = document.documentElement.classList.contains('dark');
-    const newTheme = isDark ? 'light' : 'dark';
+  function applyThemeState(newTheme: 'light' | 'dark') {
     if (newTheme === 'dark') {
       document.documentElement.classList.add('dark');
       document.documentElement.setAttribute('data-theme', 'dark');
@@ -573,12 +593,230 @@ const navLinks = [
       localStorage.setItem('manneeds_theme', newTheme);
     } catch {}
     updateThemeUI();
+    window.dispatchEvent(new CustomEvent('manneeds-theme-changed', { detail: { theme: newTheme } }));
+  }
+
+  function ensureInkLayer() {
+    let svg = document.getElementById('mn-ink-svg') as SVGSVGElement | null;
+    if (!svg) {
+      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.id = 'mn-ink-svg';
+      svg.setAttribute('width', '0');
+      svg.setAttribute('height', '0');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.style.position = 'fixed';
+      svg.style.pointerEvents = 'none';
+      const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+      const clip = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
+      clip.id = 'mn-ink-clip';
+      clip.setAttribute('clipPathUnits', 'userSpaceOnUse');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.id = 'mn-ink-clip-path';
+      clip.appendChild(path);
+      defs.appendChild(clip);
+      svg.appendChild(defs);
+      document.body.appendChild(svg);
+    }
+    let canvas = document.getElementById('mn-ink-canvas') as HTMLCanvasElement | null;
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.id = 'mn-ink-canvas';
+      canvas.className = 'mn-ink-canvas';
+      document.body.appendChild(canvas);
+    }
+    return {
+      pathEl: document.getElementById('mn-ink-clip-path') as SVGPathElement,
+      canvas
+    };
+  }
+
+  function buildInkSvgPath(
+    ox: number,
+    oy: number,
+    radius: number,
+    progress: number,
+    seed: number,
+    maxR: number,
+    drops: { angle: number; speed: number; r: number; delay: number; wobble: number }[]
+  ) {
+    if (radius <= 1) return '';
+    const segs = 80;
+    const p1 = seed * Math.PI * 2;
+    const p2 = seed * 11.3;
+    const p3 = seed * 23.7;
+    const rough = Math.max(0.08, Math.min(0.32, 0.2 + 0.14 * Math.sin(progress * Math.PI)));
+    let d = '';
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const wave = 1 +
+        rough * 0.52 * Math.sin(a * 5 + p1 + progress * 1.1) +
+        rough * 0.36 * Math.sin(a * 9 - p2 + progress * 1.6) +
+        rough * 0.24 * Math.cos(a * 13 + p3 - progress * 0.9) +
+        rough * 0.15 * Math.sin(a * 19 + p1 * 2);
+      const r = radius * wave;
+      const x = ox + Math.cos(a) * r;
+      const y = oy + Math.sin(a) * r;
+      d += i === 0 ? `M${x.toFixed(1)} ${y.toFixed(1)}` : `L${x.toFixed(1)} ${y.toFixed(1)}`;
+    }
+    d += 'Z';
+    if (progress > 0.03 && progress < 0.97) {
+      const splashFade = Math.sin(progress * Math.PI);
+      for (const drop of drops) {
+        const dt = Math.max(0, Math.min(1, (progress - drop.delay) / (1 - drop.delay)));
+        if (dt <= 0) continue;
+        const de = 1 - Math.pow(1 - dt, 3);
+        const dist = maxR * de * drop.speed * 0.96;
+        const rx = drop.r * (0.45 + 0.95 * de) * (0.55 + 0.55 * splashFade);
+        const ry = rx * (0.82 + 0.35 * Math.abs(drop.wobble));
+        const cx = ox + Math.cos(drop.angle) * dist;
+        const cy = oy + Math.sin(drop.angle) * dist;
+        d += `M${(cx - rx).toFixed(1)} ${cy.toFixed(1)}` +
+             `A${rx.toFixed(1)} ${ry.toFixed(1)} 0 1 0 ${(cx + rx).toFixed(1)} ${cy.toFixed(1)}` +
+             `A${rx.toFixed(1)} ${ry.toFixed(1)} 0 1 0 ${(cx - rx).toFixed(1)} ${cy.toFixed(1)}Z`;
+      }
+    }
+    return d;
+  }
+
+  let inkBusy = false;
+  function cubicInkEase(t: number) {
+    // Smooth organic burst matching the app's Cubic(0.22, 0.72, 0.28, 1.0)
+    return 1 - Math.pow(1 - t, 3.0) * (1 - t * 0.32);
+  }
+
+  function toggleTheme(ev?: Event) {
+    const isDark = document.documentElement.classList.contains('dark');
+    const newTheme = isDark ? 'light' : 'dark';
+    const toDark = newTheme === 'dark';
+    const triggerEl = (ev?.currentTarget as HTMLElement | null) || themeToggleBtn;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
     if (themeToggleBtn) {
       themeToggleBtn.classList.remove('is-squashing');
       void themeToggleBtn.offsetWidth;
       themeToggleBtn.classList.add('is-squashing');
     }
-    window.dispatchEvent(new CustomEvent('manneeds-theme-changed', { detail: { theme: newTheme } }));
+
+    if (inkBusy || reduce) {
+      applyThemeState(newTheme);
+      return;
+    }
+
+    const rect = triggerEl && triggerEl.getClientRects().length
+      ? triggerEl.getBoundingClientRect()
+      : null;
+    const ox = rect ? rect.left + rect.width / 2 : window.innerWidth - 48;
+    const oy = rect ? rect.top + rect.height / 2 : 56;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const maxR = Math.max(
+      Math.hypot(ox, oy),
+      Math.hypot(vw - ox, oy),
+      Math.hypot(ox, vh - oy),
+      Math.hypot(vw - ox, vh - oy)
+    ) * 1.18;
+
+    const drops = Array.from({ length: 20 }, (_, i) => ({
+      angle: (i / 20) * Math.PI * 2 + (Math.random() - 0.5) * 0.34,
+      speed: 1.08 + Math.random() * 0.52,
+      r: 14 + Math.random() * 32,
+      delay: Math.random() * 0.18,
+      wobble: (Math.random() - 0.5) * 0.45
+    }));
+    const seed = Math.random();
+    const { pathEl, canvas } = ensureInkLayer();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    const ctx = canvas.getContext('2d');
+    const duration = 880;
+
+    const supportsVT = typeof (document as any).startViewTransition === 'function';
+    if (supportsVT) {
+      inkBusy = true;
+      document.documentElement.classList.add('is-ink-transition');
+      const vt = (document as any).startViewTransition(() => {
+        applyThemeState(newTheme);
+      });
+      vt.ready.then(() => {
+        const start = performance.now();
+        const step = (now: number) => {
+          const p = Math.min(1, (now - start) / duration);
+          const eased = cubicInkEase(p);
+          const d = buildInkSvgPath(ox, oy, maxR * eased, p, seed, maxR, drops);
+          pathEl.setAttribute('d', d);
+
+          if (ctx) {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, vw, vh);
+            const fade = Math.max(0, 1 - p);
+            if (fade > 0.02 && d) {
+              const p2d = new Path2D(d);
+              ctx.save();
+              ctx.strokeStyle = toDark
+                ? `rgba(26, 18, 13, ${(0.72 * fade).toFixed(3)})`
+                : `rgba(255, 244, 224, ${(0.78 * fade).toFixed(3)})`;
+              ctx.lineWidth = 8 * fade + 1.5;
+              ctx.filter = 'blur(4px)';
+              ctx.stroke(p2d);
+              ctx.filter = 'none';
+              ctx.strokeStyle = toDark
+                ? `rgba(217, 101, 24, ${(0.52 * fade).toFixed(3)})`
+                : `rgba(255, 194, 115, ${(0.55 * fade).toFixed(3)})`;
+              ctx.lineWidth = 2.4 * fade + 0.6;
+              ctx.stroke(p2d);
+              ctx.restore();
+            }
+          }
+
+          if (p < 1) {
+            requestAnimationFrame(step);
+          } else {
+            ctx?.clearRect(0, 0, vw, vh);
+            pathEl.setAttribute('d', '');
+          }
+        };
+        requestAnimationFrame(step);
+      }).catch(() => {});
+      vt.finished.finally(() => {
+        document.documentElement.classList.remove('is-ink-transition');
+        ctx?.clearRect(0, 0, vw, vh);
+        pathEl.setAttribute('d', '');
+        inkBusy = false;
+      });
+    } else {
+      // Fallback ink splash wipe for older browsers without View Transitions
+      inkBusy = true;
+      let switched = false;
+      const start = performance.now();
+      const step = (now: number) => {
+        const p = Math.min(1, (now - start) / duration);
+        if (!switched && p >= 0.45) {
+          switched = true;
+          applyThemeState(newTheme);
+        }
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, vw, vh);
+          const eased = cubicInkEase(p < 0.5 ? p * 2 : 1);
+          const d = buildInkSvgPath(ox, oy, maxR * eased, p, seed, maxR, drops);
+          if (d) {
+            ctx.save();
+            ctx.globalAlpha = p < 0.5 ? 1 : Math.max(0, 1 - (p - 0.5) * 2);
+            ctx.fillStyle = toDark ? '#1B130E' : '#FBF7F0';
+            ctx.fill(new Path2D(d));
+            ctx.restore();
+          }
+        }
+        if (p < 1) {
+          requestAnimationFrame(step);
+        } else {
+          ctx?.clearRect(0, 0, vw, vh);
+          inkBusy = false;
+        }
+      };
+      requestAnimationFrame(step);
+    }
   }
 
   themeToggleBtn?.addEventListener('click', toggleTheme);
