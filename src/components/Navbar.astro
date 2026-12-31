@@ -433,18 +433,16 @@ const navLinks = [
     .cart-btn.is-bag-catch .mn-bag-svg, .cart-badge.bag-pop { animation: none !important; }
   }
 
-  /* Live translucent Sunrise / Sunset + Moonrise + Birds directly over visible page */
-  :global(html.mn-sky-fade body),
-  :global(html.mn-sky-fade .navbar-wrapper),
-  :global(html.mn-sky-fade .announcement-bar),
-  :global(html.mn-sky-fade .product-card),
-  :global(html.mn-sky-fade .hero-section),
-  :global(html.mn-sky-fade .cart-drawer-panel),
-  :global(html.mn-sky-fade section),
-  :global(html.mn-sky-fade footer) {
-    transition: background-color 780ms cubic-bezier(0.4, 0, 0.2, 1),
-                color 780ms cubic-bezier(0.4, 0, 0.2, 1),
-                border-color 780ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+  /* Silky GPU ink-from-moon/sun View Transition (zero blur filters!) */
+  :global(html.mn-orb-ink::view-transition-old(root)),
+  :global(html.mn-orb-ink::view-transition-new(root)) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  :global(html.mn-orb-ink::view-transition-old(root)) { z-index: 1; }
+  :global(html.mn-orb-ink::view-transition-new(root)) {
+    z-index: 2;
+    will-change: clip-path;
   }
   :global(.mn-sky-overlay) {
     position: fixed;
@@ -453,11 +451,13 @@ const navLinks = [
     pointer-events: none;
     overflow: hidden;
   }
-  :global(.mn-sky-wash) {
+  :global(.mn-ink-drop) {
     position: absolute;
-    inset: 0;
-    opacity: 0;
-    will-change: opacity;
+    top: 0;
+    left: 0;
+    border-radius: 999px;
+    pointer-events: none;
+    will-change: transform, opacity;
   }
   :global(.mn-sky-sun) {
     position: absolute;
@@ -669,9 +669,6 @@ const navLinks = [
     root.className = 'mn-sky-overlay';
     root.setAttribute('aria-hidden', 'true');
 
-    const wash = document.createElement('div');
-    wash.className = 'mn-sky-wash';
-
     const stars = document.createElement('div');
     stars.className = 'mn-sky-stars';
     const starCoords = [
@@ -697,9 +694,9 @@ const navLinks = [
     moon.className = 'mn-sky-moon';
     moon.innerHTML = `<svg viewBox="0 0 80 80" width="68" height="68"><path d="M52 12 A30 30 0 1 0 68 58 A24 24 0 1 1 52 12 Z" fill="#FFF6DA"/></svg>`;
 
-    root.append(wash, stars, sun, moon);
+    root.append(stars, sun, moon);
     document.body.appendChild(root);
-    return { root, wash, stars, sun, moon };
+    return { root, stars, sun, moon };
   }
 
   function spawnBirds(root: HTMLElement, _toDark: boolean) {
@@ -738,6 +735,76 @@ const navLinks = [
     }
   }
 
+  function buildOrbInkPolygon(
+    ox: number,
+    oy: number,
+    radius: number,
+    t: number,
+    seed: number,
+    vw: number,
+    vh: number
+  ) {
+    // Lightweight 56-point organic ink polygon in % — ZERO SVG lookup, ZERO blur filter!
+    const segs = 56;
+    const p1 = seed * Math.PI * 2;
+    const p2 = seed * 11.3;
+    const p3 = seed * 23.7;
+    const rough = 0.16 + 0.13 * Math.sin(t * Math.PI);
+    const pts: string[] = [];
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const wave = 1 +
+        rough * 0.52 * Math.sin(a * 5 + p1 + t * 1.2) +
+        rough * 0.36 * Math.sin(a * 9 - p2 + t * 1.7) +
+        rough * 0.24 * Math.cos(a * 13 + p3 - t * 0.9);
+      const r = radius * wave;
+      const x = ((ox + Math.cos(a) * r) / vw) * 100;
+      const y = ((oy + Math.sin(a) * r) / vh) * 100;
+      pts.push(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
+    }
+    return `polygon(${pts.join(',')})`;
+  }
+
+  function easeOutCubic(x: number) {
+    return 1 - Math.pow(1 - x, 3);
+  }
+
+  function inkOrbPos(vw: number, vh: number, t: number, toDark: boolean) {
+    const p = easeOutCubic(Math.min(1, t / 0.85));
+    return {
+      x: vw * (0.94 - p * 0.50),
+      y: vh * ((toDark ? 0.36 : 0.40) - Math.sin(p * Math.PI * 0.62) * 0.22)
+    };
+  }
+
+  function spawnInkDroplets(root: HTMLElement, vw: number, vh: number, toDark: boolean) {
+    const color = toDark ? '#1A120D' : '#FFF4DC';
+    const glint = toDark ? 'rgba(217, 101, 24, 0.55)' : 'rgba(255, 193, 69, 0.62)';
+    const start = inkOrbPos(vw, vh, 0.08, toDark);
+    for (let i = 0; i < 14; i++) {
+      const angle = (i / 14) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+      const dist = 120 + Math.random() * 280;
+      const sz = 10 + Math.random() * 22;
+      const drop = document.createElement('span');
+      drop.className = 'mn-ink-drop';
+      drop.style.width = `${sz}px`;
+      drop.style.height = `${sz * (0.8 + Math.random() * 0.4)}px`;
+      drop.style.background = color;
+      drop.style.boxShadow = `0 0 10px ${glint}`;
+      root.appendChild(drop);
+      const ex = start.x + Math.cos(angle) * dist;
+      const ey = start.y + Math.sin(angle) * dist;
+      drop.animate(
+        [
+          { transform: `translate3d(${start.x}px, ${start.y}px, 0) scale(0.4)`, opacity: 0.9 },
+          { transform: `translate3d(${ex * 0.7 + start.x * 0.3}px, ${ey * 0.7 + start.y * 0.3}px, 0) scale(1.2)`, opacity: 0.95, offset: 0.55 },
+          { transform: `translate3d(${ex}px, ${ey}px, 0) scale(0.2)`, opacity: 0 }
+        ],
+        { duration: 760 + Math.random() * 240, delay: Math.random() * 140, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+      );
+    }
+  }
+
   function toggleTheme(_ev?: Event) {
     const isDark = document.documentElement.classList.contains('dark');
     const newTheme = isDark ? 'light' : 'dark';
@@ -758,70 +825,104 @@ const navLinks = [
     skyBusy = true;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const { root, wash, stars, sun, moon } = buildSkyOverlay();
+    const { root, stars, sun, moon } = buildSkyOverlay();
+    const seed = Math.random();
+    const duration = 1080;
 
-    // Smoothly transition the real page colors right behind the translucent sky effect
-    document.documentElement.classList.add('mn-sky-fade');
-    applyThemeState(newTheme);
+    const activeOrb = toDark ? moon : sun;
+    const initPos = inkOrbPos(vw, vh, 0, toDark);
+    activeOrb.style.transform = `translate3d(${initPos.x.toFixed(1)}px, ${initPos.y.toFixed(1)}px, 0) scale(0.88)`;
+    activeOrb.style.opacity = toDark ? '0' : '0.25';
 
+    // Setting opposite orb drifts downward off the West (left) horizon
     if (toDark) {
-      wash.style.background = 'linear-gradient(180deg, rgba(26,16,38,0.34) 0%, rgba(217,101,24,0.14) 48%, rgba(20,13,9,0.22) 100%)';
-      wash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.36 }, { opacity: 0 }], {
-        duration: 1180, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards'
+      stars.animate([{ opacity: 0 }, { opacity: 0.92, offset: 0.45 }, { opacity: 0 }], {
+        duration: 1120, easing: 'ease-in-out', fill: 'forwards'
       });
-      stars.animate([{ opacity: 0 }, { opacity: 0.95, offset: 0.48 }, { opacity: 0 }], {
-        duration: 1180, easing: 'ease-in-out', fill: 'forwards'
-      });
-      // Sun sets toward West (center → arcing down off left edge)
       sun.animate(
         [
-          { transform: `translate3d(${vw * 0.46}px, ${vh * 0.16}px, 0) scale(0.96)`, opacity: 0.95 },
-          { transform: `translate3d(${vw * 0.22}px, ${vh * 0.34}px, 0) scale(0.86)`, opacity: 0.72, offset: 0.52 },
-          { transform: `translate3d(${-vw * 0.04}px, ${vh * 0.74}px, 0) scale(0.72)`, opacity: 0 }
+          { transform: `translate3d(${vw * 0.42}px, ${vh * 0.16}px, 0) scale(0.95)`, opacity: 0.95 },
+          { transform: `translate3d(${-vw * 0.05}px, ${vh * 0.72}px, 0) scale(0.72)`, opacity: 0 }
         ],
-        { duration: 780, easing: 'cubic-bezier(0.4, 0, 0.7, 0.3)', fill: 'forwards' }
-      );
-      // Moon rises from East (right) arcing smoothly westward across the sky
-      moon.animate(
-        [
-          { transform: `translate3d(${vw * 1.02}px, ${vh * 0.48}px, 0) scale(0.84) rotate(-14deg)`, opacity: 0 },
-          { transform: `translate3d(${vw * 0.74}px, ${vh * 0.22}px, 0) scale(0.98) rotate(-4deg)`, opacity: 0.96, offset: 0.48 },
-          { transform: `translate3d(${vw * 0.44}px, ${vh * 0.15}px, 0) scale(1.04) rotate(4deg)`, opacity: 0 }
-        ],
-        { duration: 1140, delay: 80, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 680, easing: 'cubic-bezier(0.4, 0, 0.7, 0.3)', fill: 'forwards' }
       );
     } else {
-      wash.style.background = 'linear-gradient(180deg, rgba(255,231,163,0.28) 0%, rgba(255,200,106,0.18) 46%, rgba(255,246,229,0.06) 100%)';
-      wash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.38 }, { opacity: 0 }], {
-        duration: 1180, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards'
-      });
-      // Moon sets toward West (center → arcing down off left edge)
       moon.animate(
         [
-          { transform: `translate3d(${vw * 0.44}px, ${vh * 0.16}px, 0) scale(1)`, opacity: 0.92 },
-          { transform: `translate3d(${vw * 0.18}px, ${vh * 0.36}px, 0) scale(0.84)`, opacity: 0.55, offset: 0.52 },
-          { transform: `translate3d(${-vw * 0.06}px, ${vh * 0.72}px, 0) scale(0.72)`, opacity: 0 }
+          { transform: `translate3d(${vw * 0.42}px, ${vh * 0.16}px, 0) scale(1)`, opacity: 0.92 },
+          { transform: `translate3d(${-vw * 0.05}px, ${vh * 0.70}px, 0) scale(0.72)`, opacity: 0 }
         ],
-        { duration: 640, easing: 'cubic-bezier(0.4, 0, 0.7, 0.3)', fill: 'forwards' }
-      );
-      // Sun rises from East (right) arcing smoothly westward across the sky
-      sun.animate(
-        [
-          { transform: `translate3d(${vw * 1.02}px, ${vh * 0.50}px, 0) scale(0.82)`, opacity: 0.25 },
-          { transform: `translate3d(${vw * 0.70}px, ${vh * 0.22}px, 0) scale(1.06)`, opacity: 0.96, offset: 0.50 },
-          { transform: `translate3d(${vw * 0.40}px, ${vh * 0.15}px, 0) scale(1.14)`, opacity: 0 }
-        ],
-        { duration: 1140, delay: 40, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 580, easing: 'cubic-bezier(0.4, 0, 0.7, 0.3)', fill: 'forwards' }
       );
     }
 
     spawnBirds(root, toDark);
+    spawnInkDroplets(root, vw, vh, toDark);
 
-    setTimeout(() => {
-      document.documentElement.classList.remove('mn-sky-fade');
-      root.remove();
-      skyBusy = false;
-    }, 1260);
+    const updateOrbFrame = (t: number) => {
+      const pos = inkOrbPos(vw, vh, t, toDark);
+      const fadeIn = Math.min(1, t / 0.14);
+      const fadeOut = 1 - Math.max(0, (t - 0.74) / 0.26);
+      const scale = toDark ? 0.88 + 0.17 * t : 0.88 + 0.24 * t;
+      activeOrb.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+      activeOrb.style.opacity = Math.max(0, fadeIn * fadeOut).toFixed(3);
+      return pos;
+    };
+
+    const supportsVT = typeof (document as any).startViewTransition === 'function';
+    if (supportsVT) {
+      document.documentElement.classList.add('mn-orb-ink');
+      // Inject a tiny style element updated via CSS clip-path (super fast!)
+      let styleEl = document.getElementById('mn-orb-clip-style') as HTMLStyleElement | null;
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'mn-orb-clip-style';
+        document.head.appendChild(styleEl);
+      }
+      const vt = (document as any).startViewTransition(() => applyThemeState(newTheme));
+      vt.ready.then(() => {
+        const start = performance.now();
+        const step = (now: number) => {
+          const t = Math.min(1, (now - start) / duration);
+          const pos = updateOrbFrame(t);
+          const maxR = Math.max(
+            Math.hypot(pos.x, pos.y),
+            Math.hypot(vw - pos.x, pos.y),
+            Math.hypot(pos.x, vh - pos.y),
+            Math.hypot(vw - pos.x, vh - pos.y)
+          ) * 1.28;
+          // Continuous smooth cubic ease-in-out starting gently from the moving orb
+          const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const r = 16 + maxR * eased;
+          const poly = buildOrbInkPolygon(pos.x, pos.y, r, t, seed, vw, vh);
+          styleEl!.textContent = `html.mn-orb-ink::view-transition-new(root){clip-path:${poly};}`;
+          if (t < 1) {
+            requestAnimationFrame(step);
+          }
+        };
+        requestAnimationFrame(step);
+      }).catch(() => {});
+      vt.finished.finally(() => {
+        document.documentElement.classList.remove('mn-orb-ink');
+        if (styleEl) styleEl.textContent = '';
+        root.remove();
+        skyBusy = false;
+      });
+    } else {
+      applyThemeState(newTheme);
+      const start = performance.now();
+      const stepOrb = (now: number) => {
+        const t = Math.min(1, (now - start) / duration);
+        updateOrbFrame(t);
+        if (t < 1) {
+          requestAnimationFrame(stepOrb);
+        } else {
+          root.remove();
+          skyBusy = false;
+        }
+      };
+      requestAnimationFrame(stepOrb);
+    }
   }
 
   themeToggleBtn?.addEventListener('click', toggleTheme);
