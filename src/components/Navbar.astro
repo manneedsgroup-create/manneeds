@@ -108,6 +108,7 @@ const navLinks = [
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
         </svg>
+        <span class="nav-account-label" id="nav-account-label" hidden></span>
       </a>
 
       <!-- Mobile Hamburger Toggle -->
@@ -262,6 +263,22 @@ const navLinks = [
   }
   .nav-ai-btn:hover { background: var(--bg-tint-orange); }
   .nav-ai-btn[hidden] { display: none !important; }
+  .account-nav-btn {
+    gap: .38rem;
+  }
+  .account-nav-btn.has-user {
+    padding: .38rem .78rem;
+    border-color: var(--mn-primary);
+    color: var(--mn-primary);
+    font: 650 .76rem var(--font-body);
+  }
+  .nav-account-label {
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nav-account-label[hidden] { display: none !important; }
   .cart-btn {
     gap: .46rem;
     position: relative;
@@ -1121,38 +1138,85 @@ const navLinks = [
     }
   });
 
-  // Sync Account button state with Supabase Auth & Firebase Phone Auth
+  // Sync Account button state with Supabase Auth & Firebase Google Auth
   import { supabase as sbAuth, isSupabaseConfigured as sbReady } from '../lib/supabase';
   import { firebaseAuth, onAuthStateChanged } from '../lib/firebase';
-  async function syncNavAuth() {
-    if (!sbReady) return;
-    const { data: { session } } = await sbAuth.auth.getSession();
-    const fbUser = firebaseAuth.currentUser;
+  import { deriveUsername, getCustomerProfile } from '../lib/db';
+
+  function paintNavGreeting(username: string | null) {
     const navAccBtn = document.getElementById('nav-account-btn');
+    const navAccLabel = document.getElementById('nav-account-label');
     const mobAccLink = document.getElementById('mobile-account-link');
-    const activeName = session?.user
-      ? (session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.phone || 'Account')
-      : fbUser
-        ? (fbUser.displayName || fbUser.email || fbUser.phoneNumber || 'Account')
-        : null;
-    if (activeName) {
-      const first = String(activeName).split(' ')[0];
+    const clean = (username || '').trim();
+    if (clean) {
       if (navAccBtn) {
-        navAccBtn.title = `Signed in as ${activeName}`;
-        navAccBtn.style.borderColor = 'var(--mn-primary)';
-        navAccBtn.style.color = 'var(--mn-primary)';
+        navAccBtn.classList.add('has-user');
+        navAccBtn.title = `Hi ${clean} · My Account`;
+        navAccBtn.setAttribute('aria-label', `Hi ${clean}, open account`);
+        navAccBtn.style.borderColor = '';
+        navAccBtn.style.color = '';
+      }
+      if (navAccLabel) {
+        navAccLabel.textContent = `Hi ${clean}`;
+        navAccLabel.hidden = false;
       }
       if (mobAccLink) {
         const name = document.createElement('span');
         const verified = document.createElement('span');
-        name.textContent = `My Account (${first})`;
+        name.textContent = `Hi ${clean}`;
         verified.className = 'nav-badge';
-        verified.textContent = 'Verified';
+        verified.textContent = 'Account';
         mobAccLink.replaceChildren(name, verified);
+      }
+    } else {
+      if (navAccBtn) {
+        navAccBtn.classList.remove('has-user');
+        navAccBtn.title = 'Sign In / My Account';
+        navAccBtn.setAttribute('aria-label', 'Customer Account');
+      }
+      if (navAccLabel) {
+        navAccLabel.textContent = '';
+        navAccLabel.hidden = true;
+      }
+      if (mobAccLink) {
+        const label = document.createElement('span');
+        label.textContent = 'My Account';
+        mobAccLink.replaceChildren(label);
       }
     }
   }
+
+  let navProfileSeq = 0;
+  async function syncNavAuth() {
+    if (!sbReady) return;
+    const seq = ++navProfileSeq;
+    const { data: { session } } = await sbAuth.auth.getSession();
+    const fbUser = firebaseAuth.currentUser;
+    if (!session?.user && !fbUser) {
+      try { localStorage.removeItem('manneeds_username'); } catch {}
+      paintNavGreeting(null);
+      return;
+    }
+    let cached = '';
+    try { cached = localStorage.getItem('manneeds_username') || ''; } catch {}
+    const fallbackName = session?.user
+      ? (session.user.user_metadata?.full_name || session.user.user_metadata?.name || '')
+      : (fbUser?.displayName || '');
+    const fallbackEmail = session?.user?.email || fbUser?.email || '';
+    paintNavGreeting(deriveUsername(cached, fallbackName, fallbackEmail) || 'Friend');
+
+    const profile = await getCustomerProfile();
+    if (seq !== navProfileSeq || !profile) return;
+    const resolved = deriveUsername(profile.username, profile.full_name || fallbackName, profile.email || fallbackEmail);
+    if (resolved) paintNavGreeting(resolved);
+  }
+
   syncNavAuth();
   sbAuth.auth.onAuthStateChange(() => syncNavAuth());
   onAuthStateChanged(firebaseAuth, () => syncNavAuth());
+  window.addEventListener('manneeds-profile-changed', (ev: Event) => {
+    const u = (ev as CustomEvent<{ username?: string }>).detail?.username;
+    if (u) paintNavGreeting(u);
+    else syncNavAuth();
+  });
 </script>

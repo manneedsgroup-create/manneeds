@@ -98,6 +98,10 @@ import MainLayout from '../layouts/MainLayout.astro';
             <h2>Account &amp; Delivery Preferences</h2>
             <p class="dash-card-sub">Manage your contact, delivery address, dietary preferences &amp; alerts.</p>
             <form id="profile-save-form" class="dash-form" autocomplete="on">
+              <div class="dash-field">
+                <label for="prof-username">Username <span style="font-weight:400;color:var(--text-muted);">(shown as “Hi username” across web &amp; app)</span></label>
+                <input type="text" id="prof-username" name="username" autocomplete="nickname" maxlength="40" placeholder="e.g. Arnab" />
+              </div>
               <div class="dash-form-row-2">
                 <div class="dash-field">
                   <label for="prof-name">Full Name</label>
@@ -718,6 +722,7 @@ import MainLayout from '../layouts/MainLayout.astro';
   const btnSignOut = document.getElementById('btn-signout');
 
   const profileForm = document.getElementById('profile-save-form') as HTMLFormElement | null;
+  const profUsername = document.getElementById('prof-username') as HTMLInputElement | null;
   const profName = document.getElementById('prof-name') as HTMLInputElement | null;
   const profEmail = document.getElementById('prof-email') as HTMLInputElement | null;
   const profPhone = document.getElementById('prof-phone') as HTMLInputElement | null;
@@ -809,6 +814,7 @@ import MainLayout from '../layouts/MainLayout.astro';
       }
       localStorage.removeItem('manneeds_membership_v1');
       localStorage.removeItem('manneeds_has_ordered');
+      localStorage.removeItem('manneeds_username');
       await Promise.allSettled([supabase.auth.signOut(), fbSignOut(firebaseAuth)]);
       window.location.href = '/delete-account?deleted=1';
     } catch (err: any) {
@@ -862,6 +868,7 @@ import MainLayout from '../layouts/MainLayout.astro';
       if (phone) localStorage.removeItem(`manneeds_phone_profile_${phone}`);
       localStorage.removeItem('manneeds_membership_v1');
       localStorage.removeItem('manneeds_has_ordered');
+      localStorage.removeItem('manneeds_username');
     } catch {}
     await Promise.allSettled([supabase.auth.signOut(), fbSignOut(firebaseAuth)]);
     window.location.reload();
@@ -876,6 +883,7 @@ import MainLayout from '../layouts/MainLayout.astro';
       saveBtn.textContent = 'Saving…';
     }
     const res = await updateCustomerProfile({
+      username: profUsername?.value || '',
       full_name: profName?.value || '',
       email: profEmail?.value || '',
       phone: profPhone?.value || '',
@@ -893,6 +901,8 @@ import MainLayout from '../layouts/MainLayout.astro';
     if (saveBtn) {
       saveBtn.disabled = false;
       if (res.success) {
+        const shown = (profUsername?.value || '').trim() || (profName?.value || '').trim().split(/\s+/)[0];
+        if (shown && dashName) dashName.textContent = `Hi ${shown}`;
         saveBtn.classList.add('mn-btn-done');
         saveBtn.textContent = '✓ Saved';
         setTimeout(() => {
@@ -1119,6 +1129,11 @@ import MainLayout from '../layouts/MainLayout.astro';
       user?.user_metadata?.full_name ||
       user?.user_metadata?.name ||
       (fbUser?.phoneNumber ? `Customer (${fbUser.phoneNumber})` : 'ManNeeds Customer');
+    const resolvedUsername =
+      (profile?.username || '').trim() ||
+      (fbUser?.displayName || user?.user_metadata?.full_name || user?.user_metadata?.name || profile?.full_name || '').trim().split(/\s+/)[0] ||
+      ((fbUser?.email || user?.email || '').includes('@') ? (fbUser?.email || user?.email || '').split('@')[0] : '') ||
+      'Friend';
     const isGoogle = Boolean(
       fbUser?.email ||
       profile?.provider === 'google' ||
@@ -1127,7 +1142,7 @@ import MainLayout from '../layouts/MainLayout.astro';
     currentMembershipAutoRenew = Boolean(profile?.membership_auto_renew);
     const providerLabel = '✓ Google Verified';
 
-    if (dashName) dashName.textContent = displayName;
+    if (dashName) dashName.textContent = `Hi ${resolvedUsername}`;
     if (dashProvider) dashProvider.textContent = providerLabel;
     if (dashContact) dashContact.textContent = fbUser?.email || user?.email || fbUser?.phoneNumber || user?.phone || profile?.phone || 'Verified Account';
     if (dashAvatar) {
@@ -1138,10 +1153,11 @@ import MainLayout from '../layouts/MainLayout.astro';
         image.alt = displayName;
         dashAvatar.replaceChildren(image);
       } else {
-        dashAvatar.textContent = displayName.charAt(0).toUpperCase();
+        dashAvatar.textContent = resolvedUsername.charAt(0).toUpperCase();
       }
     }
 
+    if (profUsername) profUsername.value = profile?.username || resolvedUsername;
     if (profName) profName.value = profile?.full_name || fbUser?.displayName || user?.user_metadata?.full_name || '';
     if (profEmail) profEmail.value = profile?.email || fbUser?.email || user?.email || '';
     if (profPhone) profPhone.value = (profile?.phone || fbUser?.phoneNumber || user?.phone || '').replace(/^\+91/, '');

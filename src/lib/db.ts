@@ -1126,9 +1126,23 @@ export async function submitReview(review: Omit<Review, 'id' | 'created_at'>): P
 }
 
 const firebaseProfileColumns = [
-  'firebase_uid', 'full_name', 'email', 'phone', 'avatar_url', 'provider', 'shipping_address', 'landmark',
+  'firebase_uid', 'username', 'full_name', 'email', 'phone', 'avatar_url', 'provider', 'shipping_address', 'landmark',
   'address_type', 'city', 'state', 'pincode', 'alt_phone', 'dietary_pref', 'whatsapp_opt_in', 'gstin'
 ].join(',');
+
+export function deriveUsername(
+  username?: string | null,
+  fallbackName?: string | null,
+  email?: string | null
+): string {
+  const custom = (username || '').trim();
+  if (custom) return custom.slice(0, 40);
+  const full = (fallbackName || '').trim();
+  if (full) return full.split(/\s+/)[0].slice(0, 40);
+  const mail = (email || '').trim();
+  if (mail.includes('@')) return mail.split('@')[0].slice(0, 40);
+  return '';
+}
 
 const customerOrderColumns = 'id,customer_name,customer_phone,customer_email,shipping_address,city,state,pincode,payment_method,payment_status,subtotal,discount_amount,discount_code,shipping_fee,total_amount,items,status,awb_code,courier_name,tracking_url,created_at';
 
@@ -1153,13 +1167,18 @@ export async function getCustomerProfile(): Promise<CustomerProfile | null> {
         : client.from('customer_profiles').select(firebaseProfileColumns).eq('firebase_uid', fallback.id).maybeSingle(),
       client.from('harvest_memberships').select('tier,expires_at,auto_renew').maybeSingle()
     ]);
-    return {
+    const merged: CustomerProfile = {
       ...fallback,
       ...profile,
       membership_tier: membership?.tier || null,
       membership_expires_at: membership?.expires_at || null,
       membership_auto_renew: Boolean(membership?.auto_renew)
     };
+    const resolvedUsername = deriveUsername(merged.username, merged.full_name, merged.email);
+    if (resolvedUsername && typeof window !== 'undefined') {
+      try { localStorage.setItem('manneeds_username', resolvedUsername); } catch {}
+    }
+    return merged;
   } catch {
     return null;
   }
@@ -1169,7 +1188,9 @@ export async function updateCustomerProfile(updates: Partial<CustomerProfile>): 
   try {
     const account = await getAccountSession();
     if (!account) return { success: false, message: 'Please sign in first.' };
+    const cleanUsername = (updates.username || '').trim().slice(0, 40);
     const base = {
+      username: cleanUsername || null,
       full_name: updates.full_name?.trim() || null,
       phone: updates.phone?.trim() || null,
       shipping_address: updates.shipping_address?.trim() || null,
@@ -1193,9 +1214,21 @@ export async function updateCustomerProfile(updates: Partial<CustomerProfile>): 
         whatsapp_opt_in: updates.whatsapp_opt_in ?? true,
         gstin: updates.gstin?.trim().toUpperCase() || null
       }, { onConflict: 'firebase_uid' });
+    if (!error && typeof window !== 'undefined') {
+      const resolved = deriveUsername(
+        cleanUsername,
+        updates.full_name || account.firebaseUser?.displayName || account.session?.user?.user_metadata?.full_name,
+        updates.email || account.firebaseUser?.email || account.session?.user?.email
+      );
+      try {
+        if (resolved) localStorage.setItem('manneeds_username', resolved);
+        else localStorage.removeItem('manneeds_username');
+      } catch {}
+      window.dispatchEvent(new CustomEvent('manneeds-profile-changed', { detail: { username: resolved } }));
+    }
     return error
       ? { success: false, message: error.message }
-      : { success: true, message: 'Delivery details saved to your account.' };
+      : { success: true, message: 'Account details & username saved!' };
   } catch {
     return { success: false, message: 'Could not save your profile. Please sign in again.' };
   }

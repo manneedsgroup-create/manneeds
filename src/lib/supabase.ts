@@ -123,6 +123,7 @@ export interface Review {
 
 export interface CustomerProfile {
   id: string;
+  username?: string;
   full_name?: string;
   email?: string;
   phone?: string;
