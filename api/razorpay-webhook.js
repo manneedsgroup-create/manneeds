@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { database, razorpaySettings, reconcilePayment, syncSubscriptionRenewal } from '../server/checkout.js';
+import { cancelPendingOrder, database, razorpaySettings, reconcilePayment, syncSubscriptionRenewal } from '../server/checkout.js';
 import { autoSendOrderWhatsAppInvoice } from '../server/send-whatsapp-invoice.js';
 
 export default {
@@ -42,6 +42,26 @@ export default {
           return new Response(null, { status: ['pending_payment', 'expired'].includes(result.status) ? 503 : 200 });
         }
         await syncSubscriptionRenewal(db, subId, gateway);
+        return new Response(null, { status: 200 });
+      }
+
+      // Auto-delete unpaid pending_payment orders on failed payment
+      // (cancelPendingOrder checks Razorpay first so a paid retry is never deleted)
+      if (evName === 'payment.failed') {
+        const failedOrderId = event.payload?.payment?.entity?.order_id;
+        if (typeof failedOrderId !== 'string' || !failedOrderId.startsWith('order_')) {
+          return new Response(null, { status: 200 });
+        }
+        const { data: failedOrder, error: failedErr } = await db.from('orders').select('*')
+          .eq('gateway_order_id', failedOrderId).eq('payment_method', 'online_upi').maybeSingle();
+        if (failedErr) throw failedErr;
+        if (!failedOrder || failedOrder.status !== 'pending_payment' || failedOrder.payment_status !== 'pending') {
+          return new Response(null, { status: 200 });
+        }
+        const result = await cancelPendingOrder(db, failedOrder, gateway);
+        if (result?.status === 'confirmed' && result.order_id) {
+          await autoSendOrderWhatsAppInvoice(result.order_id);
+        }
         return new Response(null, { status: 200 });
       }
 
