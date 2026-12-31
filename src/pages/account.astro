@@ -179,6 +179,76 @@ import MainLayout from '../layouts/MainLayout.astro';
             </form>
           </div>
 
+          <!-- Saved Addresses (Multi-address book for one-tap checkout) -->
+          <div class="dashboard-card" id="saved-addresses-card">
+            <div class="orders-card-header">
+              <div>
+                <h2>Saved Addresses</h2>
+                <p class="dash-card-sub">Select any address in your bag for one-tap checkout without retyping.</p>
+              </div>
+              <button type="button" id="btn-add-address" class="btn btn-secondary" style="padding: 0.45rem 0.9rem; font-size: 0.8rem;">+ Add Address</button>
+            </div>
+            <div id="saved-addresses-list" class="orders-list"></div>
+            <form id="addr-editor-form" class="dash-form" hidden style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+              <input type="hidden" id="addr-edit-id" value="" />
+              <div class="dash-form-row-2">
+                <div class="dash-field">
+                  <label for="addr-label">Label</label>
+                  <select id="addr-label" class="dash-select">
+                    <option value="Home">🏠 Home</option>
+                    <option value="Work">🏢 Work / Office</option>
+                    <option value="Other">📍 Other</option>
+                  </select>
+                </div>
+                <div class="dash-field">
+                  <label for="addr-full-name">Full Name *</label>
+                  <input type="text" id="addr-full-name" required placeholder="Recipient name" />
+                </div>
+              </div>
+              <div class="dash-form-row-2">
+                <div class="dash-field">
+                  <label for="addr-phone">Mobile *</label>
+                  <input type="tel" id="addr-phone" required maxlength="10" inputmode="numeric" placeholder="10-digit mobile" />
+                </div>
+                <div class="dash-field">
+                  <label for="addr-email">Email (optional)</label>
+                  <input type="email" id="addr-email" placeholder="you@example.com" />
+                </div>
+              </div>
+              <div class="dash-field">
+                <label for="addr-street">Delivery Address *</label>
+                <textarea id="addr-street" required rows="2" placeholder="House/Flat, Street, Area"></textarea>
+              </div>
+              <div class="dash-field">
+                <label for="addr-landmark">Landmark (optional)</label>
+                <input type="text" id="addr-landmark" placeholder="e.g. Near Metro Gate 2" />
+              </div>
+              <div class="dash-form-row">
+                <div class="dash-field">
+                  <label for="addr-pincode">Pincode *</label>
+                  <input type="text" id="addr-pincode" required maxlength="6" inputmode="numeric" placeholder="6-digit pin" />
+                </div>
+                <div class="dash-field">
+                  <label for="addr-city">City *</label>
+                  <input type="text" id="addr-city" required placeholder="City" />
+                </div>
+                <div class="dash-field">
+                  <label for="addr-state">State *</label>
+                  <input type="text" id="addr-state" required placeholder="State" />
+                </div>
+              </div>
+              <label class="dash-checkbox-row">
+                <input type="checkbox" id="addr-is-default" />
+                <span>Set as default delivery address</span>
+              </label>
+              <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+                <button type="submit" id="btn-addr-save" class="btn btn-primary">Save Address</button>
+                <button type="button" id="btn-addr-cancel" class="btn btn-secondary">Cancel</button>
+              </div>
+              <div id="addr-status-msg" class="auth-status-box" style="display: none;"></div>
+            </form>
+          </div>
+
           <!-- Order History -->
           <div class="dashboard-card">
             <div class="orders-card-header">
@@ -692,7 +762,8 @@ import MainLayout from '../layouts/MainLayout.astro';
 
 <script>
   import { supabase, isSupabaseConfigured } from '../lib/supabase';
-  import { getCustomerProfile, updateCustomerProfile, getCustomerOrders } from '../lib/db';
+  import { getCustomerProfile, updateCustomerProfile, getCustomerOrders, getSavedAddresses, saveSavedAddress, deleteSavedAddress, setDefaultSavedAddress } from '../lib/db';
+  import type { SavedAddress } from '../lib/supabase';
   import { cancelCheckout, cancelMembershipAutoRenew, getPendingCheckout, orderReference, placeCheckout, verifyCheckout, clearPendingCheckout } from '../lib/checkout';
   import { escapeHtml, safeMediaUrl } from '../lib/html';
   import { getAccountSession } from '../lib/accountSession';
@@ -1172,6 +1243,7 @@ import MainLayout from '../layouts/MainLayout.astro';
     if (profGstin) profGstin.value = profile?.gstin || '';
     if (profWaOptin) profWaOptin.checked = profile?.whatsapp_opt_in !== false;
     renderMembershipUI(profile);
+    await loadSavedAddressesUI(profile, fbUser);
 
     const orders = await getCustomerOrders();
     if (ordersList) {
@@ -1236,5 +1308,144 @@ import MainLayout from '../layouts/MainLayout.astro';
         if (profState) profState.value = po.State || profState.value;
       }
     } catch {}
+  });
+
+  // Saved Addresses CRUD (synced across website & app)
+  const savedAddrListEl = document.getElementById('saved-addresses-list');
+  const btnAddAddress = document.getElementById('btn-add-address');
+  const addrEditorForm = document.getElementById('addr-editor-form') as HTMLFormElement | null;
+  const addrEditId = document.getElementById('addr-edit-id') as HTMLInputElement | null;
+  const addrLabel = document.getElementById('addr-label') as HTMLSelectElement | null;
+  const addrFullName = document.getElementById('addr-full-name') as HTMLInputElement | null;
+  const addrPhone = document.getElementById('addr-phone') as HTMLInputElement | null;
+  const addrEmail = document.getElementById('addr-email') as HTMLInputElement | null;
+  const addrStreet = document.getElementById('addr-street') as HTMLTextAreaElement | null;
+  const addrLandmark = document.getElementById('addr-landmark') as HTMLInputElement | null;
+  const addrPincode = document.getElementById('addr-pincode') as HTMLInputElement | null;
+  const addrCity = document.getElementById('addr-city') as HTMLInputElement | null;
+  const addrState = document.getElementById('addr-state') as HTMLInputElement | null;
+  const addrIsDefault = document.getElementById('addr-is-default') as HTMLInputElement | null;
+  const btnAddrCancel = document.getElementById('btn-addr-cancel');
+  const btnAddrSave = document.getElementById('btn-addr-save') as HTMLButtonElement | null;
+  const addrStatusMsg = document.getElementById('addr-status-msg');
+
+  let cachedSavedAddresses: SavedAddress[] = [];
+
+  function openAddrEditor(existing?: SavedAddress) {
+    if (!addrEditorForm) return;
+    addrEditorForm.hidden = false;
+    if (addrStatusMsg) addrStatusMsg.style.display = 'none';
+    if (addrEditId) addrEditId.value = existing?.id || '';
+    if (addrLabel) addrLabel.value = existing?.label || 'Home';
+    if (addrFullName) addrFullName.value = existing?.full_name || profName?.value || '';
+    if (addrPhone) addrPhone.value = (existing?.phone || profPhone?.value || '').replace(/\D/g, '').slice(-10);
+    if (addrEmail) addrEmail.value = existing?.email || profEmail?.value || '';
+    if (addrStreet) addrStreet.value = existing?.address || '';
+    if (addrLandmark) addrLandmark.value = existing?.landmark || '';
+    if (addrPincode) addrPincode.value = existing?.pincode || '';
+    if (addrCity) addrCity.value = existing?.city || '';
+    if (addrState) addrState.value = existing?.state || '';
+    if (addrIsDefault) addrIsDefault.checked = existing ? Boolean(existing.is_default) : cachedSavedAddresses.length === 0;
+    addrEditorForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  async function loadSavedAddressesUI(_profile?: any, _fbUser?: any) {
+    if (!savedAddrListEl) return;
+    const addrs = await getSavedAddresses();
+    cachedSavedAddresses = addrs;
+    if (!addrs.length) {
+      savedAddrListEl.innerHTML = `<p class="orders-empty">No saved addresses yet. Click <strong>+ Add Address</strong> for one-tap checkout.</p>`;
+      return;
+    }
+    savedAddrListEl.innerHTML = addrs.map((a) => `
+      <div class="order-history-item">
+        <div class="order-history-top">
+          <span class="order-history-id">${escapeHtml(a.label || 'Home')}${a.is_default ? ' <span class="verified-pill" style="margin-left:6px;">DEFAULT</span>' : ''}</span>
+          <span style="display:flex;gap:0.65rem;align-items:center;">
+            ${!a.is_default ? `<button type="button" class="order-review-link" style="background:none;border:0;cursor:pointer;" data-addr-default="${escapeHtml(a.id)}">Set Default</button>` : ''}
+            <button type="button" class="order-review-link" style="background:none;border:0;cursor:pointer;" data-addr-edit="${escapeHtml(a.id)}">Edit</button>
+            <button type="button" class="order-review-link" style="background:none;border:0;cursor:pointer;color:#ef4444;" data-addr-del="${escapeHtml(a.id)}">Delete</button>
+          </span>
+        </div>
+        <div class="order-history-meta"><strong>${escapeHtml(a.full_name)}</strong> · ${escapeHtml(a.phone)}</div>
+        <div class="order-history-meta">${escapeHtml(a.address)}${a.landmark ? `, ${escapeHtml(a.landmark)}` : ''} · ${escapeHtml(a.city)}, ${escapeHtml(a.state)} - ${escapeHtml(a.pincode)}</div>
+      </div>
+    `).join('');
+
+    savedAddrListEl.querySelectorAll<HTMLButtonElement>('[data-addr-default]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        if (b.dataset.addrDefault) {
+          await setDefaultSavedAddress(b.dataset.addrDefault);
+          await loadSavedAddressesUI();
+        }
+      });
+    });
+    savedAddrListEl.querySelectorAll<HTMLButtonElement>('[data-addr-edit]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const found = cachedSavedAddresses.find((x) => x.id === b.dataset.addrEdit);
+        if (found) openAddrEditor(found);
+      });
+    });
+    savedAddrListEl.querySelectorAll<HTMLButtonElement>('[data-addr-del]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        if (b.dataset.addrDel && confirm('Delete this saved address?')) {
+          await deleteSavedAddress(b.dataset.addrDel);
+          await loadSavedAddressesUI();
+        }
+      });
+    });
+  }
+
+  btnAddAddress?.addEventListener('click', () => openAddrEditor());
+  btnAddrCancel?.addEventListener('click', () => {
+    if (addrEditorForm) addrEditorForm.hidden = true;
+  });
+
+  addrPincode?.addEventListener('input', async () => {
+    const pin = addrPincode.value.replace(/\D/g, '');
+    if (pin.length !== 6) return;
+    try {
+      const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+      const json = await res.json();
+      const po = json?.[0]?.PostOffice?.[0];
+      if (po) {
+        if (addrCity && !addrCity.value.trim()) addrCity.value = po.District || po.Block || '';
+        if (addrState && !addrState.value.trim()) addrState.value = po.State || '';
+      }
+    } catch {}
+  });
+
+  addrEditorForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (btnAddrSave) {
+      btnAddrSave.disabled = true;
+      btnAddrSave.textContent = 'Saving…';
+    }
+    const res = await saveSavedAddress({
+      id: addrEditId?.value || undefined,
+      label: addrLabel?.value || 'Home',
+      full_name: addrFullName?.value || '',
+      phone: addrPhone?.value || '',
+      email: addrEmail?.value || null,
+      address: addrStreet?.value || '',
+      landmark: addrLandmark?.value || null,
+      pincode: addrPincode?.value || '',
+      city: addrCity?.value || '',
+      state: addrState?.value || '',
+      is_default: addrIsDefault?.checked ?? false
+    });
+    if (btnAddrSave) {
+      btnAddrSave.disabled = false;
+      btnAddrSave.textContent = 'Save Address';
+    }
+    if (addrStatusMsg) {
+      addrStatusMsg.style.display = 'block';
+      addrStatusMsg.className = `auth-status-box ${res.success ? 'success' : 'error'}`;
+      addrStatusMsg.textContent = res.message;
+    }
+    if (res.success) {
+      await loadSavedAddressesUI();
+      if (addrEditorForm) addrEditorForm.hidden = true;
+    }
   });
 </script>

@@ -88,6 +88,19 @@
           </div>
         </div>
 
+        <!-- Inline Saved Address Selector (One-Tap Checkout — no popup form every time!) -->
+        <div class="cart-addr-box" id="cart-addr-box" hidden>
+          <div class="cart-addr-head">
+            <span class="cart-addr-title">Deliver to</span>
+            <span class="cart-addr-links">
+              <button type="button" class="cart-addr-link" id="cart-addr-edit-btn">Edit</button>
+              <button type="button" class="cart-addr-link accent" id="cart-addr-new-btn">+ New</button>
+            </span>
+          </div>
+          <div class="cart-addr-list" id="cart-addr-list"></div>
+          <p class="cart-inline-err" id="cart-direct-err" hidden></p>
+        </div>
+
         <!-- Action Buttons -->
         <button type="button" class="btn checkout-btn mn-buddy-btn" id="checkout-btn" data-mood="idle">
           <span class="mn-buddy-inner">
@@ -223,6 +236,19 @@
                 <input type="text" id="checkout-state" name="state" required placeholder="e.g. Karnataka" autocomplete="address-level1" />
               </div>
             </div>
+            <div class="form-group">
+              <label for="checkout-addr-label">Address Label</label>
+              <select id="checkout-addr-label" name="address_label">
+                <option value="Home">Home</option>
+                <option value="Work">Work</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <label class="checkout-save-addr-row" id="checkout-save-addr-wrap" hidden>
+              <input type="checkbox" id="checkout-save-addr" checked />
+              <span>Save this address to my account for one-tap checkout</span>
+            </label>
+            <input type="hidden" id="checkout-addr-id" value="" />
           </div>
 
           <!-- Payment Method -->
@@ -1772,6 +1798,83 @@
   }
   .cart-footer { padding-bottom: max(.8rem, env(safe-area-inset-bottom)); }
   .cart-trust-footer { margin-top: .48rem; }
+  .cart-addr-box {
+    margin: .55rem 0 .65rem;
+    padding-top: .5rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .cart-addr-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .38rem;
+  }
+  .cart-addr-title {
+    font-size: .74rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+  .cart-addr-links { display: inline-flex; gap: .55rem; }
+  .cart-addr-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: 700 .72rem var(--font-body);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .cart-addr-link.accent { color: var(--text-accent); }
+  .cart-addr-list {
+    display: flex;
+    gap: .42rem;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .cart-addr-chip {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    padding: .36rem .65rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-medium);
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    cursor: pointer;
+    text-align: left;
+    max-width: 190px;
+  }
+  .cart-addr-chip strong { font-size: .72rem; font-weight: 800; line-height: 1.1; }
+  .cart-addr-chip span {
+    font-size: .64rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 165px;
+  }
+  .cart-addr-chip.active {
+    border-color: var(--text-accent);
+    background: var(--bg-tint-orange);
+  }
+  .cart-addr-chip.active strong { color: var(--text-accent); }
+  .cart-inline-err {
+    margin: .4rem 0 0;
+    font-size: .72rem;
+    font-weight: 600;
+    color: #ef4444;
+  }
+  .checkout-save-addr-row {
+    display: flex;
+    align-items: center;
+    gap: .48rem;
+    margin-top: .55rem;
+    font-size: .76rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .checkout-save-addr-row[hidden] { display: none !important; }
   .cart-empty-state h4 { font: 400 2.6rem/1 var(--font-editorial); }
   .cart-items-wrap { min-height: 0; }
   @media (max-height: 630px) {
@@ -2414,29 +2517,6 @@
     });
   }
 
-  // Proceed to Checkout Button Click
-  if (checkoutBtn) {
-    checkoutBtn.addEventListener('click', () => {
-      if (cart.length === 0) {
-        alert('Your box is empty! Add products to proceed.');
-        return;
-      }
-      switchView('checkout');
-      checkoutBackBtn?.focus({ preventScroll: true });
-      try {
-        const { finalTotal } = calculateCartTotals();
-        const numItems = cart.reduce((s, i) => s + i.quantity, 0);
-        (window as any).mnTrack?.('InitiateCheckout', {
-          content_ids: cart.map((i) => String(i.id)),
-          content_type: 'product',
-          num_items: numItems,
-          value: finalTotal,
-          currency: 'INR'
-        });
-      } catch {}
-    });
-  }
-
   // Prepaid checkout only (Razorpay UPI / Cards)
   const paymentRadios = document.querySelectorAll<HTMLInputElement>('input[name="payment_method"]');
   paymentRadios.forEach((radio) => {
@@ -2497,6 +2577,25 @@
       if (checkoutSpinner) checkoutSpinner.style.display = 'flex';
 
       try {
+        if (cartFbAuth.currentUser && checkoutSaveAddr?.checked) {
+          saveSavedAddress({
+            id: checkoutAddrId?.value || undefined,
+            label: checkoutAddrLabel?.value || 'Home',
+            full_name: name,
+            phone,
+            email: email || null,
+            address,
+            pincode,
+            city,
+            state,
+            is_default: savedAddrList.length === 0
+          }).then((r) => {
+            if (r.address?.id) {
+              selectedAddrId = r.address.id;
+              try { localStorage.setItem('manneeds_selected_addr_id', r.address.id); } catch {}
+            }
+          }).catch(() => {});
+        }
         const result = await placeCheckout({
           customer_name: name,
           customer_phone: phone,
@@ -2652,7 +2751,8 @@
   renderCart();
 
   // Auto-fill checkout fields when customer is signed in with Google
-  import { getCustomerProfile } from '../lib/db';
+  import { getCustomerProfile, getSavedAddresses, saveSavedAddress } from '../lib/db';
+  import type { SavedAddress } from '../lib/supabase';
   import { supabase as cartSupabase, isSupabaseConfigured as cartSbReady } from '../lib/supabase';
   import {
     firebaseAuth as cartFbAuth,
@@ -2679,17 +2779,134 @@
     }
   });
 
+  const cartAddrBox = document.getElementById('cart-addr-box');
+  const cartAddrList = document.getElementById('cart-addr-list');
+  const cartAddrEditBtn = document.getElementById('cart-addr-edit-btn');
+  const cartAddrNewBtn = document.getElementById('cart-addr-new-btn');
+  const cartDirectErr = document.getElementById('cart-direct-err');
+  const checkoutSaveAddrWrap = document.getElementById('checkout-save-addr-wrap');
+  const checkoutSaveAddr = document.getElementById('checkout-save-addr') as HTMLInputElement | null;
+  const checkoutAddrLabel = document.getElementById('checkout-addr-label') as HTMLSelectElement | null;
+  const checkoutAddrId = document.getElementById('checkout-addr-id') as HTMLInputElement | null;
+
+  let savedAddrList: SavedAddress[] = [];
+  let selectedAddrId: string | null = null;
+  let forceOpenForm = false;
+  try { selectedAddrId = localStorage.getItem('manneeds_selected_addr_id'); } catch {}
+
+  function getSelectedSavedAddress(): SavedAddress | null {
+    if (!savedAddrList.length) return null;
+    return (
+      savedAddrList.find((a) => a.id === selectedAddrId) ||
+      savedAddrList.find((a) => a.is_default) ||
+      savedAddrList[0]
+    );
+  }
+
+  function isValidAddr(a: SavedAddress | null): a is SavedAddress {
+    if (!a) return false;
+    return Boolean(
+      a.full_name?.trim() &&
+      /^[6-9]\d{9}$/.test((a.phone || '').replace(/\D/g, '').slice(-10)) &&
+      a.address?.trim() &&
+      /^\d{6}$/.test((a.pincode || '').replace(/\D/g, '')) &&
+      a.city?.trim() &&
+      a.state?.trim()
+    );
+  }
+
+  function fillFormFromAddress(a: SavedAddress | null) {
+    const nameEl = document.getElementById('checkout-name') as HTMLInputElement | null;
+    const phoneEl = document.getElementById('checkout-phone') as HTMLInputElement | null;
+    const emailEl = document.getElementById('checkout-email') as HTMLInputElement | null;
+    const addrEl = document.getElementById('checkout-address') as HTMLTextAreaElement | null;
+    const pinEl = document.getElementById('checkout-pincode') as HTMLInputElement | null;
+    const cityEl = document.getElementById('checkout-city') as HTMLInputElement | null;
+    const stateEl = document.getElementById('checkout-state') as HTMLInputElement | null;
+    if (a) {
+      if (checkoutAddrId) checkoutAddrId.value = a.id;
+      if (checkoutAddrLabel) checkoutAddrLabel.value = a.label || 'Home';
+      if (nameEl) nameEl.value = a.full_name || '';
+      if (phoneEl) phoneEl.value = (a.phone || '').replace(/\D/g, '').slice(-10);
+      if (emailEl) emailEl.value = a.email || '';
+      if (addrEl) addrEl.value = a.address || '';
+      if (pinEl) pinEl.value = a.pincode || '';
+      if (cityEl) cityEl.value = a.city || '';
+      if (stateEl) stateEl.value = a.state || '';
+    } else {
+      if (checkoutAddrId) checkoutAddrId.value = '';
+      if (checkoutAddrLabel) checkoutAddrLabel.value = 'Home';
+      if (addrEl) addrEl.value = '';
+      if (pinEl) pinEl.value = '';
+      if (cityEl) cityEl.value = '';
+      if (stateEl) stateEl.value = '';
+    }
+  }
+
+  function renderCartAddresses() {
+    if (!cartAddrBox || !cartAddrList) return;
+    if (!savedAddrList.length) {
+      cartAddrBox.hidden = true;
+      return;
+    }
+    const sel = getSelectedSavedAddress();
+    selectedAddrId = sel?.id || null;
+    cartAddrBox.hidden = false;
+    cartAddrList.innerHTML = savedAddrList
+      .map((a) => {
+        const active = a.id === selectedAddrId ? ' active' : '';
+        return `<button type="button" class="cart-addr-chip${active}" data-addr-id="${escapeHtml(a.id)}">
+          <strong>${escapeHtml(a.label || 'Home')}${a.id === selectedAddrId ? ' ✓' : ''}</strong>
+          <span>${escapeHtml(a.city)} · ${escapeHtml(a.pincode)}</span>
+        </button>`;
+      })
+      .join('');
+    cartAddrList.querySelectorAll<HTMLButtonElement>('.cart-addr-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedAddrId = btn.dataset.addrId || null;
+        try {
+          if (selectedAddrId) localStorage.setItem('manneeds_selected_addr_id', selectedAddrId);
+        } catch {}
+        renderCartAddresses();
+        if (cartDirectErr) cartDirectErr.hidden = true;
+      });
+    });
+  }
+
+  cartAddrEditBtn?.addEventListener('click', () => {
+    const sel = getSelectedSavedAddress();
+    fillFormFromAddress(sel);
+    forceOpenForm = true;
+    switchView('checkout');
+    forceOpenForm = false;
+    checkoutBackBtn?.focus({ preventScroll: true });
+  });
+
+  cartAddrNewBtn?.addEventListener('click', () => {
+    fillFormFromAddress(null);
+    forceOpenForm = true;
+    switchView('checkout');
+    forceOpenForm = false;
+    checkoutBackBtn?.focus({ preventScroll: true });
+  });
+
   async function autofillCheckoutFromAccount() {
     if (!cartSbReady) return;
     const { data: { session } } = await cartSupabase.auth.getSession();
     const fbUser = cartFbAuth.currentUser;
     if (!session?.user && !fbUser) {
+      savedAddrList = [];
+      renderCartAddresses();
+      if (checkoutSaveAddrWrap) checkoutSaveAddrWrap.hidden = true;
       if (checkoutAuthBanner) checkoutAuthBanner.style.display = 'flex';
       if (checkoutSignedInPill) checkoutSignedInPill.style.display = 'none';
       await refreshCustomerDiscountTier();
       return;
     }
-    const profile = await getCustomerProfile();
+    const [profile, addrs] = await Promise.all([getCustomerProfile(), getSavedAddresses()]);
+    savedAddrList = addrs;
+    renderCartAddresses();
+    if (checkoutSaveAddrWrap) checkoutSaveAddrWrap.hidden = !fbUser;
 
     const nameEl = document.getElementById('checkout-name') as HTMLInputElement | null;
     const phoneEl = document.getElementById('checkout-phone') as HTMLInputElement | null;
@@ -2710,10 +2927,15 @@
     if (nameEl && !nameEl.value && fullName) nameEl.value = fullName;
     if (phoneEl && !phoneEl.value && phoneRaw) phoneEl.value = phoneRaw;
     if (emailEl && !emailEl.value && email) emailEl.value = email;
-    if (addrEl && !addrEl.value && profile?.shipping_address) addrEl.value = profile.shipping_address;
-    if (pinEl && !pinEl.value && profile?.pincode) pinEl.value = profile.pincode;
-    if (cityEl && !cityEl.value && profile?.city) cityEl.value = profile.city;
-    if (stateEl && !stateEl.value && profile?.state) stateEl.value = profile.state;
+    const sel = getSelectedSavedAddress();
+    if (sel && addrEl && !addrEl.value) {
+      fillFormFromAddress(sel);
+    } else {
+      if (addrEl && !addrEl.value && profile?.shipping_address) addrEl.value = profile.shipping_address;
+      if (pinEl && !pinEl.value && profile?.pincode) pinEl.value = profile.pincode;
+      if (cityEl && !cityEl.value && profile?.city) cityEl.value = profile.city;
+      if (stateEl && !stateEl.value && profile?.state) stateEl.value = profile.state;
+    }
 
     await refreshCustomerDiscountTier();
   }
@@ -2721,13 +2943,84 @@
   autofillCheckoutFromAccount();
   cartSupabase.auth.onAuthStateChange(() => autofillCheckoutFromAccount());
   onCartFbAuth(cartFbAuth, () => autofillCheckoutFromAccount());
+  window.addEventListener('manneeds-addresses-changed', () => autofillCheckoutFromAccount());
 
-  // Re-run autofill when entering checkout view
-  checkoutBtn?.addEventListener('click', () => {
-    setBuddyMood(checkoutBtn, 'happy', 900);
-    setBuddyMood(placeOrderBtn, 'idle');
-    autofillCheckoutFromAccount();
-  });
+  // Direct one-tap checkout when a valid saved address is already selected!
+  if (checkoutBtn) {
+    checkoutBtn.addEventListener('click', async () => {
+      if (cart.length === 0) {
+        alert('Your box is empty! Add products to proceed.');
+        return;
+      }
+      setBuddyMood(checkoutBtn, 'happy', 900);
+      setBuddyMood(placeOrderBtn, 'idle');
+      if (cartDirectErr) cartDirectErr.hidden = true;
+
+      const sel = getSelectedSavedAddress();
+      if (!forceOpenForm && isValidAddr(sel)) {
+        const labelEl = checkoutBtn.querySelector('.mn-buddy-label') as HTMLElement | null;
+        const prevTxt = labelEl?.textContent || 'Continue to checkout';
+        checkoutBtn.setAttribute('disabled', 'true');
+        if (labelEl) labelEl.textContent = 'Opening payment…';
+        try {
+          const cleanPhone = sel.phone.replace(/\D/g, '').slice(-10);
+          const result = await placeCheckout({
+            customer_name: sel.full_name,
+            customer_phone: cleanPhone,
+            customer_email: sel.email || undefined,
+            shipping_address: sel.address,
+            city: sel.city,
+            state: sel.state,
+            pincode: sel.pincode,
+            payment_method: 'online_upi',
+            expected_total: calculateCartTotals().finalTotal,
+            membership_plan: includeMembershipInCart ? cartClubPlan.tier : undefined,
+            items: cart.map((item) => ({ product_id: item.id, weight: item.weight, quantity: item.quantity }))
+          });
+          if (result.status === 'payment_review') {
+            throw new Error(`Payment received. Contact support with ${orderReference(result.order_id)} for help with this order.`);
+          }
+          if (result.status === 'expired') throw new Error('This payment session expired. Try again.');
+          if (result.status !== 'confirmed') {
+            throw new Error('Payment is still pending. Please check My Orders.');
+          }
+          if (successCustomerName) successCustomerName.textContent = `${sel.full_name} (+91 ${cleanPhone})`;
+          if (successDeliveryAddr) successDeliveryAddr.textContent = `${sel.address}, ${sel.city}, ${sel.state} - ${sel.pincode}`;
+          showConfirmation(result, 'online_upi');
+        } catch (err: any) {
+          const rawMsg = String(err?.message || '').trim();
+          const cancelled = !rawMsg || rawMsg.toLowerCase() === 'undefined' || rawMsg.toLowerCase() === 'null' || /cancel|failed|dismiss/i.test(rawMsg);
+          if (cancelled) setBuddyMood(checkoutBtn, 'cry', 4800);
+          if (cartDirectErr) {
+            cartDirectErr.textContent = cancelled
+              ? 'Payment cancelled — no money was charged.'
+              : rawMsg;
+            cartDirectErr.hidden = false;
+          }
+        } finally {
+          checkoutBtn.removeAttribute('disabled');
+          if (labelEl) labelEl.textContent = prevTxt;
+          showPaymentCheck();
+        }
+        return;
+      }
+
+      switchView('checkout');
+      checkoutBackBtn?.focus({ preventScroll: true });
+      autofillCheckoutFromAccount();
+      try {
+        const { finalTotal } = calculateCartTotals();
+        const numItems = cart.reduce((s, i) => s + i.quantity, 0);
+        (window as any).mnTrack?.('InitiateCheckout', {
+          content_ids: cart.map((i) => String(i.id)),
+          content_type: 'product',
+          num_items: numItems,
+          value: finalTotal,
+          currency: 'INR'
+        });
+      } catch {}
+    });
+  }
 
   // ==========================================================
   // PLAYFUL MOUSE-TRACKING EYES, BLINK, SMILE, CRY & STRETCH

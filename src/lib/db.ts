@@ -1331,3 +1331,107 @@ export async function getReels(limit = 8): Promise<ProductReel[]> {
   }
 }
 
+export async function getSavedAddresses(): Promise<import('./supabase').SavedAddress[]> {
+  try {
+    const account = await getAccountSession();
+    const uid = account?.firebaseUser?.uid;
+    if (!account || !uid) return [];
+    const { data, error } = await account.client
+      .from('saved_addresses')
+      .select('id,firebase_uid,label,full_name,phone,email,address,landmark,pincode,city,state,is_default,created_at,updated_at')
+      .eq('firebase_uid', uid)
+      .order('is_default', { ascending: false })
+      .order('updated_at', { ascending: false });
+    if (error || !data) return [];
+    return data as import('./supabase').SavedAddress[];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveSavedAddress(
+  input: Omit<import('./supabase').SavedAddress, 'id' | 'firebase_uid' | 'created_at' | 'updated_at'> & { id?: string }
+): Promise<{ success: boolean; address?: import('./supabase').SavedAddress; message: string }> {
+  try {
+    const account = await getAccountSession();
+    const uid = account?.firebaseUser?.uid;
+    if (!account || !uid) return { success: false, message: 'Please sign in first.' };
+    if (input.is_default) {
+      await account.client
+        .from('saved_addresses')
+        .update({ is_default: false })
+        .eq('firebase_uid', uid)
+        .eq('is_default', true);
+    }
+    const payload = {
+      ...(input.id ? { id: input.id } : {}),
+      firebase_uid: uid,
+      label: (input.label || 'Home').trim(),
+      full_name: input.full_name.trim(),
+      phone: input.phone.replace(/\D/g, '').slice(-10),
+      email: input.email?.trim() || null,
+      address: input.address.trim(),
+      landmark: input.landmark?.trim() || null,
+      pincode: input.pincode.replace(/\D/g, '').slice(0, 6),
+      city: input.city.trim(),
+      state: input.state.trim(),
+      is_default: Boolean(input.is_default),
+      updated_at: new Date().toISOString()
+    };
+    const { data, error } = await account.client
+      .from('saved_addresses')
+      .upsert(payload, { onConflict: 'id' })
+      .select()
+      .single();
+    if (error) return { success: false, message: error.message };
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('manneeds-addresses-changed'));
+    }
+    return { success: true, address: data as import('./supabase').SavedAddress, message: 'Address saved!' };
+  } catch (err: any) {
+    return { success: false, message: err?.message || 'Could not save address.' };
+  }
+}
+
+export async function deleteSavedAddress(id: string): Promise<boolean> {
+  try {
+    const account = await getAccountSession();
+    if (!account?.firebaseUser?.uid) return false;
+    const { error } = await account.client
+      .from('saved_addresses')
+      .delete()
+      .eq('id', id);
+    if (error) return false;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('manneeds-addresses-changed'));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function setDefaultSavedAddress(id: string): Promise<boolean> {
+  try {
+    const account = await getAccountSession();
+    const uid = account?.firebaseUser?.uid;
+    if (!account || !uid) return false;
+    await account.client
+      .from('saved_addresses')
+      .update({ is_default: false })
+      .eq('firebase_uid', uid)
+      .eq('is_default', true);
+    const { error } = await account.client
+      .from('saved_addresses')
+      .update({ is_default: true, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) return false;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('manneeds-addresses-changed'));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
