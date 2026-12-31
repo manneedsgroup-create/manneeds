@@ -203,15 +203,6 @@ const relatedProducts = allProducts
               </svg>
               <span data-pdp-add-label>{defaultAvailable ? 'Add to bag' : 'Sold out'}</span>
             </button>
-            <a
-              id="pdp-wa-btn"
-              href={`https://wa.me/919748973335?text=${encodeURIComponent(`Hi ManNeeds! I want to order ${cleanName} (${defaultVar.weight}).`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn pdp-wa-btn"
-            >
-              Order on WhatsApp
-            </a>
             <button
               type="button"
               id="pdp-wishlist-btn"
@@ -654,17 +645,10 @@ const relatedProducts = allProducts
 
   .pdp-cta-row {
     display: grid;
-    grid-template-columns: 1.25fr 1fr auto;
-    gap: 0.55rem;
+    grid-template-columns: 1fr auto;
+    gap: 0.6rem;
     margin-bottom: 1.35rem;
     align-items: center;
-  }
-  @media (max-width: 420px) {
-    .pdp-cta-row { grid-template-columns: 1fr auto; }
-    .pdp-wa-btn { grid-column: 1 / -1; }
-  }
-  @media (min-width: 520px) {
-    .pdp-cta-row { grid-template-columns: 1.2fr 1fr auto; }
   }
   .pdp-heart-btn {
     position: relative;
@@ -721,16 +705,6 @@ const relatedProducts = allProducts
   .pdp-add-btn { width: 100%; padding: .48rem .68rem; font-size: .88rem; }
   .pdp-add-btn:hover:not(:disabled), .pdp-sticky-add:hover:not(:disabled) { background: var(--store-action-hover); }
   .pdp-add-btn:disabled, .pdp-sticky-add:disabled { background: var(--bg-subtle); color: var(--text-secondary); cursor: default; }
-  .pdp-wa-btn {
-    width: 100%;
-    min-height: 46px;
-    padding: .48rem .55rem;
-    border-color: var(--border-medium);
-    font-size: .77rem;
-    color: var(--text-primary);
-    background: var(--bg-surface);
-  }
-  .pdp-wa-btn:hover { background: var(--bg-subtle); }
 
 
   .pdp-delivery-box {
@@ -972,7 +946,6 @@ const relatedProducts = allProducts
   const savingsEl = document.getElementById('pdp-savings');
   const stickyPriceEl = document.getElementById('pdp-sticky-price');
   const stickyWeightEl = document.getElementById('pdp-sticky-weight');
-  const waBtn = document.getElementById('pdp-wa-btn');
 
   document.querySelectorAll('.pdp-variant-card').forEach((card) => {
     card.addEventListener('click', () => {
@@ -997,10 +970,6 @@ const relatedProducts = allProducts
       }
       if (stickyPriceEl) stickyPriceEl.textContent = selectedPrice;
       if (stickyWeightEl) stickyWeightEl.textContent = selectedWeight;
-
-      if (waBtn) {
-        waBtn.setAttribute('href', `https://wa.me/919748973335?text=${encodeURIComponent(`Hi ManNeeds! I want to order ${productName} (${selectedWeight}).`)}`);
-      }
     });
   });
 
